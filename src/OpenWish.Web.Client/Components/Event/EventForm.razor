@@ -81,9 +81,9 @@
     <div class="row g-3 mb-3">
         <div class="col-md-6">
             <label for="date" class="form-label fw-bold">@DateLabel</label>
-            <InputDate id="date" class="form-control event-date-input" aria-describedby="date-help" @bind-Value="@Model!.Date" />
+            <InputDate id="date" class="form-control event-date-input" aria-describedby="date-help" @bind-Value="EventDate" />
             <div id="date-help" class="form-text">@DateHelpText</div>
-            <ValidationMessage For="@(() => Model.Date)" class="text-danger" />
+            <ValidationMessage For="@(() => EventDate)" class="text-danger" />
         </div>
         <div class="col-md-6">
             <label for="budget" class="form-label fw-bold">@BudgetLabel <span class="text-muted fw-normal">(optional)</span></label>
@@ -151,6 +151,13 @@
     [Parameter] public bool AutoFocusName { get; set; }
 
     private bool _isEditMode => !string.IsNullOrEmpty(Model?.PublicId);
+    // Event cards and calendar exports use the UTC calendar day for stored events.
+    private DateOnly EventDate
+    {
+        get => DateOnly.FromDateTime(Model!.Date.UtcDateTime);
+        set => Model!.Date = new DateTimeOffset(value.ToDateTime(TimeOnly.FromDateTime(Model.Date.UtcDateTime)), TimeSpan.Zero);
+    }
+
     private bool GiftBoxReveal
     {
         get => Model?.UseGiftBoxReveal == true;

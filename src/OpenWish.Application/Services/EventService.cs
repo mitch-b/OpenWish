@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Net.Mail;
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OpenWish.Application.Converters;
 using OpenWish.Application.Models.Configuration;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
@@ -20,14 +20,12 @@ namespace OpenWish.Application.Services;
 
 public class EventService(
     IServiceScopeFactory scopeFactory,
-    IMapper mapper,
     INotificationService notificationService,
     IAppEmailSender emailSender,
     IOptions<OpenWishSettings> openWishSettings,
     ILogger<EventService> logger) : IEventService
 {
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
-    private readonly IMapper _mapper = mapper;
     private readonly INotificationService _notificationService = notificationService;
     private readonly IAppEmailSender _emailSender = emailSender;
     private readonly string? _baseUri = openWishSettings.Value.BaseUri;
@@ -244,14 +242,13 @@ public class EventService(
         eventModel.GiftExchangeStyle = NormalizeGiftExchangeStyle(eventModel.GiftExchangeStyle);
         // Gift-exchange invitees choose between an account and private no-account access.
         eventModel.AllowGuestParticipants = eventModel.IsGiftExchange && eventModel.AllowGuestParticipants != false;
-        var eventEntity = _mapper.Map<Event>(eventModel);
-        eventEntity.CreatedBy = creator;
+        var eventEntity = eventModel.ToEntity(creator);
         eventEntity.CreatedOn = DateTimeOffset.UtcNow;
 
         context.Events.Add(eventEntity);
         await context.SaveChangesAsync();
 
-        var resultModel = _mapper.Map<EventModel>(eventEntity);
+        var resultModel = eventEntity.ToModel();
         return resultModel;
     }
 
@@ -278,7 +275,7 @@ public class EventService(
             throw new KeyNotFoundException($"Event with id {id} not found");
         }
 
-        var eventModel = _mapper.Map<EventModel>(eventEntity);
+        var eventModel = eventEntity.ToModel();
         return eventModel;
     }
 
@@ -306,7 +303,7 @@ public class EventService(
             .OrderBy(e => e.Date)
             .ToListAsync();
 
-        var eventModels = _mapper.Map<List<EventModel>>(eventEntities);
+        var eventModels = eventEntities.Select(entity => entity.ToModel()).ToList();
 
         foreach (var eventModel in eventModels)
         {
@@ -348,7 +345,7 @@ public class EventService(
             .OrderBy(w => w.Name)
             .ToListAsync();
 
-        var wishlistModels = _mapper.Map<List<WishlistModel>>(wishlistEntities);
+        var wishlistModels = wishlistEntities.Select(entity => entity.ToModel()).ToList();
         FilterWishlistVisibility(wishlistModels, requestingUserId);
         RemoveWishlistOwnerEmails(wishlistModels, IsEventOwner(eventEntity, requestingUserId));
 
@@ -436,7 +433,7 @@ public class EventService(
 
         await context.SaveChangesAsync();
 
-        return _mapper.Map<WishlistModel>(wishlist);
+        return wishlist.ToModel();
     }
 
     public async Task<bool> DetachWishlistAsync(int eventId, int wishlistId, string userId)
@@ -517,7 +514,7 @@ public class EventService(
                 guest.GuestEmailSentOn = null;
             }
         }
-        _mapper.Map(eventModel, existingEvent);
+        eventModel.ApplyTo(existingEvent);
         existingEvent.UpdatedOn = DateTimeOffset.UtcNow;
 
         await context.SaveChangesAsync();
@@ -526,7 +523,7 @@ public class EventService(
             await transaction.CommitAsync();
         }
 
-        var updatedModel = _mapper.Map<EventModel>(existingEvent);
+        var updatedModel = existingEvent.ToModel();
         return updatedModel;
     }
 
@@ -710,7 +707,7 @@ public class EventService(
             eventEntity.Name,
             inviteLink);
 
-        return _mapper.Map<EventUserModel>(eventUser);
+        return eventUser.ToModel();
     }
 
     public async Task<EventUserModel> InviteByEmailToEventAsync(int eventId, string inviterId, string email)
@@ -778,7 +775,7 @@ public class EventService(
         {
             await scope.ServiceProvider.GetRequiredService<GuestEventService>().SendAccessAsync(eventUser.PublicId, inviterId);
             await context.Entry(eventUser).ReloadAsync();
-            return _mapper.Map<EventUserModel>(eventUser);
+            return eventUser.ToModel();
         }
         var inviter = await context.Users.FindAsync(inviterId);
         var baseUri = _baseUri?.TrimEnd('/') ?? "";
@@ -789,7 +786,7 @@ public class EventService(
             eventEntity.Name,
             inviteLink);
 
-        return _mapper.Map<EventUserModel>(eventUser);
+        return eventUser.ToModel();
     }
 
     public async Task<IEnumerable<EventUserModel>> GetEventInvitationsAsync(int eventId)
@@ -804,7 +801,7 @@ public class EventService(
                     .OrderByDescending(eu => eu.InvitationDate)
                     .ToListAsync();
 
-        return _mapper.Map<IEnumerable<EventUserModel>>(invitations);
+        return invitations.Select(entity => entity.ToModel()).ToList();
     }
 
     public async Task<bool> AcceptEventInvitationAsync(int eventUserId, string userId)
@@ -1091,7 +1088,7 @@ public class EventService(
 
         return pendingInvitations.Select(invitation =>
         {
-            var model = _mapper.Map<EventUserModel>(invitation);
+            var model = invitation.ToModel();
             model.Event = new EventModel
             {
                 Name = invitation.Event.Name,
@@ -1141,7 +1138,7 @@ public class EventService(
             throw new UnauthorizedAccessException("You must be a member of this event.");
         }
 
-        var eventModel = _mapper.Map<EventModel>(eventEntity);
+        var eventModel = eventEntity.ToModel();
         if (!IsEventOwner(eventEntity, requestingUserId) || eventEntity.CopiedFromEvent?.Deleted == true)
         {
             eventModel.CopiedFromEventPublicId = null;
@@ -1595,7 +1592,7 @@ public class EventService(
             await transaction.CommitAsync();
         }
 
-        return _mapper.Map<EventUserModel>(eventUser);
+        return eventUser.ToModel();
     }
 
     private static async Task<bool> AttachEmailInvitationsToUserAsync(ApplicationDbContext context, ApplicationUser user)
@@ -2310,7 +2307,7 @@ public class EventService(
             .Include(ge => ge.Giver)
             .FirstOrDefaultAsync(ge => ge.EventId == eventId && ge.GiverId == userId && !ge.Deleted);
 
-        return giftExchange == null ? null : _mapper.Map<GiftExchangeModel>(giftExchange);
+        return giftExchange?.ToModel();
     }
 
     public async Task<EventModel> RevealGiftExchangeByPublicIdAsync(string eventPublicId, string ownerId)
@@ -2448,7 +2445,7 @@ public class EventService(
         {
             await lockTransaction.CommitAsync();
         }
-        return _mapper.Map<GiftExchangeModel>(assignment);
+        return assignment.ToModel();
     }
 
     public async Task<IEnumerable<CustomPairingRuleModel>> GetPairingRulesAsync(int eventId)
@@ -2463,7 +2460,7 @@ public class EventService(
             .Where(pr => pr.EventId == eventId && !pr.Deleted)
             .ToListAsync();
 
-        return _mapper.Map<IEnumerable<CustomPairingRuleModel>>(rules);
+        return rules.Select(entity => entity.ToModel()).ToList();
     }
 
     public async Task<IEnumerable<CustomPairingRuleModel>> GetPairingRulesByPublicIdAsync(string eventPublicId, string requestorId)
@@ -2576,11 +2573,10 @@ public class EventService(
         if (existingRule is not null)
         {
             await transaction.CommitAsync();
-            return _mapper.Map<CustomPairingRuleModel>(existingRule);
+            return existingRule.ToModel();
         }
 
-        var ruleEntity = _mapper.Map<CustomPairingRule>(rule);
-        ruleEntity.EventId = eventId;
+        var ruleEntity = rule.ToEntity(eventId);
         ruleEntity.CreatedOn = DateTimeOffset.UtcNow;
         ruleEntity.UpdatedOn = DateTimeOffset.UtcNow;
 
@@ -2588,7 +2584,7 @@ public class EventService(
         await context.SaveChangesAsync();
         await transaction.CommitAsync();
 
-        return _mapper.Map<CustomPairingRuleModel>(ruleEntity);
+        return ruleEntity.ToModel();
     }
 
     internal static bool PairingRulesMatch(CustomPairingRule existingRule, CustomPairingRuleModel requestedRule) =>

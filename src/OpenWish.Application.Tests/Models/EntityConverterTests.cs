@@ -1,20 +1,14 @@
-using AutoMapper;
-using Microsoft.Extensions.Logging.Abstractions;
-using OpenWish.Application.Models;
+using OpenWish.Application.Converters;
 using OpenWish.Data.Entities;
 using OpenWish.Shared.Models;
 using Xunit;
 
 namespace OpenWish.Application.Tests.Models;
 
-public class OpenWishProfileSecurityTests
+public class EntityConverterTests
 {
-    private readonly IMapper _mapper = new MapperConfiguration(
-        configuration => configuration.AddProfile<OpenWishProfile>(),
-        NullLoggerFactory.Instance).CreateMapper();
-
     [Fact]
-    public void MapWishlistUpdate_PreservesServerOwnedFields()
+    public void ApplyWishlistUpdate_PreservesServerOwnedFields()
     {
         var entity = new Wishlist
         {
@@ -31,7 +25,7 @@ public class OpenWishProfileSecurityTests
             Deleted = true
         };
 
-        _mapper.Map(model, entity);
+        model.ApplyTo(entity, model.Name);
 
         Assert.Equal("server-public-id", entity.PublicId);
         Assert.Equal("owner-id", entity.OwnerId);
@@ -40,7 +34,7 @@ public class OpenWishProfileSecurityTests
     }
 
     [Fact]
-    public void MapWishlistItemUpdate_PreservesConnectedAppProvenance()
+    public void ApplyWishlistItemUpdate_PreservesConnectedAppProvenance()
     {
         var entity = new WishlistItem
         {
@@ -51,17 +45,17 @@ public class OpenWishProfileSecurityTests
         };
         var model = new WishlistItemModel { Name = "Wool coat, charcoal", SourceAppName = "Spoofed app" };
 
-        _mapper.Map(model, entity);
+        model.ApplyTo(entity);
 
         Assert.Equal("Wool coat, charcoal", entity.Name);
         Assert.Equal(7, entity.SourceConnectionId);
         Assert.Equal("Studio Notebook", entity.SourceAppName);
         Assert.Equal("coat-1", entity.ExternalId);
-        Assert.Equal("Studio Notebook", _mapper.Map<WishlistItemModel>(entity).SourceAppName);
+        Assert.Equal("Studio Notebook", entity.ToModel().SourceAppName);
     }
 
     [Fact]
-    public void MapEventUpdate_PreservesServerOwnedFields()
+    public void ApplyEventUpdate_PreservesServerOwnedFields()
     {
         var entity = new Event
         {
@@ -77,10 +71,47 @@ public class OpenWishProfileSecurityTests
             Deleted = true
         };
 
-        _mapper.Map(model, entity);
+        model.ApplyTo(entity);
 
         Assert.Equal("server-public-id", entity.PublicId);
         Assert.False(entity.Deleted);
         Assert.Equal("Updated event", entity.Name);
+    }
+
+    [Fact]
+    public void ConvertEvent_PreservesUtcDateAndTagOrder()
+    {
+        var date = new DateTimeOffset(2026, 12, 24, 19, 30, 0, TimeSpan.FromHours(2));
+        var request = new EventModel
+        {
+            Name = "Holiday exchange",
+            Date = date,
+            Tags = ["family", "", "holiday", "family"]
+        };
+
+        var entity = request.ToEntity(new ApplicationUser());
+
+        Assert.Equal(date, entity.Date);
+        Assert.Equal(TimeSpan.Zero, entity.Date.Offset);
+        Assert.Equal("family,,holiday,family", entity.Tags);
+        Assert.Equal(new[] { "family", "holiday", "family" }, entity.ToModel().Tags);
+    }
+
+    [Fact]
+    public void ConvertWishlistPermission_UsesSameModelForLoadedBackReference()
+    {
+        var wishlist = new Wishlist { Name = "Gift ideas", OwnerId = "owner" };
+        var permission = new WishlistPermission
+        {
+            Wishlist = wishlist,
+            UserId = "friend",
+            PermissionType = "View"
+        };
+        wishlist.Permissions = [permission];
+
+        var model = permission.ToModel();
+
+        var parent = Assert.IsType<WishlistModel>(model.Wishlist);
+        Assert.Same(model, Assert.Single(parent.Permissions));
     }
 }

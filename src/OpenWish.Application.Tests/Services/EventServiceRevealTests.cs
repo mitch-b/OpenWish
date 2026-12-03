@@ -1,9 +1,7 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using OpenWish.Application.Models;
 using OpenWish.Application.Models.Configuration;
 using OpenWish.Application.Services;
 using OpenWish.Data;
@@ -174,12 +172,8 @@ public class EventServiceRevealTests
             await seed.SaveChangesAsync();
         }
 
-        var mapper = new MapperConfiguration(
-            configuration => configuration.AddProfile<OpenWishProfile>(),
-            NullLoggerFactory.Instance).CreateMapper();
         var service = new EventService(
             provider.GetRequiredService<IServiceScopeFactory>(),
-            mapper,
             null!,
             null!,
             Options.Create(new OpenWishSettings { BaseUri = "https://openwish.local" }),

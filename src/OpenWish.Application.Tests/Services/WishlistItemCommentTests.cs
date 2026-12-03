@@ -1,7 +1,5 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using OpenWish.Application.Models;
 using OpenWish.Application.Services;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
@@ -13,10 +11,6 @@ namespace OpenWish.Application.Tests.Services;
 
 public class WishlistItemCommentTests
 {
-    private readonly IMapper _mapper = new MapperConfiguration(
-        configuration => configuration.AddProfile<OpenWishProfile>(),
-        NullLoggerFactory.Instance).CreateMapper();
-
     [Fact]
     public async Task AddCommentToItemByPublicIdAsync_CreatesComment()
     {
@@ -303,9 +297,7 @@ public class WishlistItemCommentTests
             .Options);
 
     private static WishlistService CreateService(TestDbContextFactory factory) =>
-        new(factory, new MapperConfiguration(
-            configuration => configuration.AddProfile<OpenWishProfile>(),
-            NullLoggerFactory.Instance).CreateMapper(),
+        new(factory,
             new NoOpActivityService(),
             NullLogger<WishlistService>.Instance);
 

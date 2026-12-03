@@ -1,7 +1,5 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using OpenWish.Application.Models;
 using OpenWish.Application.Services;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
@@ -11,16 +9,12 @@ namespace OpenWish.Application.Tests.Services;
 
 public class ActivityServiceSecurityTests
 {
-    private readonly IMapper _mapper = new MapperConfiguration(
-        configuration => configuration.AddProfile<OpenWishProfile>(),
-        NullLoggerFactory.Instance).CreateMapper();
-
     [Fact]
     public async Task GetWishlistActivityAsync_HidesOwnerHiddenItemsAndAnonymousReservations()
     {
         var factory = CreateFactory();
         var (wishlistId, actorId) = await SeedActivityDataAsync(factory);
-        var service = new ActivityService(factory, _mapper);
+        var service = new ActivityService(factory);
 
         var ownerActivities = await service.GetWishlistActivityAsync(wishlistId, "owner");
         var actorActivities = await service.GetWishlistActivityAsync(wishlistId, actorId);
@@ -43,7 +37,7 @@ public class ActivityServiceSecurityTests
             await context.SaveChangesAsync();
         }
 
-        var service = new ActivityService(factory, _mapper);
+        var service = new ActivityService(factory);
         var activities = await service.GetWishlistActivityAsync(wishlistId, actorId, count: 2);
 
         Assert.Equal(2, activities.Count());
@@ -69,7 +63,7 @@ public class ActivityServiceSecurityTests
             await context.SaveChangesAsync();
         }
 
-        var service = new ActivityService(factory, _mapper);
+        var service = new ActivityService(factory);
 
         Assert.Empty(await service.GetFriendsActivityFeedAsync("viewer"));
         Assert.DoesNotContain(await service.GetWishlistActivityAsync(wishlistId, actorId), activity => activity.WishlistItemId.HasValue);
@@ -92,7 +86,7 @@ public class ActivityServiceSecurityTests
             });
             await context.SaveChangesAsync();
         }
-        var service = new ActivityService(factory, _mapper);
+        var service = new ActivityService(factory);
 
         var activities = await service.GetFriendsActivityFeedAsync("viewer");
 
@@ -111,7 +105,7 @@ public class ActivityServiceSecurityTests
             context.Friends.Add(new Friend { UserId = "owner", FriendUserId = "actor" });
             await context.SaveChangesAsync();
         }
-        var service = new ActivityService(factory, _mapper);
+        var service = new ActivityService(factory);
 
         var activities = await service.GetFriendsActivityFeedAsync("owner");
 
@@ -134,7 +128,7 @@ public class ActivityServiceSecurityTests
             await context.SaveChangesAsync();
         }
 
-        var activities = await new ActivityService(factory, _mapper).GetUserActivityFeedAsync("owner");
+        var activities = await new ActivityService(factory).GetUserActivityFeedAsync("owner");
 
         Assert.Equal("Visible", Assert.Single(activities).Description);
     }
@@ -156,7 +150,7 @@ public class ActivityServiceSecurityTests
             await context.SaveChangesAsync();
         }
 
-        var activities = await new ActivityService(factory, _mapper).GetUserActivityFeedAsync("owner", count: 2);
+        var activities = await new ActivityService(factory).GetUserActivityFeedAsync("owner", count: 2);
 
         Assert.Equal(2, activities.Count());
         Assert.Contains(activities, activity => activity.Description == "Deleted");
@@ -181,7 +175,7 @@ public class ActivityServiceSecurityTests
             await context.SaveChangesAsync();
         }
 
-        var activities = await new ActivityService(factory, _mapper).GetUserActivityFeedAsync("owner", count: 2);
+        var activities = await new ActivityService(factory).GetUserActivityFeedAsync("owner", count: 2);
 
         Assert.Equal(2, activities.Count());
         Assert.Contains(activities, activity => activity.Description == "Removed gift");
@@ -219,7 +213,7 @@ public class ActivityServiceSecurityTests
             await context.SaveChangesAsync();
         }
 
-        var activities = await new ActivityService(factory, _mapper).GetFriendsActivityFeedAsync("viewer");
+        var activities = await new ActivityService(factory).GetFriendsActivityFeedAsync("viewer");
 
         Assert.Equal(expectedCount, activities.Count());
     }
@@ -243,7 +237,7 @@ public class ActivityServiceSecurityTests
             await context.SaveChangesAsync();
         }
 
-        var activities = await new ActivityService(factory, _mapper).GetFriendsActivityFeedAsync("viewer");
+        var activities = await new ActivityService(factory).GetFriendsActivityFeedAsync("viewer");
 
         Assert.Equal(expectedCount, activities.Count());
     }

@@ -1,8 +1,8 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OpenWish.Application.Converters;
 using OpenWish.Application.Models.Configuration;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
@@ -12,14 +12,12 @@ using OpenWish.Shared.Services;
 namespace OpenWish.Application.Services;
 
 public class FriendService(IServiceScopeFactory scopeFactory,
-    IMapper mapper,
     INotificationService notificationService,
     IAppEmailSender emailSender,
     IOptions<OpenWishSettings> openWishSettings,
     ILogger<FriendService> logger) : IFriendService
 {
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
-    private readonly IMapper _mapper = mapper;
     private readonly INotificationService _notificationService = notificationService;
     private readonly IAppEmailSender _emailSender = emailSender;
     private readonly string? _baseUri = openWishSettings.Value.BaseUri;
@@ -38,7 +36,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
             .Select(f => f.FriendUser)
             .ToListAsync();
 
-        return _mapper.Map<IEnumerable<ApplicationUserModel>>(friends);
+        return friends.Select(friend => friend.ToModel()!).ToList();
     }
 
     public async Task<IEnumerable<FriendSuggestionModel>> GetFriendSuggestionsAsync(string userId, int maxResults = 5)
@@ -239,7 +237,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
             previousRequest.Deleted = false;
 
             await context.SaveChangesAsync();
-            return _mapper.Map<FriendRequestModel>(previousRequest);
+            return previousRequest.ToModel();
         }
 
         // Create new request
@@ -256,7 +254,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         context.FriendRequests.Add(newRequest);
         await context.SaveChangesAsync();
 
-        return _mapper.Map<FriendRequestModel>(newRequest);
+        return newRequest.ToModel();
     }
 
     public async Task<IEnumerable<FriendRequestModel>> GetReceivedFriendRequestsAsync(string userId)
@@ -271,7 +269,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
             .Where(fr => fr.ReceiverId == userId && fr.Status == "Pending" && !fr.Deleted)
             .ToListAsync();
 
-        return _mapper.Map<IEnumerable<FriendRequestModel>>(requests);
+        return requests.Select(entity => entity.ToModel()).ToList();
     }
 
     public async Task<IEnumerable<FriendRequestModel>> GetSentFriendRequestsAsync(string userId)
@@ -286,7 +284,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
             .Where(fr => fr.RequesterId == userId && fr.Status == "Pending" && !fr.Deleted)
             .ToListAsync();
 
-        return _mapper.Map<IEnumerable<FriendRequestModel>>(requests);
+        return requests.Select(entity => entity.ToModel()).ToList();
     }
 
     public async Task<bool> AcceptFriendRequestAsync(int requestId, string userId)
@@ -421,7 +419,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         request.UpdatedOn = DateTimeOffset.UtcNow;
 
         await context.SaveChangesAsync();
-        return _mapper.Map<FriendRequestModel>(request);
+        return request.ToModel();
     }
 
     public async Task<bool> SendFriendInviteByEmailAsync(string senderUserId, string emailAddress)
@@ -738,7 +736,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
             .OrderByDescending(pfi => pfi.InviteDate)
             .ToListAsync();
 
-        return _mapper.Map<IEnumerable<PendingFriendInviteModel>>(pendingInvites);
+        return pendingInvites.Select(entity => entity.ToModel()).ToList();
     }
 
     public async Task<bool> AcceptFriendRequestByPublicIdAsync(string requestPublicId, string userId)

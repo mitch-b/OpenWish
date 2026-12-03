@@ -3,7 +3,6 @@ using System.Net.Sockets;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OpenWish.Application.Integrations;
-using OpenWish.Application.Models;
 using OpenWish.Application.Models.Configuration;
 using OpenWish.Application.Products;
 using OpenWish.Application.Services;
@@ -83,8 +82,6 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IIntegrationClientStore, IntegrationClientStore>();
         services.AddScoped<IIntegrationConnectionService, IntegrationConnectionService>();
         services.AddScoped<IIntegrationItemService, IntegrationItemService>();
-
-        services.AddAutoMapper(_ => { }, typeof(OpenWishProfile).Assembly);
 
         return services;
     }

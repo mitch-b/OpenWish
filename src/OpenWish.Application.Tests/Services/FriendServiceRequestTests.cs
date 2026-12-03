@@ -1,9 +1,7 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using OpenWish.Application.Models;
 using OpenWish.Application.Models.Configuration;
 using OpenWish.Application.Services;
 using OpenWish.Data;
@@ -611,14 +609,10 @@ public class FriendServiceRequestTests
         IAppEmailSender? emailSender = null,
         INotificationService? notificationService = null)
     {
-        var mapper = new MapperConfiguration(
-            configuration => configuration.AddProfile<OpenWishProfile>(),
-            NullLoggerFactory.Instance).CreateMapper();
         var options = Options.Create(new OpenWishSettings { BaseUri = "https://openwish.local" });
 
         return new FriendService(
             provider.GetRequiredService<IServiceScopeFactory>(),
-            mapper,
             notificationService ?? new NoOpNotificationService(),
             emailSender ?? new NoOpAppEmailSender(),
             options,

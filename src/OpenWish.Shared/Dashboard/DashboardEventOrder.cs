@@ -1,3 +1,4 @@
+using OpenWish.Shared.Localization;
 using OpenWish.Shared.Models;
 
 namespace OpenWish.Shared.Dashboard;
@@ -20,10 +21,7 @@ public static class DashboardEventOrder
             : active.OrderByDescending(evt => evt.Date);
     }
 
-    public static string DescribeUpcoming(int upcomingCount) => upcomingCount switch
-    {
-        0 => "Nothing in the next 30 days.",
-        1 => "1 event in the next 30 days.",
-        _ => $"{upcomingCount} events in the next 30 days."
-    };
+    public static string DescribeUpcoming(int upcomingCount) => upcomingCount == 0
+        ? UiText.Get("Dashboard.UpcomingNone")
+        : UiText.Plural("Dashboard.UpcomingCount", upcomingCount);
 }

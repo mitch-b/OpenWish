@@ -274,7 +274,7 @@
     private string GetWishlistSummary(WishlistModel wishlist)
     {
         var count = wishlist.Items?.Count ?? 0;
-        var summary = $"{count} {(count == 1 ? "item" : "items")}";
+        var summary = UiText.Plural("Count.Items", count);
         return wishlist.OwnerId == _userId ? summary : UiText.Get("Web.SharedWithYou2", summary);
     }
 

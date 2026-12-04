@@ -141,7 +141,7 @@ else
                         <dt>@UiText.Get("Web.Access")</dt>
                         <dd>
                             <details class="connected-app-access">
-                                <summary>@(connection.AllowAllWishlists ? UiText.Get("Web.AllYourWishlists") : connection.Wishlists.Count == 1 ? UiText.Get("Web.1AllowedList") : UiText.Get("Web.AllowedLists", connection.Wishlists.Count))</summary>
+                                <summary>@(connection.AllowAllWishlists ? UiText.Get("Web.AllYourWishlists") : UiText.Plural("Count.AllowedLists", connection.Wishlists.Count))</summary>
                                 <p>@(connection.ManageExistingItems ? UiText.Get("Web.CanManageExistingIdeasInAllowedLists") : UiText.Get("Web.CanOnlySeeAndManageIdeasItAdded"))</p>
                                 <ul>
                                     @foreach (var wishlist in connection.Wishlists)
@@ -159,7 +159,7 @@ else
                     <form method="post" @formname="@($"disconnect-{connection.ConnectionId}")" @onsubmit="() => DisconnectAsync(connection)" class="connected-app-confirm" aria-labelledby="disconnect-title-@connection.ConnectionId">
                         <AntiforgeryToken />
                         <h4 id="disconnect-title-@connection.ConnectionId">@UiText.Get("Web.DisconnectAppPrompt", connection.AppName)</h4>
-                        <p>@(connection.IdeasAdded == 1 ? UiText.Get("Integration.DisconnectWarning.One", connection.AppName) : UiText.Get("Integration.DisconnectWarning.Other", connection.AppName))</p>
+                        <p>@UiText.Plural("Integration.DisconnectWarning", connection.IdeasAdded, connection.AppName)</p>
                         <div class="connected-app-actions">
                             <a class="btn btn-outline-secondary" href="@SectionPath(connection)">@UiText.Get("Web.KeepConnected")</a>
                             <button type="submit" class="btn btn-danger" autofocus>@UiText.Get("Web.DisconnectNamedApp", connection.AppName)</button>
@@ -226,7 +226,7 @@ else
 {
     <section class="connected-apps-available" aria-labelledby="available-apps-title">
         <h2 id="available-apps-title">@UiText.Get("Web.AppsYouCanConnect")</h2>
-        <p class="text-muted">@UiText.Get("Web.OpenAnAppChoose") <strong>@UiText.Get("Web.ConnectOpenWish")</strong>, then approve its lists here.</p>
+        <p class="text-muted">@UiText.Get("Account.ConnectedAppsHint")</p>
         <ul role="list">
             @foreach (var app in availableApps)
             {

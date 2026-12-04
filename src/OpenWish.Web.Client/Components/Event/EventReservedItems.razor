@@ -103,7 +103,7 @@
                                     {
                                         <span> · @item.WhereToBuy</span>
                                     }
-                                    <span> · Reserved @FormatReservationDate(item.ReservedOn)</span>
+                                    <span> · @UiText.Get("Reservation.ReservedOn", FormatReservationDate(item.ReservedOn))</span>
                                 </p>
                                 @if (!string.IsNullOrWhiteSpace(item.Description))
                                 {

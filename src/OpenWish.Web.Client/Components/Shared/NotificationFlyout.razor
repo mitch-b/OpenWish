@@ -190,7 +190,7 @@
                         @if (_notifications.Count() > _visibleCount)
                         {
                             <div class="notification-more">
-                                <p class="notification-more-text">@UiText.Get("Web.Showing") @_visibleCount of @_notifications.Count()</p>
+                                <p class="notification-more-text">@UiText.Get("Notification.ShowingCount", _visibleCount, _notifications.Count())</p>
                                 <button type="button" class="btn btn-sm btn-outline-primary" @onclick="ShowMore">@UiText.Get("Web.ShowMore")</button>
                             </div>
                         }
@@ -227,7 +227,7 @@
                 </div>
                 <div class="modal-body">
                     <p class="mb-0" id="notification-delete-description">
-                        @UiText.Get("Web.Delete2")@GetNotificationName(_notificationToDelete)”? This cannot be undone.
+                        @UiText.Get("Notification.DeleteConfirm", GetNotificationName(_notificationToDelete))
                     </p>
                     @if (!string.IsNullOrWhiteSpace(_errorMessage))
                     {
@@ -509,8 +509,7 @@
         {
             0 when !_notifications.Any() => UiText.Get("Web.UpdatesAndInvitations"),
             0 => UiText.Get("Web.AllCaughtUp"),
-            1 => UiText.Get("Web.1Unread"),
-            _ => $"{unread} unread"
+            _ => UiText.Plural("Notification.Unread", unread)
         };
     }
 

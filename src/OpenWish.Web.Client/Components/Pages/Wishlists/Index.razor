@@ -175,7 +175,7 @@
                 else
                 {
                     <p class="visually-hidden" role="status" aria-live="polite">
-                        @(filteredWishlists?.Count) @(filteredWishlists?.Count == 1 ? "wishlist" : "wishlists") found.
+                        @UiText.Plural("Wishlist.FoundCount", filteredWishlists?.Count ?? 0)
                     </p>
                     <div class="row g-3">
                         @if (filteredWishlists is not null)
@@ -267,7 +267,7 @@
                             <div class="alert alert-info" role="status">
                                 @if (ActiveCircle is { Members.Count: 0 } && string.IsNullOrWhiteSpace(_ownerFilter) && string.IsNullOrWhiteSpace(_friendsSearchTerm))
                                 {
-                                    <span data-testid="circle-empty-members">@UiText.Get("Web.NobodyIsIn") @ActiveCircle.Name yet. <a href="/friends?section=circles">@UiText.Get("Web.AddFriendsToIt")</a>.</span>
+                                    <span data-testid="circle-empty-members">@UiText.Get("Wishlist.CircleEmptyMembers", ActiveCircle.Name) <a href="/friends?section=circles">@UiText.Get("Web.AddFriendsToIt")</a>.</span>
                                 }
                                 else if (ActiveCircle is not null && string.IsNullOrWhiteSpace(_ownerFilter) && string.IsNullOrWhiteSpace(_friendsSearchTerm))
                                 {
@@ -275,7 +275,7 @@
                                 }
                                 else
                                 {
-                                    <span>@UiText.Get("Web.NoSharedWishlistsMatch")@(string.IsNullOrWhiteSpace(_ownerFilter) ? (ActiveCircleName is null ? "" : $" {ActiveCircleName}") : $" {_ownerFilter}").</span>
+                                    <span>@(string.IsNullOrWhiteSpace(_ownerFilter) ? (ActiveCircleName is null ? UiText.Get("Wishlist.NoSharedMatch") : UiText.Get("Wishlist.NoSharedMatchFor", ActiveCircleName)) : UiText.Get("Wishlist.NoSharedMatchFor", _ownerFilter))</span>
                                 }
                                 @(" ")
                                 <button class="btn btn-link p-0 align-baseline" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="ClearFriendFilters">@UiText.Get("Web.ClearFilters")</button>

@@ -128,7 +128,7 @@
                                         <button type="button" class="btn btn-outline-primary btn-sm circle-pick"
                                                 disabled="@(_isSending || invitable == 0)"
                                                 @onclick="() => SelectCircle(circle)">
-                                            <OpenWishIcon Name="people-fill" /> @circle.Name (@(invitable == 0 ? "all invited" : invitable == circle.Members.Count ? invitable.ToString() : $"{invitable} of {circle.Members.Count} not invited"))
+                                            <OpenWishIcon Name="people-fill" /> @circle.Name (@(invitable == 0 ? UiText.Get("Invitations.CircleAllInvited") : invitable == circle.Members.Count ? invitable.ToString() : UiText.Get("Invitations.CircleNotInvited", invitable, circle.Members.Count)))
                                         </button>
                                     }
                                 </div>
@@ -217,7 +217,7 @@
                         @if (!_isSending && _inviteMode == "email" && EmailAddressTokens.Count > ParsedEmailAddresses.Count)
                         {
                             <OpenWishIcon Name="exclamation-circle" />
-                            <span>@(EmailAddressTokens.Count - ParsedEmailAddresses.Count) address@(EmailAddressTokens.Count - ParsedEmailAddresses.Count == 1 ? " doesn't" : "es don't") look valid yet.</span>
+                            <span>@UiText.Plural("Invitations.InvalidAddresses", EmailAddressTokens.Count - ParsedEmailAddresses.Count)</span>
                         }
                     </span>
                 </div>
@@ -226,7 +226,7 @@
                 {
                     <div class="invite-progress" data-testid="invite-progress">
                         <div class="invite-progress-label" role="status" aria-live="polite">
-                            <span>@UiText.Get("Web.Sending2") @Math.Min(_sendCompleted + 1, _sendTotal) of @_sendTotal...</span>
+                            <span>@UiText.Get("Invitations.SendingProgress", Math.Min(_sendCompleted + 1, _sendTotal), _sendTotal)</span>
                             @if (!string.IsNullOrEmpty(_sendCurrent))
                             {
                                 <span class="invite-progress-current">@_sendCurrent</span>
@@ -332,7 +332,7 @@
             <div id="event-invitations-list" class="list-group invitation-list">
                 @if (!FilteredInvitations.Any())
                 {
-                    <p class="invitation-filter-empty mb-0">@UiText.Get("Web.No") @FilterLabel(_filter).ToLowerInvariant() invitations right now.</p>
+                    <p class="invitation-filter-empty mb-0">@UiText.Get($"Invitations.Empty.{FilterKey(_filter)}")</p>
                 }
                 @foreach (var invitation in FilteredInvitations)
                 {
@@ -734,9 +734,7 @@
     {
         get
         {
-            var count = FilteredInvitations.Count();
-            return $"{count} {(_filter == "All" ? "total" : FilterLabel(_filter).ToLowerInvariant())} " +
-                $"invitation{(count == 1 ? string.Empty : "s")} shown.";
+            return UiText.Plural($"Invitations.Shown.{FilterKey(_filter)}", FilteredInvitations.Count());
         }
     }
 
@@ -1708,7 +1706,13 @@
         _ => "info-circle"
     };
 
-    private static string FilterLabel(string filter) => filter == "All" ? UiText.Get("Web.All") : StatusLabel(filter);
+    private static string FilterKey(string filter) => filter switch
+    {
+        "Pending" => "Waiting",
+        "Accepted" => "Accepted",
+        "Rejected" => "Declined",
+        _ => "All"
+    };
 
     public void Dispose()
     {

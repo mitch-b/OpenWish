@@ -203,7 +203,7 @@
             _events = events;
             if (announceRefresh)
             {
-                _statusMessage = $"{events.Count} {(events.Count == 1 ? "event" : "events")} refreshed.";
+                _statusMessage = UiText.Plural("Event.RefreshedCount", events.Count);
             }
         }
         catch (Exception ex)

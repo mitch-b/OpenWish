@@ -56,7 +56,7 @@ public class WishlistsIndexMarkupTests
         Assert.Contains("{ IsFriendsOnly: true } => HasEventAccess ? \"Shared with specific friends and event members\" : \"Shared with specific friends\"", markup, StringComparison.Ordinal);
         Assert.Contains("{ IsPrivate: true } => \"Private: only you and people you share it with can see it\"", markup, StringComparison.Ordinal);
         Assert.Contains("<a class=\"wishlist-card-event\" href=\"/events/@eventPublicId\">", markup, StringComparison.Ordinal);
-        Assert.Contains("@(DisplayItemCount == 1 ? \"idea\" : \"ideas\")", markup, StringComparison.Ordinal);
+        Assert.Contains("@UiText.Plural(\"Count.IdeaNoun\", DisplayItemCount)", markup, StringComparison.Ordinal);
         Assert.Contains("disabled=\"@(!RendererInfo.IsInteractive)\"\n                                        @onclick:stopPropagation=\"true\"", markup, StringComparison.Ordinal);
 
         var eventStyles = styles[

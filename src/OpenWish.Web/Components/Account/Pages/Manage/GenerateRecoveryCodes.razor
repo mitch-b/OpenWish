@@ -46,7 +46,7 @@ else
         var isTwoFactorEnabled = await UserManager.GetTwoFactorEnabledAsync(user);
         if (!isTwoFactorEnabled)
         {
-            RedirectManager.RedirectToWithStatus("Account/Manage/TwoFactorAuthentication", "Error: Turn on two-factor authentication before replacing recovery codes.", HttpContext);
+            RedirectManager.RedirectToWithStatus("Account/Manage/TwoFactorAuthentication", "Error: " + UiText.Get("Account.RecoveryCodesNeedTwoFactor"), HttpContext);
         }
     }
 

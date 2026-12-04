@@ -215,7 +215,7 @@
             }
 
             _invitations?.RemoveAll(i => i.PublicId == invitation.PublicId);
-            _statusMessage = $"{GetEventName(invitation)} accepted.";
+            _statusMessage = UiText.Get("Event.InvitationAccepted", GetEventName(invitation));
             if (OnInvitationChanged.HasDelegate)
             {
                 await OnInvitationChanged.InvokeAsync();
@@ -258,7 +258,7 @@
 
             _pendingDeclinePublicId = null;
             _invitations?.RemoveAll(i => i.PublicId == invitation.PublicId);
-            _statusMessage = $"{GetEventName(invitation)} declined.";
+            _statusMessage = UiText.Get("Event.InvitationDeclined", GetEventName(invitation));
             if (OnInvitationChanged.HasDelegate)
             {
                 await OnInvitationChanged.InvokeAsync();

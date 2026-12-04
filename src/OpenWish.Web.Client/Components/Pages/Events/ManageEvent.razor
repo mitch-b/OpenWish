@@ -169,7 +169,7 @@ else
                 <div class="page-section-panel" hidden="@(ActiveSection != "delete")">
                     <h2 class="h4">@UiText.Get("Web.DeleteEvent")</h2>
                     <div class="manage-event-danger-zone">
-                        <p class="mb-2">@UiText.Get("Web.Deleting") <strong>@_event!.Name</strong> @UiText.Get("Web.RemovesItsInvitationsParticipantsAndAnyDrawnNames")</p>
+                        <p class="mb-2">@UiText.Get("Event.DeleteConfirmDetail", _event!.Name)</p>
                         <p class="form-text mb-3">@UiText.Get("Web.LinkedWishlistsAreUnlinkedAndStayWithTheirOwnersThisCannotBe")</p>
                         <button class="btn btn-outline-danger"
                                 id="manage-event-delete"
@@ -257,7 +257,7 @@ else
     <div class="modal-body" id="delete-event-dialog-description">
         @if (_deleteConfirmationStep == DeleteConfirmationStep.First)
         {
-            <p>@UiText.Get("Web.Deleting") <strong>@_event?.Name</strong> @UiText.Get("Web.RemovesItsInvitationsParticipantsAndAnyDrawnNamesLinkedWishlistsStayWith")</p>
+            <p>@UiText.Get("Event.DeleteConfirmDetailWithWishlists", _event?.Name)</p>
             <p class="mb-0">@UiText.Get("Web.ConfirmDeletionAgain", UiText.Get("Web.Continue"))</p>
         }
         else

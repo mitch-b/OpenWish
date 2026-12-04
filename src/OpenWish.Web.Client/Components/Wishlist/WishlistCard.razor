@@ -66,7 +66,7 @@ else
                 }
             </div>
             <div class="wishlist-meta">
-                <span class="wishlist-meta-count"><strong>@DisplayItemCount</strong> @(DisplayItemCount == 1 ? "idea" : "ideas")</span>
+                <span class="wishlist-meta-count"><strong>@DisplayItemCount</strong> @UiText.Plural("Count.IdeaNoun", DisplayItemCount)</span>
                 @if (Wishlist.IsCollaborative)
                 {
                     <span class="wishlist-meta-chip"><OpenWishIcon Name="people" /> @UiText.Get("Web.Collaborative")</span>

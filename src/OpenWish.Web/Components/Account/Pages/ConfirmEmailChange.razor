@@ -47,7 +47,7 @@
         if (UserId is null || Email is null || Code is null)
         {
             RedirectManager.RedirectToWithStatus(
-                "Account/Login", "Error: Invalid email change confirmation link.", HttpContext);
+                "Account/Login", "Error: " + UiText.Get("Account.InvalidEmailChangeLink"), HttpContext);
         }
 
         var user = await UserManager.FindByIdAsync(UserId);

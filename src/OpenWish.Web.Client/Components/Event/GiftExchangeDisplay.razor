@@ -92,7 +92,7 @@
                 }
                 else if (_recipientWishlist != null && RecipientItemCount > 0)
                 {
-                    <p>@(UiText.Get("Web.HasGiftToExplore", RecipientDisplayName, RecipientItemCount, (RecipientItemCount == 1 ? "idea" : "ideas")))</p>
+                    <p>@UiText.Plural("Event.RecipientGiftIdeas", RecipientItemCount, RecipientDisplayName, RecipientItemCount)</p>
                     <a href="@RecipientWishlistUrl" class="btn btn-primary gift-match-action">
                         <OpenWishIcon Name="list-check" />
                         <span>@RecipientWishlistActionLabel</span>

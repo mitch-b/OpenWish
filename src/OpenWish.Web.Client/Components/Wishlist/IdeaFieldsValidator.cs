@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using OpenWish.Shared.Localization;
 using OpenWish.Shared.Models;
 
 namespace OpenWish.Web.Client.Components.Wishlist;
@@ -9,8 +10,8 @@ namespace OpenWish.Web.Client.Components.Wishlist;
 /// </summary>
 public sealed class IdeaFieldsValidator : ComponentBase, IDisposable
 {
-    public const string NameRequiredMessage = "Enter a name for this idea.";
-    public const string NegativePriceMessage = "Estimated price can't be negative.";
+    public static string NameRequiredMessage => UiText.Get("Validation.IdeaNameRequired");
+    public static string NegativePriceMessage => UiText.Get("Validation.IdeaPriceNegative");
 
     private EditContext? _editContext;
     private ValidationMessageStore? _messages;

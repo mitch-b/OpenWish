@@ -129,7 +129,7 @@
                             <li class="readiness-item readiness-advisory">
                                 <OpenWishIcon Name="hourglass-split" />
                                 <div>
-                                    <strong>@_pendingParticipantCount @(_pendingParticipantCount == 1 ? UiText.Get("Web.InvitationIs") : UiText.Get("Web.InvitationsAre")) still pending</strong>
+                                    <strong>@UiText.Plural("Event.PendingInvitations", _pendingParticipantCount)</strong>
                                     <span>@UiText.Get("Web.PendingInviteesAreLeftOutIfSomeoneSaidYesOutsideOpenWishMark")</span>
                                 </div>
                             </li>

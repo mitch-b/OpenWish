@@ -334,7 +334,7 @@ else
                 }
                 else
                 {
-                    <p>@UiText.Get("Wishlist.IdeasInBudget", WithinBudgetItemCount, PricedItemCount, UiText.Language == "uk" ? string.Empty : IdeaLabel(PricedItemCount))</p>
+                    <p>@UiText.Plural("Wishlist.IdeasInBudget", PricedItemCount, WithinBudgetItemCount, PricedItemCount)</p>
                 }
             </div>
             <button id="wishlist-budget-filter"
@@ -558,7 +558,7 @@ else
     @if (_receivedTarget is not null)
     {
         <section class="received-panel" aria-labelledby="received-form-title" data-testid="received-form">
-            <h2 id="received-form-title" class="h5">Mark "@_receivedTarget.Name" as received</h2>
+            <h2 id="received-form-title" class="h5">@UiText.Get("Wishlist.MarkReceivedTitle", _receivedTarget.Name)</h2>
             <p class="received-hint">@UiText.Get("Web.ItMovesOffYourActiveListAndOutOfEveryoneElsesView")</p>
             <label for="received-thank-you" class="form-label">@UiText.Get("Web.ThankYouNoteOptional")</label>
             <textarea id="received-thank-you"
@@ -862,7 +862,7 @@ else
                                             }
                                             @if (item.Comments.Any())
                                             {
-                                                <p class="detail-info"><OpenWishIcon Name="chat" /> @item.Comments.Count comment(s)</p>
+                                                <p class="detail-info"><OpenWishIcon Name="chat" /> @UiText.Plural("Count.Comments", item.Comments.Count)</p>
                                             }
                                         </div>
                                     }
@@ -1015,7 +1015,7 @@ else
     private bool _canEdit;
     private bool _isOwner;
     private string FilteredItemCountMessage =>
-        $"{_filteredItems.Count} of {_items.Count} wishlist {(_items.Count == 1 ? "item" : "items")} shown.";
+        UiText.Plural("Wishlist.FilteredItemCount", _items.Count, _filteredItems.Count, _items.Count);
     private string SortBy { get; set; } = "custom";
     private bool SortAscending { get; set; } = true;
     private string ViewMode { get; set; } = "list"; // "grid" or "list"
@@ -1197,7 +1197,7 @@ else
                 new() { OrderedItemPublicIds = orderedItems.Select(candidate => candidate.PublicId).ToList() });
             _items = savedItems.Where(ShouldDisplayItem).ToList();
             ApplyFiltersAndSort();
-            FeedbackMessage = $"{item.Name} moved {(direction < 0 ? "up" : "down")}.";
+            FeedbackMessage = UiText.Get(direction < 0 ? "Wishlist.MovedUp" : "Wishlist.MovedDown", item.Name);
             _feedbackIsError = false;
         }
         catch (HttpRequestException)
@@ -1761,8 +1761,6 @@ else
                 : "budget-status budget-status-over"
             : "budget-status budget-status-unknown";
 
-    private static string IdeaLabel(int count) => count == 1 ? "idea" : "ideas";
-
     private void SortItems(string sortBy)
     {
         if (sortBy == "custom")
@@ -1933,7 +1931,7 @@ else
                 _expandedItemId = null;
             }
             ApplyFiltersAndSort();
-            FeedbackMessage = $"{itemName} deleted.";
+            FeedbackMessage = UiText.Get("Wishlist.ItemDeleted", itemName);
             _feedbackIsError = false;
             _itemPendingDeletion = null;
             await _deleteDialog.Close();

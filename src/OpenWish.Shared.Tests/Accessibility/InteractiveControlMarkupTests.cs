@@ -169,7 +169,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("for=\"wishlist-filter\"", markup, StringComparison.Ordinal);
         Assert.Contains("for=\"wishlist-sort\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-live=\"polite\"", markup, StringComparison.Ordinal);
-        Assert.Contains("\"wishlist\" : \"wishlists\") found.", markup, StringComparison.Ordinal);
+        Assert.Contains("@UiText.Plural(\"Wishlist.FoundCount\", filteredWishlists?.Count ?? 0)", markup, StringComparison.Ordinal);
         Assert.Contains("filteredWishlists = filtered.ToList();", markup, StringComparison.Ordinal);
         Assert.Contains("aria-labelledby=\"wishlist-pulse-title\"", markup, StringComparison.Ordinal);
         Assert.Contains("Ideas saved", markup, StringComparison.Ordinal);
@@ -493,7 +493,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("aria-controls=\"event-invitations-list\"", markup, StringComparison.Ordinal);
         Assert.Contains("id=\"event-invitations-list\"", markup, StringComparison.Ordinal);
         Assert.Contains("@FilteredInvitationCountMessage", markup, StringComparison.Ordinal);
-        Assert.Contains("var count = FilteredInvitations.Count();", markup, StringComparison.Ordinal);
+        Assert.Contains("UiText.Plural($\"Invitations.Shown.{FilterKey(_filter)}\", FilteredInvitations.Count())", markup, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -848,8 +848,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("method=\"get\" action=\"/add\"", home, StringComparison.Ordinal);
 
         Assert.Contains("<link rel=\"manifest\"", app, StringComparison.Ordinal);
-        Assert.Contains("manifest.webmanifest", app, StringComparison.Ordinal);
-        Assert.Contains("manifest.uk.webmanifest", app, StringComparison.Ordinal);
+        Assert.Contains("href=\"@UiText.CurrentLanguage.ManifestPath\"", app, StringComparison.Ordinal);
         Assert.Contains("<link rel=\"apple-touch-icon\"", app, StringComparison.Ordinal);
         Assert.Contains("serviceWorker.register(\"service-worker.js\")", script, StringComparison.Ordinal);
         using var manifestJson = System.Text.Json.JsonDocument.Parse(manifest);

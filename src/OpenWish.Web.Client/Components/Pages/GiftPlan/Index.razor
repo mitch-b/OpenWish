@@ -75,7 +75,7 @@
                     <div>
                         <dt>@UiText.Get("Web.StillToBuy")</dt>
                         <dd data-testid="gift-plan-to-buy">@_plan.ToBuyCount</dd>
-                        <dd class="plan-note" data-testid="gift-plan-wrap-summary">@_plan.PurchasedCount bought@(_plan.PurchasedCount > 0 ? UiText.Get("Web.Wrapped2", _plan.WrappedCount) : string.Empty)</dd>
+                        <dd class="plan-note" data-testid="gift-plan-wrap-summary">@(_plan.PurchasedCount > 0 ? UiText.Get("GiftPlan.BoughtWrapped", _plan.PurchasedCount, _plan.WrappedCount) : UiText.Get("GiftPlan.Bought", _plan.PurchasedCount))</dd>
                     </div>
                     <div>
                         <dt>@UiText.Get("Web.People")</dt>
@@ -144,7 +144,7 @@
                 {
                     <p class="plan-over-budget-note" data-testid="gift-plan-over-budget-summary">
                         <OpenWishIcon Name="exclamation-triangle" />
-                        @(_plan.OverBudgetCount == 1 ? UiText.Get("Web.1GiftIs") : UiText.Get("Web.GiftsAre", _plan.OverBudgetCount)) over an occasion's budget.
+                        @UiText.Plural("GiftPlan.OverBudgetCount", _plan.OverBudgetCount)
                     </p>
                 }
 
@@ -229,7 +229,7 @@
                                             {
                                                 <span> &middot; <a href="/events/@item.EventPublicId">@item.EventName</a></span>
                                             }
-                                            <span> &middot; Reserved @item.ReservedOn.ToLocalTime().ToString(UiText.Get("Date.MonthDay"))</span>
+                                            <span> &middot; @UiText.Get("Reservation.ReservedOn", item.ReservedOn.ToLocalTime().ToString(UiText.Get("Date.MonthDay")))</span>
                                         </small>
                                         <div class="plan-item-status">
                                             @if (!item.IsPurchased)
@@ -253,7 +253,7 @@
                                             @if (item.IsOverBudget)
                                             {
                                                 <span class="plan-status plan-status-warning" data-testid="gift-plan-over-budget">
-                                                    <OpenWishIcon Name="exclamation-triangle" /> @UiText.Get("Web.OverThe") @UiText.Money(item.EventBudget!.Value) budget for @item.EventName
+                                                    <OpenWishIcon Name="exclamation-triangle" /> @UiText.Get("GiftPlan.OverEventBudget", UiText.Money(item.EventBudget!.Value), item.EventName)
                                                 </span>
                                             }
                                         </div>
@@ -310,7 +310,7 @@
                                             <button class="btn btn-outline-secondary btn-sm" type="button" data-testid="gift-plan-release"
                                                     id="@ElementIdFor("release", item)"
                                                     disabled="@(_busyKey is not null || !RendererInfo.IsInteractive)" @onclick="() => AskToRelease(item)">
-                                                @UiText.Get("Web.Release")<span class="visually-hidden"> @item.ItemName so someone else can reserve it</span>
+                                                @UiText.Get("Web.Release")<span class="visually-hidden"> @UiText.Get("GiftPlan.ReleaseHint", item.ItemName)</span>
                                             </button>
                                         </div>
                                     }
@@ -713,7 +713,7 @@
             : null;
     }
 
-    private static string UnpricedText(int count) => count == 1 ? UiText.Get("Web.1GiftHasNoPrice") : UiText.Get("Web.GiftsHaveNoPrice", count);
+    private static string UnpricedText(int count) => UiText.Plural("Count.UnpricedGifts", count);
 
     // Display names can repeat (for example "Shared event list"), so key on the first list instead.
     private static string RecipientKey(GiftPlanRecipientModel recipient) => recipient.Items[0].WishlistPublicId;

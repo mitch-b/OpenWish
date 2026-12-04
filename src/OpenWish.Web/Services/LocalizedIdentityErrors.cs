@@ -23,7 +23,7 @@ public sealed class LocalizedIdentityErrors : IdentityErrorDescriber
 
     private static IdentityError Translate(IdentityError error, params object?[] arguments)
     {
-        if (UiText.Language == "uk" && UiText.Find($"Identity.{error.Code}") is not null)
+        if (UiText.CurrentLanguage != UiText.DefaultLanguage && UiText.Find($"Identity.{error.Code}") is not null)
         {
             error.Description = UiText.Get($"Identity.{error.Code}", arguments);
         }

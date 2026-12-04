@@ -824,8 +824,7 @@ else
         return count switch
         {
             0 => UiText.Get("Web.NoIdeasYet"),
-            1 => UiText.Get("Web.1Idea"),
-            _ => $"{count} ideas"
+            _ => UiText.Plural("Count.Ideas", count)
         };
     }
 

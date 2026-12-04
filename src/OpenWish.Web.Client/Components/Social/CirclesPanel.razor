@@ -323,7 +323,7 @@
             await CircleService.DeleteCircleAsync(_userId!, circle.PublicId);
             _circles?.RemoveAll(candidate => candidate.PublicId == circle.PublicId);
             _deletingId = null;
-            return $"{circle.Name} deleted.";
+            return UiText.Get("Circle.Deleted", circle.Name);
         });
         if (deleted)
         {

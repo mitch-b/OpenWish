@@ -93,7 +93,7 @@
                                  aria-describedby="delete-comment-description-@comment.PublicId">
                                 <div id="delete-comment-title-@comment.PublicId" class="fw-semibold">@UiText.Get("Web.DeleteThisComment")</div>
                                 <p id="delete-comment-description-@comment.PublicId" class="mb-2">
-                                    @UiText.Get("Web.TheCommentBy") @GetCommentAuthor(comment) will be permanently removed.
+                                    @UiText.Get("Comment.DeleteConfirm", GetCommentAuthor(comment))
                                 </p>
                                 <div class="comment-confirm-actions">
                                     <button @ref="_keepCommentButton"

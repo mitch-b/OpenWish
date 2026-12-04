@@ -72,7 +72,7 @@ else
             @if (Event.IsGiftExchange)
             {
                 <div class="event-status">
-                    <span><OpenWishIcon Name="people" /> @AcceptedParticipantCount @(AcceptedParticipantCount == 1 ? "participant" : "participants")</span>
+                    <span><OpenWishIcon Name="people" /> @UiText.Plural("Count.Participants", AcceptedParticipantCount)</span>
                     @if (Event.NamesDrawnOn.HasValue)
                     {
                         <span class="status-ready"><OpenWishIcon Name="check-circle" /> @UiText.Get("Web.NamesDrawn")</span>
@@ -128,7 +128,7 @@ else
                 @ref="_cancelDeleteButton"
                 @onclick="CloseDeleteDialog"
                 disabled="@_isDeleting">
-            @(_deleteCompleted ? "Close" : "Cancel")
+            @(_deleteCompleted ? UiText.Get("Web.Close") : UiText.Get("Web.Cancel"))
         </button>
         @if (_deleteConfirmationStage == DeleteConfirmationStage.First)
         {

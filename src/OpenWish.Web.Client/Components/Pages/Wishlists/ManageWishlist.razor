@@ -264,7 +264,7 @@ else
                                 @foreach (var circle in SharingCircles)
                                 {
                                     <li>
-                                        <span><strong>@circle.Name</strong> (@circle.Members.Count) can see this list, including friends who join later.</span>
+                                        <span>@UiText.Get("Wishlist.CircleCanSee", circle.Name, circle.Members.Count)</span>
                                         <button type="button" class="btn btn-outline-secondary btn-sm"
                                                 disabled="@(_circleBusy || !RendererInfo.IsInteractive)"
                                                 aria-label="@UiText.Get("Web.StopSharingWithCircle", circle.Name)"
@@ -433,7 +433,7 @@ else
         <div class="page-section-panel" hidden="@(ActiveSection != "delete")">
             <h2 class="h4">@UiText.Get("Web.DeleteWishlist")</h2>
             <div class="manage-wishlist-danger-zone">
-                <p>@UiText.Get("Web.Deleting") <strong>@_wishlist.Name</strong> @UiText.Get("Web.RemovesItAndAllOfItsGiftIdeasForYouAndEveryone")</p>
+                <p>@UiText.Get("Wishlist.DeleteConfirmDetail", _wishlist.Name)</p>
                 <button id="manage-wishlist-delete"
                         class="btn btn-outline-danger"
                         type="button"

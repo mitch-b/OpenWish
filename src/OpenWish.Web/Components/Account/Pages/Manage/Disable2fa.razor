@@ -39,7 +39,7 @@
 
         if (HttpMethods.IsGet(HttpContext.Request.Method) && !await UserManager.GetTwoFactorEnabledAsync(user))
         {
-            RedirectManager.RedirectToWithStatus("Account/Manage/TwoFactorAuthentication", "Two-factor authentication is already off.", HttpContext);
+            RedirectManager.RedirectToWithStatus("Account/Manage/TwoFactorAuthentication", UiText.Get("Account.TwoFactorAlreadyOff"), HttpContext);
         }
     }
 
@@ -55,7 +55,7 @@
         Logger.LogInformation("User with ID '{UserId}' has disabled 2fa.", userId);
         RedirectManager.RedirectToWithStatus(
             "Account/Manage/TwoFactorAuthentication",
-            "Two-factor authentication is off. Your authenticator app remains available if you enable 2FA again.",
+            UiText.Get("Account.TwoFactorDisabled"),
             HttpContext);
     }
 }

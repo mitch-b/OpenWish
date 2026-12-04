@@ -123,7 +123,7 @@
                 {
                     _error = true;
                     _errorMessage = parsed.Invalid.Count == 1
-                        ? $"\"{parsed.Invalid[0]}\" is not a valid email address. Fix it or remove it, then send again."
+                        ? UiText.Get("Friends.InvalidEmail", parsed.Invalid[0])
                         : UiText.Get("Web.TheseAreNotValidEmailAddressesFixOrRemoveThemThenSend", string.Join(", ", parsed.Invalid));
                     return;
                 }

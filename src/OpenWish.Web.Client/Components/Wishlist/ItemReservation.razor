@@ -42,7 +42,7 @@
                 <div class="reservation-status-body">
                     <strong class="reservation-status-title">@UiText.Get("Web.YouReservedThisGift")</strong>
                     <span class="reservation-status-meta">
-                        @UiText.Get("Web.Reserved") @FormatDate(_reservation.ReservationDate)@(_reservation.IsAnonymous ? UiText.Get("Web.YourNameIsHiddenFromOtherShoppers") : string.Empty)
+                        @UiText.Get("Reservation.ReservedOn", FormatDate(_reservation.ReservationDate))@(_reservation.IsAnonymous ? UiText.Get("Web.YourNameIsHiddenFromOtherShoppers") : string.Empty)
                     </span>
                 </div>
                 <button class="btn btn-sm btn-outline-danger reservation-cancel"
@@ -62,15 +62,15 @@
                     <strong class="reservation-status-title">
                         @if (_reservation.IsAnonymous)
                         {
-                            @:Someone reserved this gift
+                            @UiText.Get("Reservation.SomeoneReserved")
                         }
                         else
                         {
-                            @:Reserved by @(_reservation.User?.UserName ?? UiText.Get("Web.AnotherShopper"))
+                            @UiText.Get("Reservation.ReservedBy", _reservation.User?.UserName ?? UiText.Get("Web.AnotherShopper"))
                         }
                     </strong>
                     <span class="reservation-status-meta">
-                        @UiText.Get("Web.Reserved") @FormatDate(_reservation.ReservationDate) · @UiText.Get("Web.ChooseAnotherGift")
+                        @UiText.Get("Reservation.ReservedOn", FormatDate(_reservation.ReservationDate)) · @UiText.Get("Web.ChooseAnotherGift")
                     </span>
                 </div>
             </div>
@@ -112,7 +112,7 @@
         {
             <div class="alert alert-warning reservation-alert" role="note" data-testid="duplicate-gift-warning">
                 <OpenWishIcon Name="exclamation-triangle" />
-                @UiText.Get("Web.YouMarkedAGiftLikeThisAsGivenTo") @_givenMatches[0].RecipientName on @FormatDate(_givenMatches[0].PurchasedOn). Reserve anyway?
+                @UiText.Get("Reservation.GivenBefore", _givenMatches[0].RecipientName, FormatDate(_givenMatches[0].PurchasedOn))
             </div>
         }
         <div class="form-check reservation-anonymous">

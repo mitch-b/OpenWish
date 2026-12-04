@@ -31,8 +31,8 @@
                        checked="@AllSelected"
                        disabled="@_isBusy"
                        @onchange="ToggleAll" />
-                <label for="organize-select-all">@(Items.Count > MaxBatch ? UiText.Get("Web.SelectFirstIdeas", MaxBatch) : UiText.Get("Web.SelectAll", Items.Count, (Items.Count == 1 ? "idea" : "ideas")))</label>
-                <span class="organize-count" role="status" aria-live="polite">@_selected.Count selected@(_selected.Count >= MaxBatch ? UiText.Get("Web.LimitAtATime", MaxBatch) : string.Empty)</span>
+                <label for="organize-select-all">@(Items.Count > MaxBatch ? UiText.Get("Web.SelectFirstIdeas", MaxBatch) : UiText.Plural("Organize.SelectAll", Items.Count))</label>
+                <span class="organize-count" role="status" aria-live="polite">@(_selected.Count >= MaxBatch ? UiText.Get("Organize.SelectedAtLimit", _selected.Count, MaxBatch) : UiText.Get("Organize.Selected", _selected.Count))</span>
             </div>
 
             <ul class="organize-list">
@@ -131,7 +131,7 @@
                     @if (_confirmingRemove)
                     {
                         <div class="organize-inline" role="alert">
-                            <span>@UiText.Get("Web.Remove") @_selected.Count @(_selected.Count == 1 ? "idea" : "ideas") permanently?</span>
+                            <span>@UiText.Plural("Organize.RemoveConfirm", _selected.Count)</span>
                             <button id="organize-remove-confirm"
                                     type="button"
                                     class="btn btn-danger"
@@ -285,7 +285,7 @@
                     Copy = copy
                 },
                 CurrentUserId);
-            return UiText.Get("Web.To2", (copy ? "Copied" : "Moved"), Count(result.AffectedCount), result.TargetWishlistName);
+            return UiText.Plural(copy ? "Organize.Copied" : "Organize.Moved", result.AffectedCount, result.AffectedCount, result.TargetWishlistName);
         });
     }
 
@@ -307,13 +307,13 @@
                     Priority = action == BulkWishlistItemAction.SetPriority ? int.Parse(_priority) : null
                 },
                 CurrentUserId);
-            var count = Count(result.AffectedCount);
+            var count = result.AffectedCount;
             return action switch
             {
-                BulkWishlistItemAction.SetPriority => UiText.Get("Web.SetToPriority", count, PriorityText(int.Parse(_priority)).ToLowerInvariant()),
-                BulkWishlistItemAction.MarkMostWanted => UiText.Get("Web.MarkedAsMostWanted2", count),
-                BulkWishlistItemAction.ClearMostWanted => UiText.Get("Web.ClearedMostWantedOn", count),
-                _ => UiText.Get("Web.Removed", count)
+                BulkWishlistItemAction.SetPriority => UiText.Plural("Organize.SetPriority", count, count, PriorityText(int.Parse(_priority)).ToLowerInvariant()),
+                BulkWishlistItemAction.MarkMostWanted => UiText.Plural("Organize.MarkedMostWanted", count),
+                BulkWishlistItemAction.ClearMostWanted => UiText.Plural("Organize.ClearedMostWanted", count),
+                _ => UiText.Plural("Organize.Removed", count)
             };
         });
     }
@@ -344,8 +344,6 @@
             _isBusy = false;
         }
     }
-
-    private static string Count(int count) => $"{count} {(count == 1 ? "idea" : "ideas")}";
 
     private static string PriorityText(int priority) => priority switch
     {

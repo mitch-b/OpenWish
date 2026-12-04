@@ -204,10 +204,7 @@
 
     private int TotalPages => Math.Max(1, (int)Math.Ceiling(FilteredReleases.Count / (double)PageSize));
 
-    private string ResultCount =>
-        FilteredReleases.Count == 1
-            ? UiText.Get("Web.1Release")
-            : $"{FilteredReleases.Count} releases";
+    private string ResultCount => UiText.Plural("Count.Releases", FilteredReleases.Count);
 
     protected override Task OnInitializedAsync() => LoadReleaseNotesAsync();
 

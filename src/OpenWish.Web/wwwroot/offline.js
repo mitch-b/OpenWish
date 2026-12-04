@@ -1,13 +1,24 @@
-let language;
+// Each language has a [data-offline-language] section in offline.html; English is the first and the fallback.
+const sections = [...document.querySelectorAll("[data-offline-language]")];
+const available = sections.map(section => section.dataset.offlineLanguage);
+
+let saved;
 try {
-    language = localStorage.getItem("openwish.language");
+    saved = localStorage.getItem("openwish.language");
 } catch {
     // Some browsers disable local storage.
 }
 
-if ((language ?? navigator.languages.find(value => /^(en|uk)(-|$)/i.test(value)))?.toLowerCase().startsWith("uk")) {
-    document.documentElement.lang = "uk";
-    document.title = "Немає з’єднання - OpenWish";
-    document.getElementById("offline-en").hidden = true;
-    document.getElementById("offline-uk").hidden = false;
+const language = [saved, ...navigator.languages]
+    .filter(Boolean)
+    .map(value => value.toLowerCase().split("-")[0])
+    .find(value => available.includes(value)) ?? available[0];
+
+for (const section of sections) {
+    const active = section.dataset.offlineLanguage === language;
+    section.hidden = !active;
+    if (active) {
+        document.documentElement.lang = language;
+        document.title = section.dataset.title;
+    }
 }

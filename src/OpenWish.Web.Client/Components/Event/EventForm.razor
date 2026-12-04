@@ -82,7 +82,7 @@
         <div class="col-md-6">
             <label for="date" class="form-label fw-bold">@DateLabel</label>
             <InputDate id="date" class="form-control event-date-input" aria-describedby="date-help"
-                       ParsingErrorMessage="Choose a date for your event." @bind-Value="EventDate" />
+                       ParsingErrorMessage="@UiText.Get("Event.DateParsingError")" @bind-Value="EventDate" />
             <div id="date-help" class="form-text">@DateHelpText</div>
             <ValidationMessage For="@(() => EventDate)" class="text-danger" />
         </div>

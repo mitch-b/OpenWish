@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.22.1",
+    "date": "2026-12-03",
+    "title": "Event dates save as chosen",
+    "summary": "Rescheduling an event saves the new day, and self-hosted images run on ARM64.",
+    "highlights": [
+      "Changing an event's date keeps the day you picked and its existing time.",
+      "The web image runs natively on ARM64 servers."
+    ]
+  },
+  {
     "version": "0.22.0",
     "date": "2026-11-23",
     "title": "Archive old wishlists",

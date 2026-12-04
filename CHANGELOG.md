@@ -4,6 +4,19 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.22.1] - 2026-12-03
+
+### Fixed
+
+- Changing an event's date in the editor saves the selected day and keeps the
+  event's existing time of day.
+- The published web image runs on ARM64 as well as x64 servers.
+
+### Changed
+
+- Server-side model conversion uses typed converters instead of AutoMapper,
+  with no visible change.
+
 ## [0.22.0] - 2026-11-23
 
 ### Added

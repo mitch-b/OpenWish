@@ -251,9 +251,8 @@ the same reason. Re-enable those push triggers if either rule changes.
 Validation also supports merge-group events and manual dispatch. New pushes
 cancel obsolete runs for the same PR, but do not cancel image publication.
 Both jobs have bounded timeouts and retain diagnostic
-artifacts for 14 days. The browser script builds its app, browser-verifier,
-and concurrency-test images in parallel, then prints each build log. It saves
-web logs even on failure before removing its temporary containers.
+artifacts for 14 days. The browser script saves web logs even on failure
+before removing its temporary containers.
 
 The repository's active `main` ruleset requires both `dotnet` and `browser`
 checks from GitHub Actions, with the branch up to date before merging and no

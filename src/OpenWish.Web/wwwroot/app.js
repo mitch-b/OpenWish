@@ -12,13 +12,20 @@ document.addEventListener("submit", async event => {
             body: new URLSearchParams(new FormData(form))
         });
         if (response.status !== 204) throw new Error("Language preference was not saved.");
-        if (pendingGuestAccessFragment && location.pathname === "/guest" && !location.hash) {
-            history.replaceState(history.state, "", location.pathname + location.search + pendingGuestAccessFragment);
+        const destination = new URL(location.href);
+        if (pendingGuestAccessFragment && destination.pathname === "/guest" && !destination.hash) {
+            destination.hash = pendingGuestAccessFragment;
         }
-        location.reload();
+        if (destination.hash) {
+            // Give the current history entry a different query so the replacement is a document GET, even with a hash.
+            const currentEntry = new URL(location.href);
+            currentEntry.searchParams.append("openwish-language-navigation", "");
+            history.replaceState(history.state, "", currentEntry);
+        }
+        location.replace(destination);
     } catch {
         // A native post would redirect without the private invitation fragment, so a guest stays here to retry.
-        if (pendingGuestAccessFragment && location.pathname === "/guest") return;
+        if ((pendingGuestAccessFragment && location.pathname === "/guest") || globalThis.openWishGuestAccessToken()) return;
         HTMLFormElement.prototype.submit.call(form);
     }
 });

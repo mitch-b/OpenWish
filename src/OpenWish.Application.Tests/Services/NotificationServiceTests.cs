@@ -1,4 +1,3 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenWish.Application.Models;
@@ -13,10 +12,6 @@ namespace OpenWish.Application.Tests.Services;
 
 public class NotificationServiceTests
 {
-    private readonly IMapper _mapper = new MapperConfiguration(
-        configuration => configuration.AddProfile<OpenWishProfile>(),
-        NullLoggerFactory.Instance).CreateMapper();
-
     [Fact]
     public async Task GetUserNotificationsAsync_ExcludesDeletedNotifications()
     {
@@ -46,7 +41,7 @@ public class NotificationServiceTests
             await context.SaveChangesAsync();
         }
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
         var notifications = await service.GetUserNotificationsAsync("user1");
 
         Assert.Single(notifications);
@@ -81,7 +76,7 @@ public class NotificationServiceTests
             await context.SaveChangesAsync();
         }
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
         var unreadNotifications = await service.GetUserNotificationsAsync("user1", includeRead: false);
         var allNotifications = await service.GetUserNotificationsAsync("user1", includeRead: true);
 
@@ -126,7 +121,7 @@ public class NotificationServiceTests
             await context.SaveChangesAsync();
         }
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
         var notifications = await service.GetUserNotificationsAsync("user1");
 
         var notificationList = notifications.ToList();
@@ -180,7 +175,7 @@ public class NotificationServiceTests
             await context.SaveChangesAsync();
         }
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
         var count = await service.GetUnreadNotificationCountAsync("user1");
 
         Assert.Equal(2, count);
@@ -190,7 +185,7 @@ public class NotificationServiceTests
     public async Task CreateNotificationAsync_WithMessage_CreatesNotification()
     {
         var factory = CreateFactory();
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
 
         var result = await service.CreateNotificationAsync("user1", "Test message");
 
@@ -208,7 +203,7 @@ public class NotificationServiceTests
     public async Task CreateNotificationAsync_WithAction_SerializesAction()
     {
         var factory = CreateFactory();
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
         var action = new NotificationActionModel
         {
             NavigateTo = "/wishlists/123"
@@ -251,7 +246,7 @@ public class NotificationServiceTests
             notificationPublicId = notification.PublicId;
         }
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
         var result = await service.MarkNotificationAsReadAsync(notificationPublicId, "user1");
 
         Assert.True(result);
@@ -280,7 +275,7 @@ public class NotificationServiceTests
             notificationPublicId = notification.PublicId;
         }
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
         var result = await service.MarkNotificationAsReadAsync(notificationPublicId, "user2");
 
         Assert.False(result);
@@ -307,7 +302,7 @@ public class NotificationServiceTests
             notificationPublicId = notification.PublicId;
         }
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
         var result = await service.MarkNotificationAsReadAsync(notificationPublicId, "user1");
 
         Assert.False(result);
@@ -347,7 +342,7 @@ public class NotificationServiceTests
             await context.SaveChangesAsync();
         }
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
         var result = await service.MarkAllNotificationsAsReadAsync("user1");
 
         Assert.True(result);
@@ -360,7 +355,7 @@ public class NotificationServiceTests
     public async Task MarkAllNotificationsAsReadAsync_ReturnsFalseWhenNoneUnread()
     {
         var factory = CreateFactory();
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
 
         var result = await service.MarkAllNotificationsAsReadAsync("user1");
 
@@ -387,7 +382,7 @@ public class NotificationServiceTests
             notificationPublicId = notification.PublicId;
         }
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
         var result = await service.DeleteNotificationAsync(notificationPublicId, "user1");
 
         Assert.True(result);
@@ -416,7 +411,7 @@ public class NotificationServiceTests
             notificationPublicId = notification.PublicId;
         }
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
         var result = await service.DeleteNotificationAsync(notificationPublicId, "user2");
 
         Assert.False(result);
@@ -443,7 +438,7 @@ public class NotificationServiceTests
             notificationPublicId = notification.PublicId;
         }
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
         var result = await service.DeleteNotificationAsync(notificationPublicId, "user1");
 
         Assert.False(result);
@@ -465,7 +460,7 @@ public class NotificationServiceTests
             await context.SaveChangesAsync();
         }
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
         var notifications = (await service.GetUserNotificationsAsync("user1", includeRead: true)).ToList();
 
         var answered = Assert.Single(notifications, n => n.Title == "answered");

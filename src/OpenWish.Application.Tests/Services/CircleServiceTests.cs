@@ -1,7 +1,5 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using OpenWish.Application.Models;
 using OpenWish.Application.Services;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
@@ -161,7 +159,6 @@ public class CircleServiceTests
         var service = new CircleService(factory);
         var wishlists = new WishlistService(
             factory,
-            new MapperConfiguration(c => c.AddProfile<OpenWishProfile>(), NullLoggerFactory.Instance).CreateMapper(),
             new WishlistAuthorizationTests.NoOpActivityService(),
             NullLogger<WishlistService>.Instance);
         var circle = await service.CreateCircleAsync("owner", "Family");

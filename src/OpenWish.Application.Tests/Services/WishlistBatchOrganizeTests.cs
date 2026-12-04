@@ -1,7 +1,5 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using OpenWish.Application.Models;
 using OpenWish.Application.Services;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
@@ -14,10 +12,6 @@ namespace OpenWish.Application.Tests.Services;
 
 public class WishlistBatchOrganizeTests
 {
-    private readonly IMapper _mapper = new MapperConfiguration(
-        configuration => configuration.AddProfile<OpenWishProfile>(),
-        NullLoggerFactory.Instance).CreateMapper();
-
     [Fact]
     public async Task Transfer_MoveRescopesActivityToTheTargetList()
     {
@@ -196,7 +190,7 @@ public class WishlistBatchOrganizeTests
     }
 
     private WishlistService CreateService(TestDbContextFactory factory) =>
-        new(factory, _mapper, new NoOpActivityService(), NullLogger<WishlistService>.Instance);
+        new(factory, new NoOpActivityService(), NullLogger<WishlistService>.Instance);
 
     private sealed class TestDbContextFactory(DbContextOptions<ApplicationDbContext> options)
         : IDbContextFactory<ApplicationDbContext>

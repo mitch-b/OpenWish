@@ -1,5 +1,5 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using OpenWish.Application.Converters;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
 using OpenWish.Shared.Models;
@@ -7,10 +7,9 @@ using OpenWish.Shared.Services;
 
 namespace OpenWish.Application.Services;
 
-public class ActivityService(IDbContextFactory<ApplicationDbContext> contextFactory, IMapper mapper) : IActivityService
+public class ActivityService(IDbContextFactory<ApplicationDbContext> contextFactory) : IActivityService
 {
     private readonly IDbContextFactory<ApplicationDbContext> _contextFactory = contextFactory;
-    private readonly IMapper _mapper = mapper;
 
     public async Task<ActivityLogModel> LogActivityAsync(
         string userId,
@@ -34,7 +33,7 @@ public class ActivityService(IDbContextFactory<ApplicationDbContext> contextFact
         context.ActivityLogs.Add(activityLog);
         await context.SaveChangesAsync();
 
-        return _mapper.Map<ActivityLogModel>(activityLog);
+        return activityLog.ToModel();
     }
 
     public async Task<IEnumerable<ActivityLogModel>> GetUserActivityFeedAsync(string userId, int count = 20, int skip = 0)
@@ -56,7 +55,7 @@ public class ActivityService(IDbContextFactory<ApplicationDbContext> contextFact
             .Include(a => a.WishlistItem)
             .ToListAsync();
 
-        return RemoveUserEmails(_mapper.Map<IEnumerable<ActivityLogModel>>(activities));
+        return RemoveUserEmails(activities.Select(entity => entity.ToModel()).ToList());
     }
 
     public async Task<IEnumerable<ActivityLogModel>> GetFriendsActivityFeedAsync(string userId, int count = 20, int skip = 0)
@@ -115,7 +114,7 @@ public class ActivityService(IDbContextFactory<ApplicationDbContext> contextFact
             .Include(a => a.WishlistItem)
             .ToListAsync();
 
-        return RemoveUserEmails(_mapper.Map<IEnumerable<ActivityLogModel>>(activities));
+        return RemoveUserEmails(activities.Select(entity => entity.ToModel()).ToList());
     }
 
     public async Task<IEnumerable<ActivityLogModel>> GetWishlistActivityAsync(
@@ -152,7 +151,7 @@ public class ActivityService(IDbContextFactory<ApplicationDbContext> contextFact
             .Include(a => a.WishlistItem)
             .ToListAsync();
 
-        return RemoveUserEmails(_mapper.Map<IEnumerable<ActivityLogModel>>(activities));
+        return RemoveUserEmails(activities.Select(entity => entity.ToModel()).ToList());
     }
 
     private static IEnumerable<ActivityLogModel> RemoveUserEmails(IEnumerable<ActivityLogModel> activities)

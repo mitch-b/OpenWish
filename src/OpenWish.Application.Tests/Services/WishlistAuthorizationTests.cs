@@ -1,8 +1,6 @@
 using System.Globalization;
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using OpenWish.Application.Models;
 using OpenWish.Application.Services;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
@@ -15,10 +13,6 @@ namespace OpenWish.Application.Tests.Services;
 
 public class WishlistAuthorizationTests
 {
-    private readonly IMapper _mapper = new MapperConfiguration(
-        configuration => configuration.AddProfile<OpenWishProfile>(),
-        NullLoggerFactory.Instance).CreateMapper();
-
     [Theory]
     [InlineData("View", false)]
     [InlineData("Edit", true)]
@@ -41,7 +35,6 @@ public class WishlistAuthorizationTests
 
         var service = new WishlistService(
             factory,
-            _mapper,
             new NoOpActivityService(),
             NullLogger<WishlistService>.Instance);
 
@@ -63,7 +56,6 @@ public class WishlistAuthorizationTests
 
         var service = new WishlistService(
             factory,
-            _mapper,
             new NoOpActivityService(),
             NullLogger<WishlistService>.Instance);
 
@@ -77,6 +69,54 @@ public class WishlistAuthorizationTests
         var unchanged = await verificationContext.Wishlists.SingleAsync();
         Assert.Equal("Private wishlist", unchanged.Name);
         Assert.True(unchanged.IsPrivate);
+    }
+
+    [Fact]
+    public async Task CreateWishlistAsync_IgnoresInlinePermissions()
+    {
+        var factory = CreateFactory();
+        var service = CreateService(factory);
+
+        var wishlist = await service.CreateWishlistAsync(new WishlistModel
+        {
+            Name = "Gift ideas",
+            Permissions = [new WishlistPermissionModel { UserId = "friend", PermissionType = "Edit" }]
+        }, "owner");
+
+        Assert.Empty(wishlist.Permissions);
+        await using var verificationContext = factory.CreateDbContext();
+        Assert.Empty(await verificationContext.WishlistPermissions.ToListAsync());
+    }
+
+    [Fact]
+    public async Task UpdateWishlistByPublicIdAsync_LeavesPermissionsToSharingOperations()
+    {
+        var factory = CreateFactory();
+        var wishlist = CreateWishlist();
+        await using (var context = factory.CreateDbContext())
+        {
+            context.Wishlists.Add(wishlist);
+            context.WishlistPermissions.Add(new WishlistPermission
+            {
+                Wishlist = wishlist,
+                UserId = "friend",
+                PermissionType = "View"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var service = CreateService(factory);
+        var updated = await service.UpdateWishlistByPublicIdAsync(wishlist.PublicId, new WishlistModel
+        {
+            Name = "Updated gift ideas",
+            Permissions = [new WishlistPermissionModel { UserId = "friend", PermissionType = "Admin" }]
+        }, wishlist.OwnerId);
+
+        Assert.Equal("Updated gift ideas", updated.Name);
+        await using var verificationContext = factory.CreateDbContext();
+        var permission = await verificationContext.WishlistPermissions.SingleAsync();
+        Assert.Equal("friend", permission.UserId);
+        Assert.Equal("View", permission.PermissionType);
     }
 
     [Fact]
@@ -125,7 +165,6 @@ public class WishlistAuthorizationTests
         };
         var failingService = new WishlistService(
             factory,
-            _mapper,
             new ThrowingActivityService(),
             NullLogger<WishlistService>.Instance);
 
@@ -821,7 +860,6 @@ public class WishlistAuthorizationTests
     private WishlistService CreateService(TestDbContextFactory factory) =>
         new(
             factory,
-            _mapper,
             new NoOpActivityService(),
             NullLogger<WishlistService>.Instance);
 

@@ -1,5 +1,5 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using OpenWish.Application.Converters;
 using OpenWish.Application.Models;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
@@ -8,10 +8,9 @@ using OpenWish.Shared.Services;
 
 namespace OpenWish.Application.Services;
 
-public class NotificationService(IDbContextFactory<ApplicationDbContext> contextFactory, IMapper mapper) : INotificationService
+public class NotificationService(IDbContextFactory<ApplicationDbContext> contextFactory) : INotificationService
 {
     private readonly IDbContextFactory<ApplicationDbContext> _contextFactory = contextFactory;
-    private readonly IMapper _mapper = mapper;
 
     public async Task<IEnumerable<NotificationModel>> GetUserNotificationsAsync(string userId, bool includeRead = false)
     {
@@ -29,7 +28,7 @@ public class NotificationService(IDbContextFactory<ApplicationDbContext> context
             .OrderByDescending(n => n.Date)
             .ToListAsync();
 
-        var models = _mapper.Map<List<NotificationModel>>(notifications);
+        var models = notifications.Select(notification => notification.ToModel()).ToList();
         await ApplyInvitationStatusAsync(context, models, userId);
         return models;
     }
@@ -92,7 +91,7 @@ public class NotificationService(IDbContextFactory<ApplicationDbContext> context
         context.Notifications.Add(notification);
         await context.SaveChangesAsync();
 
-        return _mapper.Map<NotificationModel>(notification);
+        return notification.ToModel();
     }
 
     public async Task<NotificationModel> CreateNotificationAsync(
@@ -121,7 +120,7 @@ public class NotificationService(IDbContextFactory<ApplicationDbContext> context
         context.Notifications.Add(notification);
         await context.SaveChangesAsync();
 
-        return _mapper.Map<NotificationModel>(notification);
+        return notification.ToModel();
     }
 
     public async Task<bool> MarkNotificationAsReadAsync(string notificationPublicId, string userId)

@@ -103,7 +103,7 @@ it. The client uses the named
 
 `OpenWish.Shared` is the server/client boundary: DTOs, request models, and
 service interfaces live here. `OpenWish.Application` contains the server-side
-implementations, business rules, AutoMapper profile, external product lookup,
+implementations, business rules, entity converters, external product lookup,
 email, and activity logic. `OpenWish.Data` owns `ApplicationDbContext`, EF
 entities, attributes, and migrations. `OpenWish.ServiceDefaults` adds Aspire
 service discovery, resilience, health, logging, and OpenTelemetry defaults.

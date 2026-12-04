@@ -4,9 +4,9 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using OpenWish.Application.Converters;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
 using OpenWish.Shared.Models;
@@ -15,10 +15,9 @@ using OpenWish.Shared.Services;
 
 namespace OpenWish.Application.Services;
 
-public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFactory, IMapper mapper, IActivityService activityService, ILogger<WishlistService> logger) : IWishlistService
+public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFactory, IActivityService activityService, ILogger<WishlistService> logger) : IWishlistService
 {
     private readonly IDbContextFactory<ApplicationDbContext> _contextFactory = contextFactory;
-    private readonly IMapper _mapper = mapper;
     private readonly IActivityService _activityService = activityService;
     private readonly ILogger<WishlistService> _logger = logger;
 
@@ -29,9 +28,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         var name = NormalizeWishlistName(wishlistModel.Name);
 
         await using var context = await _contextFactory.CreateDbContextAsync();
-        var wishlistEntity = _mapper.Map<Wishlist>(wishlistModel);
-        wishlistEntity.Name = name;
-        wishlistEntity.OwnerId = ownerId;
+        var wishlistEntity = wishlistModel.ToEntity(name, ownerId);
 
         if (wishlistModel.EventId.HasValue)
         {
@@ -61,7 +58,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             $"Created wishlist: {wishlistEntity.Name}",
             wishlistEntity.Id);
 
-        var resultModel = _mapper.Map<WishlistModel>(entry.Entity);
+        var resultModel = entry.Entity.ToModel();
         return resultModel;
     }
 
@@ -92,7 +89,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             }
         }
 
-        var wishlistModel = _mapper.Map<WishlistModel>(wishlistEntity);
+        var wishlistModel = wishlistEntity.ToModel();
         AttachEventSummary(wishlistModel, wishlistEntity.Event, userId);
         FilterWishlistItemsForViewer(wishlistModel, userId);
         return wishlistModel;
@@ -128,7 +125,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             }
         }
 
-        var wishlistModel = _mapper.Map<WishlistModel>(wishlistEntity);
+        var wishlistModel = wishlistEntity.ToModel();
         AttachEventSummary(wishlistModel, wishlistEntity.Event, userId);
         FilterWishlistItemsForViewer(wishlistModel, userId);
         return wishlistModel;
@@ -149,7 +146,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
                 .ThenInclude(e => e!.EventUsers)
             .ToListAsync();
 
-        var wishlistModels = _mapper.Map<List<WishlistModel>>(wishlistEntities);
+        var wishlistModels = wishlistEntities.Select(entity => entity.ToModel()).ToList();
 
         for (var index = 0; index < wishlistModels.Count; index++)
         {
@@ -189,9 +186,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         var existingWishlist = await context.Wishlists.FindAsync(id)
             ?? throw new KeyNotFoundException($"Wishlist {id} not found");
 
-        // Map updated values to existing entity
-        _mapper.Map(wishlistModel, existingWishlist);
-        existingWishlist.Name = name;
+        wishlistModel.ApplyTo(existingWishlist, name);
         existingWishlist.UpdatedOn = DateTimeOffset.UtcNow;
 
         await context.SaveChangesAsync();
@@ -203,7 +198,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             $"Updated wishlist: {existingWishlist.Name}",
             existingWishlist.Id);
 
-        var updatedModel = _mapper.Map<WishlistModel>(existingWishlist);
+        var updatedModel = existingWishlist.ToModel();
         return updatedModel;
     }
 
@@ -227,9 +222,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             throw new UnauthorizedAccessException("Only the wishlist owner can update wishlist settings.");
         }
 
-        // Map updated values to existing entity
-        _mapper.Map(wishlistModel, existingWishlist);
-        existingWishlist.Name = name;
+        wishlistModel.ApplyTo(existingWishlist, name);
         existingWishlist.UpdatedOn = DateTimeOffset.UtcNow;
 
         await context.SaveChangesAsync();
@@ -241,7 +234,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             $"Updated wishlist: {existingWishlist.Name}",
             existingWishlist.Id);
 
-        var updatedModel = _mapper.Map<WishlistModel>(existingWishlist);
+        var updatedModel = existingWishlist.ToModel();
         return updatedModel;
     }
 
@@ -319,14 +312,13 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             }
         }
 
-        var itemEntity = _mapper.Map<WishlistItem>(itemModel);
+        var itemEntity = itemModel.ToEntity(wishlistId);
         if (!string.IsNullOrWhiteSpace(itemModel.PublicId))
         {
             itemEntity.PublicId = itemModel.PublicId;
             itemEntity.CreationRequestHash = creationRequestHash;
         }
 
-        itemEntity.WishlistId = wishlistId;
         itemEntity.CreatedOn = DateTimeOffset.UtcNow;
         itemEntity.UpdatedOn = DateTimeOffset.UtcNow;
         var maxOrderIndex = await context.WishlistItems
@@ -371,7 +363,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             wishlistId,
             itemEntity.Id);
 
-        var resultModel = _mapper.Map<WishlistItemModel>(entry.Entity);
+        var resultModel = entry.Entity.ToModel();
         return resultModel;
     }
 
@@ -497,7 +489,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             throw new KeyNotFoundException($"Item {itemId} not found in wishlist {wishlistId}");
         }
 
-        var itemModel = _mapper.Map<WishlistItemModel>(itemEntity);
+        var itemModel = itemEntity.ToModel();
         return itemModel;
     }
 
@@ -524,8 +516,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             .FirstOrDefaultAsync(i => i.WishlistId == wishlistId && i.Id == itemId && !i.Deleted)
             ?? throw new KeyNotFoundException($"Item {itemId} not found in wishlist {wishlistId}");
 
-        // Map updated values to existing entity
-        _mapper.Map(itemModel, existingItem);
+        itemModel.ApplyTo(existingItem);
         existingItem.UpdatedOn = DateTimeOffset.UtcNow;
 
         await context.SaveChangesAsync();
@@ -542,7 +533,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
                 itemId);
         }
 
-        var updatedModel = _mapper.Map<WishlistItemModel>(existingItem);
+        var updatedModel = existingItem.ToModel();
         return updatedModel;
     }
 
@@ -563,7 +554,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             existingPermission.UpdatedOn = DateTimeOffset.UtcNow;
             await context.SaveChangesAsync();
 
-            var updatedModel = _mapper.Map<WishlistPermissionModel>(existingPermission);
+            var updatedModel = existingPermission.ToModel();
             return updatedModel;
         }
 
@@ -587,7 +578,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             $"Shared wishlist: {wishlist.Name} with user",
             wishlistId);
 
-        return _mapper.Map<WishlistPermissionModel>(newPermission);
+        return newPermission.ToModel();
     }
 
     public async Task<string> CreateSharingLinkAsync(int wishlistId, string permissionType, TimeSpan? expiration = null)
@@ -670,7 +661,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             .GroupBy(wp => wp.UserId)
             .Select(group => group.OrderBy(wp => wp.CircleId.HasValue).First())
             .ToList();
-        return _mapper.Map<IEnumerable<WishlistPermissionModel>>(onePerPerson);
+        return onePerPerson.Select(entity => entity.ToModel()).ToList();
     }
 
     public async Task<bool> RemoveWishlistPermissionAsync(int wishlistId, string userId)
@@ -704,7 +695,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             .Where(w => !w.Deleted && !w.IsArchived)
             .ToListAsync();
 
-        var sharedModels = _mapper.Map<List<WishlistModel>>(wishlists);
+        var sharedModels = wishlists.Select(entity => entity.ToModel()).ToList();
         foreach (var model in sharedModels)
         {
             FilterWishlistItemsForViewer(model, userId);
@@ -737,7 +728,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             .Include(w => w.Items.Where(i => !i.Deleted))
             .ToListAsync();
 
-        var wishlistModels = _mapper.Map<List<WishlistModel>>(wishlistEntities);
+        var wishlistModels = wishlistEntities.Select(entity => entity.ToModel()).ToList();
         foreach (var wishlistModel in wishlistModels)
         {
             FilterWishlistItemsForViewer(wishlistModel, userId);
@@ -773,7 +764,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             .Include(w => w.Items.Where(i => !i.Deleted))
             .ToListAsync();
 
-        var friendModels = _mapper.Map<List<WishlistModel>>(wishlists);
+        var friendModels = wishlists.Select(entity => entity.ToModel()).ToList();
         foreach (var model in friendModels)
         {
             FilterWishlistItemsForViewer(model, userId);
@@ -963,7 +954,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             wishlistId,
             itemId);
 
-        return SanitizeComments([_mapper.Map<ItemCommentModel>(comment)])[0];
+        return SanitizeComments([comment.ToModel()])[0];
     }
 
     public async Task<IEnumerable<ItemCommentModel>> GetItemCommentsAsync(int wishlistId, int itemId)
@@ -980,7 +971,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             .OrderBy(c => c.CreatedOn)
             .ToListAsync();
 
-        return SanitizeComments(_mapper.Map<List<ItemCommentModel>>(comments));
+        return SanitizeComments(comments.Select(entity => entity.ToModel()).ToList());
     }
 
     public async Task<bool> RemoveItemCommentAsync(int commentId, string userId)
@@ -1146,7 +1137,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             return null;
         }
 
-        var model = _mapper.Map<ItemReservationModel>(reservation);
+        var model = reservation.ToModel();
         SanitizeReservation(model, requestingUserId);
         return model;
     }
@@ -1191,7 +1182,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             throw new KeyNotFoundException($"Item {itemId} not found in wishlist {wishlistPublicId}");
         }
 
-        return _mapper.Map<WishlistItemModel>(itemEntity);
+        return itemEntity.ToModel();
     }
 
     public async Task<WishlistItemModel> AddItemToWishlistByPublicIdAsync(string wishlistPublicId, WishlistItemModel itemModel)
@@ -1265,7 +1256,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         item.UpdatedOn = DateTimeOffset.UtcNow;
         await context.SaveChangesAsync();
 
-        return _mapper.Map<WishlistItemModel>(item);
+        return item.ToModel();
     }
 
     public async Task<WishlistItemModel> SetWishlistItemArchivedByPublicIdAsync(
@@ -1301,7 +1292,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             await context.SaveChangesAsync();
         }
 
-        return _mapper.Map<WishlistItemModel>(item);
+        return item.ToModel();
     }
 
     public async Task<WishlistItemModel> SetWishlistItemReceivedByPublicIdAsync(
@@ -1349,12 +1340,12 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
                 await context.SaveChangesAsync();
             }
 
-            return _mapper.Map<WishlistItemModel>(item);
+            return item.ToModel();
         }
 
         if (item.ReceivedOn is not null)
         {
-            return _mapper.Map<WishlistItemModel>(item);
+            return item.ToModel();
         }
 
         if (item.ArchivedOn is not null)
@@ -1378,7 +1369,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             await DeliverThankYouAsync(context, wishlist, item, thankYou, now);
         }
 
-        return _mapper.Map<WishlistItemModel>(item);
+        return item.ToModel();
     }
 
     private static async Task DeliverThankYouAsync(
@@ -1440,7 +1431,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         item.UpdatedOn = DateTimeOffset.UtcNow;
         await context.SaveChangesAsync();
 
-        return _mapper.Map<WishlistItemModel>(item);
+        return item.ToModel();
     }
 
     public async Task<IEnumerable<WishlistItemModel>> ReorderWishlistItemsByPublicIdAsync(
@@ -1943,11 +1934,11 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
                 .ToListAsync();
 
             var friendsWithPermission = allFriends.Where(f => permittedUserIds.Contains(f.Id)).ToList();
-            return _mapper.Map<IEnumerable<ApplicationUserModel>>(friendsWithPermission);
+            return friendsWithPermission.Select(friend => friend.ToModel()!).ToList();
         }
 
         // If the wishlist is public to friends, all friends have access
-        return _mapper.Map<IEnumerable<ApplicationUserModel>>(allFriends);
+        return allFriends.Select(friend => friend.ToModel()!).ToList();
     }
 
     public async Task<IEnumerable<ApplicationUserModel>> GetFriendsWithAccessByPublicIdAsync(string wishlistPublicId)
@@ -1972,7 +1963,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             return [];
         }
 
-        var itemModels = _mapper.Map<List<WishlistItemModel>>(itemEntities);
+        var itemModels = itemEntities.Select(entity => entity.ToModel()).ToList();
         var itemIds = itemEntities.Select(i => i.Id).ToList();
 
         // Comment counts, badges and the "commented" filter read item.Comments, so load them with the items.
@@ -1984,7 +1975,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             .ToListAsync();
         var commentsByItem = commentEntities
             .GroupBy(c => c.WishlistItemId)
-            .ToDictionary(g => g.Key, g => SanitizeComments(_mapper.Map<List<ItemCommentModel>>(g.ToList())));
+            .ToDictionary(g => g.Key, g => SanitizeComments(g.Select(comment => comment.ToModel()).ToList()));
         foreach (var item in itemModels)
         {
             item.Comments = commentsByItem.TryGetValue(item.Id, out var comments) ? comments : [];
@@ -2005,7 +1996,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             .GroupBy(r => r.WishlistItemId)
             .ToDictionary(
                 g => g.Key,
-                g => (ICollection<ItemReservationModel>)_mapper.Map<List<ItemReservationModel>>(g.ToList()),
+                g => (ICollection<ItemReservationModel>)g.Select(reservation => reservation.ToModel()).ToList(),
                 EqualityComparer<int>.Default);
 
         foreach (var item in itemModels)

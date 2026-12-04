@@ -1,7 +1,5 @@
-using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
-using OpenWish.Application.Models;
 using OpenWish.Application.Services;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
@@ -11,10 +9,6 @@ namespace OpenWish.Application.Tests.Services;
 
 public class NotificationServiceSecurityTests
 {
-    private readonly IMapper _mapper = new MapperConfiguration(
-        configuration => configuration.AddProfile<OpenWishProfile>(),
-        NullLoggerFactory.Instance).CreateMapper();
-
     [Fact]
     public async Task MarkNotificationAsReadAsync_RejectsAnotherUsersNotification()
     {
@@ -29,7 +23,7 @@ public class NotificationServiceSecurityTests
         context.Notifications.Add(notification);
         await context.SaveChangesAsync();
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
 
         var result = await service.MarkNotificationAsReadAsync(notification.PublicId, "intruder");
 
@@ -51,7 +45,7 @@ public class NotificationServiceSecurityTests
         context.Notifications.Add(notification);
         await context.SaveChangesAsync();
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
 
         var result = await service.MarkNotificationAsReadAsync(notification.PublicId, "owner");
 
@@ -74,7 +68,7 @@ public class NotificationServiceSecurityTests
         });
         await context.SaveChangesAsync();
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
 
         var result = await service.MarkAllNotificationsAsReadAsync("owner");
 
@@ -92,7 +86,7 @@ public class NotificationServiceSecurityTests
             new Notification { UserId = "someone-else", Message = "Not mine", Date = DateTimeOffset.UtcNow });
         await context.SaveChangesAsync();
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
 
         var result = await service.MarkAllNotificationsAsReadAsync("owner");
 
@@ -117,7 +111,7 @@ public class NotificationServiceSecurityTests
         context.Notifications.Add(notification);
         await context.SaveChangesAsync();
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
 
         var result = await service.DeleteNotificationAsync(notification.PublicId, "intruder");
 
@@ -139,7 +133,7 @@ public class NotificationServiceSecurityTests
         context.Notifications.Add(notification);
         await context.SaveChangesAsync();
 
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
 
         var result = await service.DeleteNotificationAsync(notification.PublicId, "owner");
 
@@ -161,7 +155,7 @@ public class NotificationServiceSecurityTests
         };
         context.Notifications.Add(notification);
         await context.SaveChangesAsync();
-        var service = new NotificationService(factory, _mapper);
+        var service = new NotificationService(factory);
 
         Assert.True(await service.DeleteNotificationAsync(notification.PublicId, "owner"));
         await using var verificationContext = factory.CreateDbContext();

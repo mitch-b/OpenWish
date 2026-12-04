@@ -3137,7 +3137,7 @@ async function verifyFirstMatchOpening(browser, results) {
   };
   const evt = await json(organizer, "POST", "", {
     name: "A thoughtful winter exchange",
-    date: "2026-12-25T18:00:00Z", budget: 40,
+    date: "2026-12-25T22:00:00Z", budget: 40,
     isGiftExchange: true, useGiftBoxReveal: true, eventUsers: []
   });
   const invite = await json(organizer, "POST", `/${evt.publicId}/invitations/email`, { email: friendEmail });
@@ -3215,11 +3215,27 @@ async function verifyFirstMatchOpening(browser, results) {
   await page.reload();
   await unopened.waitFor({ state: "visible" });
   await organizerPage.reload();
-  await organizerPage.waitForLoadState("networkidle");
-  await organizerPage.getByRole("button", { name: "Save changes", exact: true }).waitFor({ state: "visible" });
+  const saveEvent = organizerPage.getByRole("button", { name: "Save changes", exact: true });
+  const eventDate = organizerPage.locator("#date");
+  await saveEvent.click({ trial: true });
+  await eventDate.fill("");
+  await organizerPage.getByText("Choose a date for your event.", { exact: true }).waitFor({ state: "visible" });
+  await eventDate.fill("2026-12-26");
+  await saveEvent.click();
+  await organizerPage.getByText("Event changes saved.", { exact: true }).waitFor({ state: "visible" });
+  await organizerPage.reload();
+  await saveEvent.click({ trial: true });
+  if (await eventDate.inputValue() !== "2026-12-26") {
+    throw new Error("The edited event date did not survive reloading the editor.");
+  }
+  const rescheduled = await json(organizer, "GET", `/${evt.publicId}`);
+  if (new Date(rescheduled.date).toISOString() !== "2026-12-26T22:00:00.000Z") {
+    throw new Error("Rescheduling the event changed its time of day.");
+  }
+
   await organizerPage.locator(".exchange-reveal-choice summary").click();
   await revealChoice.uncheck();
-  await organizerPage.getByRole("button", { name: "Save changes", exact: true }).click();
+  await saveEvent.click();
   await organizerPage.getByText("Event changes saved.", { exact: true }).waitFor({ state: "visible" });
   if ((await json(organizer, "GET", `/${evt.publicId}`)).useGiftBoxReveal !== false) {
     throw new Error("The organizer's reveal choice did not save through the event form.");
@@ -3244,6 +3260,7 @@ async function verifyFirstMatchOpening(browser, results) {
       "optional first-open box does not display the recipient before interaction",
       "keyboard reveal focuses the drawn name and respects reduced motion",
       "opening persists across reloads and a second browser session",
+      "editing the event date saves the selected day and preserves the existing time",
       "a new draw has a fresh gift while disabling the option shows the match directly"
     ]
   });

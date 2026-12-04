@@ -1836,7 +1836,12 @@ else
 
         if (isEditing)
         {
-            savedItem = await WishlistService.UpdateWishlistItemByPublicIdAsync(WishlistId, item.PublicId, item);
+            if (string.IsNullOrWhiteSpace(_currentUserId))
+            {
+                return;
+            }
+
+            savedItem = await WishlistService.UpdateWishlistItemByPublicIdAsync(WishlistId, item.PublicId, item, _currentUserId);
         }
         else
         {

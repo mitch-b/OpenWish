@@ -25,7 +25,12 @@ public class WishlistItemReservationTests
             context.Users.AddRange(owner, reserver);
 
             var wishlist = new Wishlist { Name = "Wishlist", OwnerId = "owner", IsPrivate = false };
-            context.Wishlists.Add(wishlist);
+            context.WishlistPermissions.Add(new WishlistPermission
+            {
+                Wishlist = wishlist,
+                UserId = reserver.Id,
+                PermissionType = "View"
+            });
 
             var item = new WishlistItem { Name = "Gift", Wishlist = wishlist };
             context.WishlistItems.Add(item);
@@ -86,10 +91,22 @@ public class WishlistItemReservationTests
         {
             var owner = new ApplicationUser { Id = "owner", UserName = "owner" };
             var reserver = new ApplicationUser { Id = "reserver", UserName = "reserver" };
-            context.Users.AddRange(owner, reserver);
+            var other = new ApplicationUser { Id = "other", UserName = "other" };
+            context.Users.AddRange(owner, reserver, other);
 
             var wishlist = new Wishlist { Name = "Wishlist", OwnerId = "owner", IsPrivate = false };
-            context.Wishlists.Add(wishlist);
+            context.WishlistPermissions.Add(new WishlistPermission
+            {
+                Wishlist = wishlist,
+                UserId = reserver.Id,
+                PermissionType = "View"
+            });
+            context.WishlistPermissions.Add(new WishlistPermission
+            {
+                Wishlist = wishlist,
+                UserId = other.Id,
+                PermissionType = "View"
+            });
 
             var item = new WishlistItem { Name = "Gift", Wishlist = wishlist };
             context.WishlistItems.Add(item);
@@ -203,7 +220,12 @@ public class WishlistItemReservationTests
             context.Users.AddRange(owner, reserver);
 
             var wishlist = new Wishlist { Name = "Wishlist", OwnerId = "owner", IsPrivate = false };
-            context.Wishlists.Add(wishlist);
+            context.WishlistPermissions.Add(new WishlistPermission
+            {
+                Wishlist = wishlist,
+                UserId = reserver.Id,
+                PermissionType = "View"
+            });
 
             var item = new WishlistItem { Name = "Gift", Wishlist = wishlist };
             context.WishlistItems.Add(item);

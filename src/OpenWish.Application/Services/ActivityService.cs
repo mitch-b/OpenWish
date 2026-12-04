@@ -45,8 +45,13 @@ public class ActivityService(IDbContextFactory<ApplicationDbContext> contextFact
                  (a.Wishlist != null && !a.Wishlist.Deleted) ||
                  a.ActivityType == "WishlistDeleted") &&
                 (!a.WishlistItemId.HasValue ||
-                 (a.WishlistItem != null && !a.WishlistItem.Deleted) ||
-                 a.ActivityType == "ItemRemoved"))
+                 (a.WishlistItem != null &&
+                  (!a.WishlistItem.Deleted || a.ActivityType == "ItemRemoved") &&
+                  a.WishlistItem.Wishlist != null &&
+                  (!a.WishlistItem.IsPrivate || a.WishlistItem.Wishlist.OwnerId == userId) &&
+                  (a.WishlistItem.ReceivedOn == null && a.WishlistItem.ArchivedOn == null ||
+                   a.WishlistItem.Wishlist.OwnerId == userId) &&
+                  (!a.WishlistItem.IsHiddenFromOwner || a.WishlistItem.Wishlist.OwnerId != userId))))
             .OrderByDescending(a => a.CreatedOn)
             .Skip(skip)
             .Take(count)

@@ -14,6 +14,9 @@ export OPENWISH_VERIFICATION_IMAGE="$verification_image"
 built_verification_image=false
 built_invite_test_image=false
 built_playwright_image=false
+build_log_directory=""
+build_names=()
+build_pids=()
 compose=(docker compose -p "$project_name" -f compose.verify.yml)
 evidence_directory="${OPENWISH_EVIDENCE_DIR:-$repository_root/pr-assets/verification}"
 walkthrough_directory="${OPENWISH_WALKTHROUGH_DIR:-$repository_root/pr-assets/walkthrough}"
@@ -35,6 +38,14 @@ docker_walkthrough_directory="${walkthrough_directory/#$repository_root/$docker_
 
 cleanup() {
   local exit_code=$?
+  local pid
+  for pid in ${build_pids[@]+"${build_pids[@]}"}; do
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+  done
+  if [[ -n "$build_log_directory" ]]; then
+    rm -rf "$build_log_directory"
+  fi
   "${compose[@]}" logs --no-color web > "$evidence_directory/openwish-e2e-web.log" 2>&1 || true
   if ((exit_code != 0)); then
     cat "$evidence_directory/openwish-e2e-web.log" >&2
@@ -59,28 +70,59 @@ rm -f \
   "$evidence_directory"/*.png \
   "$evidence_directory/openwish-e2e-result.json"
 
-docker build \
+# Build the independent images concurrently; each log is printed once its build
+# finishes so CI output stays readable.
+start_build() {
+  local name="$1"
+  shift
+  docker build "$@" > "$build_log_directory/$name.log" 2>&1 &
+  build_names+=("$name")
+  build_pids+=("$!")
+}
+
+build_started="$SECONDS"
+build_log_directory="$(mktemp -d)"
+built_playwright_image=true
+start_build playwright \
   --tag "$playwright_image" \
   .agents/skills/screenshot
-built_playwright_image=true
 
 if [[ -z "${OPENWISH_PREBUILT_VERIFICATION_IMAGE:-}" ]]; then
-  docker build \
+  built_verification_image=true
+  start_build app \
     --tag "$verification_image" \
     --build-arg BUILD_VERSION="$(tr -d '[:space:]' < version.txt)" \
     --build-arg GIT_SHA="$(git rev-parse --short HEAD)" \
     --file src/OpenWish.Web/Dockerfile \
     src
-  built_verification_image=true
 fi
 
 if [[ "$browser_shard" != "independent" ]]; then
-  docker build \
+  built_invite_test_image=true
+  start_build invite-tests \
     --tag "$invite_test_image" \
     --file .agents/skills/screenshot/Dockerfile.tests \
     src
-  built_invite_test_image=true
 fi
+
+build_failed=false
+for index in "${!build_pids[@]}"; do
+  if wait "${build_pids[$index]}"; then
+    echo "::group::Built ${build_names[$index]} image"
+    cat "$build_log_directory/${build_names[$index]}.log"
+    echo "::endgroup::"
+  else
+    echo "Failed to build ${build_names[$index]} image:" >&2
+    cat "$build_log_directory/${build_names[$index]}.log" >&2
+    build_failed=true
+  fi
+done
+build_pids=()
+if [[ "$build_failed" == "true" ]]; then
+  echo "One or more verification images failed to build." >&2
+  exit 1
+fi
+echo "Built verification images in $((SECONDS - build_started))s."
 
 "${compose[@]}" up --detach --wait
 

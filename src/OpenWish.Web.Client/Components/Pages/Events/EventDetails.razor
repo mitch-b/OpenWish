@@ -135,7 +135,7 @@ else
         @if (!_isPendingInvitee)
         {
         <PageSections Label="Event sections" Items="Sections" Active="@ActiveSection">
-        @if (ShowsExchangeSetup)
+        @if (ShowsExchangeSetup && !_event.NamesDrawnOn.HasValue)
         {
         <div class="page-section-panel" hidden="@(ActiveSection != "setup")">
             @if (_event.AvoidsPreviousPairings && !_event.NamesDrawnOn.HasValue)
@@ -154,6 +154,14 @@ else
         }
 
         <div class="page-section-panel" id="event-wishlists" hidden="@(ActiveSection != "event-wishlists")">
+        @if (ShowsExchangeSetup && _event.NamesDrawnOn.HasValue)
+        {
+            @* After the draw, the remaining setup steps are about wishlists, so the checklist moves here. *@
+            <div id="gift-exchange-setup">
+                <SecretSantaSetup Event="@_event" CurrentUserId="@(_currentUserId ?? string.Empty)" WishlistsLoaded="@_wishlistsLoaded"
+                                  OnInviteRequested="FocusInvitationComposer" />
+            </div>
+        }
         @if (_isAcceptedParticipant && !_isOwner && !_event.NamesDrawnOn.HasValue)
         {
             @if (!_wishlistsLoaded)
@@ -375,7 +383,8 @@ else
     [
         .. (_event?.IsGiftExchange == true && _event.NamesDrawnOn.HasValue
             ? new PageSection[] { new("match", "My match", "gift") } : []),
-        .. (ShowsExchangeSetup ? new PageSection[] { new("setup", "Exchange setup", "clipboard") } : []),
+        .. (ShowsExchangeSetup && !_event!.NamesDrawnOn.HasValue
+            ? new PageSection[] { new("setup", "Exchange setup", "clipboard") } : []),
         .. (_isOwner ? new PageSection[] { new("event-invitations", "Invitations", "envelope") } : []),
         new("event-wishlists", "Wishlists", "list-ul"),
         new("overview", "Event details", "calendar-event"),
@@ -385,7 +394,7 @@ else
         .. (_isOwner && HasEventElapsed
             ? new PageSection[] { new("run-again", "Run again", "arrow-clockwise") } : []),
     ];
-    // Wishlist steps follow the draw, so setup stays available until assignments are revealed.
+    // Wishlist steps follow the draw, so the checklist stays available until assignments are revealed.
     private bool ShowsExchangeSetup =>
         _event?.IsGiftExchange == true && _isOwner && !_event.AssignmentsRevealedOn.HasValue;
     private EventModel? _event;

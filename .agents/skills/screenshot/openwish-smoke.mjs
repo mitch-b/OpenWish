@@ -5245,6 +5245,7 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     if (!await panel.getByTestId("run-again-avoid").isChecked()) {
       throw new Error("Running a drawn exchange again did not default to avoiding its matches.");
     }
+    await screenshot(owner.page, "run-again-form.png", false, false, "[data-testid='run-again']");
     await panel.getByTestId("run-again-name").fill(newName);
     await panel.getByTestId("run-again-date").fill(nextYearIso);
     await panel.getByTestId("run-again-submit").click();
@@ -5299,15 +5300,6 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     await pastMatches.getByTestId("past-matches-message").getByText("No one will draw the same person").waitFor({ state: "visible" });
     await settle(owner.page);
     await screenshot(owner.page, "past-matches.png", false, false, "[data-testid='past-matches']");
-
-    // The section menu follows the page on wide screens.
-    await owner.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const menuBox = await owner.page.locator(".page-sections-menu").boundingBox();
-    if (!menuBox || menuBox.y < 0 || menuBox.y > 200) {
-      throw new Error(`The section menu did not stay in view while scrolling: ${JSON.stringify(menuBox)}`);
-    }
-    await screenshot(owner.page, "sticky-section-menu.png", false, true);
-    await owner.page.evaluate(() => window.scrollTo(0, 0));
 
     const created = await readJson(await api(owner.context, "GET", `/api/events/${newEventId}`), "Copied event");
     const copiedMembers = created.eventUsers.filter(member => member.user?.userName !== "AlexDemo");
@@ -5400,6 +5392,25 @@ async function verifyOccasionsJourney(browser, manifest, results) {
         Object.entries(receivers).some(([giver, receiver]) => !receiver || giver === receiver)) {
       throw new Error(`The new draw was not a valid exchange: ${JSON.stringify(receivers)}`);
     }
+    await goto(owner.page, `/events/${newEventId}?section=event-wishlists`, newName);
+    const setupAfterDraw = owner.page.locator(".gift-exchange-setup");
+    await setupAfterDraw.getByText("Next: Add your wishlist").waitFor({ state: "visible" });
+    if (await owner.page.getByRole("navigation", { name: "Event sections" }).getByRole("link", { name: "Exchange setup", exact: true }).count()) {
+      throw new Error("The exchange setup tab stayed after the draw instead of moving into Wishlists.");
+    }
+    await settle(owner.page);
+    await screenshot(owner.page, "setup-after-draw.png", false, false, ".gift-exchange-setup");
+
+    // The section menu follows the page on wide screens.
+    const scrolled = await owner.page.evaluate(() => {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+      return window.scrollY;
+    });
+    const menuBox = await owner.page.locator(".page-sections-menu").boundingBox();
+    if (scrolled < 400 || !menuBox || menuBox.y < 0 || menuBox.y > 120) {
+      throw new Error(`The section menu did not stay in view while scrolling ${scrolled}px: ${JSON.stringify(menuBox)}`);
+    }
+    await screenshot(owner.page, "sticky-section-menu.png", false, true);
     await goto(owner.page, `/events/${newEventId}`, newName);
     if (await owner.page.getByTestId("avoid-last-year").count() !== 0) {
       throw new Error("The fresh-pairings note stayed after names were drawn.");

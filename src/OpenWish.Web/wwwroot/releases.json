@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.23.0",
+    "date": "2026-12-03",
+    "title": "Fresh matches every year",
+    "summary": "Make sure nobody draws the same person as last time, with setup steps that follow real progress.",
+    "highlights": [
+      "Choose a past exchange under Manage draw so nobody repeats a match.",
+      "Run it again avoids this exchange's matches by default.",
+      "Inviting anyone completes the invite step, and wishlist steps follow the draw.",
+      "Section menus stay in view as you scroll on wide screens."
+    ]
+  },
+  {
     "version": "0.22.1",
     "date": "2026-12-03",
     "title": "Event dates save as chosen",

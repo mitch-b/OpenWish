@@ -4,6 +4,21 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-03
+
+### Added
+
+- Gift-exchange organizers can pick a past exchange under Manage draw > Past
+  matches so nobody draws the same person again, or allow repeats, any time
+  before the draw.
+- Run it again avoids this exchange's matches by default.
+
+### Improved
+
+- Exchange setup marks the invite step done once anyone is invited, and the
+  wishlist steps follow the draw.
+- Section menus stay in view while scrolling on wide screens.
+
 ## [0.22.1] - 2026-12-03
 
 ### Fixed

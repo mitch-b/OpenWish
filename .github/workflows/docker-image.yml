@@ -6,10 +6,16 @@ on:
     paths:
       - 'src/**'
       - '.github/workflows/docker-image.yml'
+  # Browser validation already builds the amd64 image from every PR's source.
+  # PRs rebuild both platforms only when image inputs change.
   pull_request:
     branches: [ "main" ]
     paths:
-      - 'src/**'
+      - 'src/**/Dockerfile'
+      - 'src/**/*.csproj'
+      - 'src/*.props'
+      - 'src/nuget.config'
+      - 'src/.dockerignore'
       - '.github/workflows/docker-image.yml'
 
 concurrency:

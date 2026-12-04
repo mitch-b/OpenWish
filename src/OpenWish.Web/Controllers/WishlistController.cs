@@ -240,11 +240,6 @@ public class WishlistController(IWishlistService wishlistService, ApiUserContext
             return Unauthorized();
         }
 
-        if (itemId != item.Id)
-        {
-            return BadRequest();
-        }
-
         try
         {
             // Check if user can edit the wishlist
@@ -254,12 +249,16 @@ public class WishlistController(IWishlistService wishlistService, ApiUserContext
                 return Forbid();
             }
 
-            var updatedItem = await _wishlistService.UpdateWishlistItemByPublicIdAsync(wishlistPublicId, itemId, item);
+            var updatedItem = await _wishlistService.UpdateWishlistItemByPublicIdAsync(wishlistPublicId, itemId, item, userId);
             return Ok(updatedItem);
         }
         catch (KeyNotFoundException)
         {
             return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
         }
         catch (ArgumentException ex)
         {
@@ -288,11 +287,15 @@ public class WishlistController(IWishlistService wishlistService, ApiUserContext
                 return Forbid();
             }
 
-            return Ok(await _wishlistService.UpdateWishlistItemByPublicIdAsync(wishlistPublicId, itemPublicId, item));
+            return Ok(await _wishlistService.UpdateWishlistItemByPublicIdAsync(wishlistPublicId, itemPublicId, item, userId));
         }
         catch (KeyNotFoundException)
         {
             return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
         }
         catch (ArgumentException ex)
         {
@@ -525,7 +528,7 @@ public class WishlistController(IWishlistService wishlistService, ApiUserContext
                 return Forbid();
             }
 
-            var result = await _wishlistService.RemoveItemFromWishlistByPublicIdAsync(wishlistPublicId, itemId);
+            var result = await _wishlistService.RemoveItemFromWishlistByPublicIdAsync(wishlistPublicId, itemId, userId);
             if (!result)
             {
                 return NotFound();
@@ -535,6 +538,10 @@ public class WishlistController(IWishlistService wishlistService, ApiUserContext
         catch (KeyNotFoundException)
         {
             return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
         }
     }
 
@@ -762,8 +769,14 @@ public class WishlistController(IWishlistService wishlistService, ApiUserContext
             return Forbid();
         }
 
-        var comment = await _wishlistService.AddCommentToItemByPublicIdAsync(wishlistPublicId, itemId, userId, request.Text);
-        return Ok(comment);
+        try
+        {
+            return Ok(await _wishlistService.AddCommentToItemByPublicIdAsync(wishlistPublicId, itemId, userId, request.Text));
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
     }
 
     [HttpGet("{wishlistPublicId}/items/{itemId}/comments")]
@@ -780,8 +793,14 @@ public class WishlistController(IWishlistService wishlistService, ApiUserContext
             return Forbid();
         }
 
-        var comments = await _wishlistService.GetItemCommentsByPublicIdAsync(wishlistPublicId, itemId);
-        return Ok(comments);
+        try
+        {
+            return Ok(await _wishlistService.GetItemCommentsByPublicIdAsync(wishlistPublicId, itemId, userId));
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
     }
 
     [HttpDelete("comments/{commentId}")]
@@ -812,8 +831,14 @@ public class WishlistController(IWishlistService wishlistService, ApiUserContext
             return Forbid();
         }
 
-        var result = await _wishlistService.ReserveItemByPublicIdAsync(wishlistPublicId, itemId, userId, request.IsAnonymous);
-        return Ok(result);
+        try
+        {
+            return Ok(await _wishlistService.ReserveItemByPublicIdAsync(wishlistPublicId, itemId, userId, request.IsAnonymous));
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
     }
 
     [HttpDelete("{wishlistPublicId}/items/{itemId}/reservation")]
@@ -843,8 +868,14 @@ public class WishlistController(IWishlistService wishlistService, ApiUserContext
             return Forbid();
         }
 
-        var reservation = await _wishlistService.GetItemReservationByPublicIdAsync(wishlistPublicId, itemId, userId);
-        return Ok(reservation);
+        try
+        {
+            return Ok(await _wishlistService.GetItemReservationByPublicIdAsync(wishlistPublicId, itemId, userId));
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
     }
 
     [HttpPost("{wishlistPublicId}/items/by-public-id/{itemPublicId}/comments")]

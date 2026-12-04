@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -408,7 +409,10 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         };
     }
 
-    public async Task<bool> RemoveItemFromWishlistAsync(int wishlistId, int itemId)
+    public Task<bool> RemoveItemFromWishlistAsync(int wishlistId, int itemId) =>
+        RemoveItemFromWishlistAsync(wishlistId, itemId, userId: null);
+
+    private async Task<bool> RemoveItemFromWishlistAsync(int wishlistId, int itemId, string? userId)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
         await using var transaction = context.Database.IsRelational()
@@ -419,6 +423,11 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         if (item == null)
         {
             return false;
+        }
+
+        if (userId is not null)
+        {
+            await EnsureItemCanBeEditedAsync(context, item, userId);
         }
 
         if (item.Deleted && !context.Database.IsRelational())
@@ -505,7 +514,11 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         return await MapWishlistItemsAsync(context, query);
     }
 
-    public async Task<WishlistItemModel> UpdateWishlistItemAsync(int wishlistId, int itemId, WishlistItemModel itemModel)
+    public Task<WishlistItemModel> UpdateWishlistItemAsync(int wishlistId, int itemId, WishlistItemModel itemModel) =>
+        UpdateWishlistItemAsync(wishlistId, itemId, itemModel, userId: null);
+
+    private async Task<WishlistItemModel> UpdateWishlistItemAsync(
+        int wishlistId, int itemId, WishlistItemModel itemModel, string? userId)
     {
         ArgumentNullException.ThrowIfNull(itemModel);
 
@@ -513,14 +526,28 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         ValidateItemUrls(itemModel);
         ValidateItemPrice(itemModel.Price);
         await using var context = await _contextFactory.CreateDbContextAsync();
-        var existingItem = await context.WishlistItems
-            .FirstOrDefaultAsync(i => i.WishlistId == wishlistId && i.Id == itemId && !i.Deleted)
-            ?? throw new KeyNotFoundException($"Item {itemId} not found in wishlist {wishlistId}");
+        await using var transaction = context.Database.IsRelational()
+            ? await context.Database.BeginTransactionAsync()
+            : null;
+        var existingItem = await GetWishlistItemForUpdateAsync(context, wishlistId, itemId);
+        if (existingItem is null || existingItem.Deleted)
+        {
+            throw new KeyNotFoundException($"Item {itemId} not found in wishlist {wishlistId}");
+        }
+
+        if (userId is not null)
+        {
+            await EnsureItemCanBeEditedAsync(context, existingItem, userId);
+        }
 
         itemModel.ApplyTo(existingItem);
         existingItem.UpdatedOn = DateTimeOffset.UtcNow;
 
         await context.SaveChangesAsync();
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync();
+        }
 
         // Log activity
         var wishlist = await context.Wishlists.FindAsync(wishlistId);
@@ -784,12 +811,11 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
     {
         var wishlist = await context.Wishlists
             .FirstOrDefaultAsync(w => w.Id == wishlistId && !w.Deleted);
+        return wishlist is not null && await CanUserAccessWishlistInternalAsync(context, wishlist, userId);
+    }
 
-        if (wishlist == null)
-        {
-            return false;
-        }
-
+    private static async Task<bool> CanUserAccessWishlistInternalAsync(ApplicationDbContext context, Wishlist wishlist, string userId)
+    {
         if (wishlist.OwnerId == userId)
         {
             return true;
@@ -801,7 +827,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         }
 
         var hasPermission = await context.WishlistPermissions
-            .AnyAsync(wp => wp.WishlistId == wishlistId && wp.UserId == userId && !wp.Deleted);
+            .AnyAsync(wp => wp.WishlistId == wishlist.Id && wp.UserId == userId && !wp.Deleted);
 
         if (hasPermission)
         {
@@ -885,18 +911,20 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
         var wishlist = await context.Wishlists
-            .Where(w => w.Id == wishlistId && !w.Deleted && (!w.IsArchived || w.OwnerId == userId))
-            .Select(w => new { w.OwnerId, w.IsCollaborative, w.IsPrivate, w.EventId })
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(w => w.Id == wishlistId && !w.Deleted);
+        return wishlist is not null && await CanUserEditWishlistAsync(context, wishlist, userId);
+    }
 
-        if (wishlist == null)
-        {
-            return false;
-        }
-
+    private static async Task<bool> CanUserEditWishlistAsync(ApplicationDbContext context, Wishlist wishlist, string userId)
+    {
         if (wishlist.OwnerId == userId)
         {
             return true;
+        }
+
+        if (wishlist.IsArchived)
+        {
+            return false;
         }
 
         // A private list stays owner-only for event members; explicit permissions still apply below.
@@ -910,7 +938,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         }
 
         var hasEditPermission = await context.WishlistPermissions
-            .AnyAsync(wp => wp.WishlistId == wishlistId && wp.UserId == userId &&
+            .AnyAsync(wp => wp.WishlistId == wishlist.Id && wp.UserId == userId &&
                     (wp.PermissionType == "Edit" || wp.PermissionType == "Admin") &&
                     !wp.Deleted);
 
@@ -931,6 +959,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             throw new KeyNotFoundException($"Item {itemId} not found in wishlist {wishlistId}");
         }
 
+        await EnsureItemIsVisibleAsync(context, item, userId);
         var comment = new ItemComment
         {
             WishlistItemId = itemId,
@@ -958,14 +987,14 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         return SanitizeComments([comment.ToModel()])[0];
     }
 
-    public async Task<IEnumerable<ItemCommentModel>> GetItemCommentsAsync(int wishlistId, int itemId)
+    public async Task<IEnumerable<ItemCommentModel>> GetItemCommentsAsync(int wishlistId, int itemId, string requestingUserId)
     {
-        // Verify item exists
         await using var context = await _contextFactory.CreateDbContextAsync();
         var item = await context.WishlistItems
             .FirstOrDefaultAsync(i => i.Id == itemId && i.WishlistId == wishlistId && !i.Deleted)
             ?? throw new KeyNotFoundException($"Item {itemId} not found in wishlist {wishlistId}");
 
+        await EnsureItemIsVisibleAsync(context, item, requestingUserId);
         var comments = await context.ItemComments
             .Include(c => c.User)
             .Where(c => c.WishlistItemId == itemId && !c.Deleted)
@@ -995,9 +1024,8 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
                 .Include(i => i.Wishlist)
                 .FirstOrDefaultAsync(i => i.Id == comment.WishlistItemId && !i.Deleted);
 
-            var isWishlistOwner = item?.Wishlist?.OwnerId == userId;
-
-            if (!isWishlistOwner)
+            if (item?.Wishlist is not { Deleted: false } wishlist || wishlist.OwnerId != userId ||
+                !CanViewerSeeItem(item, wishlist.OwnerId, userId))
             {
                 return false;
             }
@@ -1023,6 +1051,8 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         {
             throw new KeyNotFoundException($"Item {itemId} not found in wishlist {wishlistId}");
         }
+
+        await EnsureItemIsVisibleAsync(context, item, userId);
 
         // Check if item is already reserved
         var existingReservation = await context.ItemReservations
@@ -1085,14 +1115,12 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
 
     public async Task<bool> CancelReservationAsync(int wishlistId, int itemId, string userId)
     {
-        // Verify item exists
         await using var context = await _contextFactory.CreateDbContextAsync();
-        var item = await context.WishlistItems
-            .FirstOrDefaultAsync(i => i.Id == itemId && i.WishlistId == wishlistId && !i.Deleted)
-            ?? throw new KeyNotFoundException($"Item {itemId} not found in wishlist {wishlistId}");
-
+        // A shopper can release their own claim even after their wishlist access changes.
         var reservation = await context.ItemReservations
-            .FirstOrDefaultAsync(r => r.WishlistItemId == itemId && r.UserId == userId && !r.Deleted);
+            .Include(r => r.WishlistItem)
+            .FirstOrDefaultAsync(r => r.WishlistItemId == itemId && r.UserId == userId && !r.Deleted &&
+                r.WishlistItem!.WishlistId == wishlistId && !r.WishlistItem.Deleted);
 
         if (reservation == null)
         {
@@ -1108,7 +1136,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         await _activityService.LogActivityAsync(
             userId,
             "ReservationCanceled",
-            $"Canceled reservation for item: {item.Name}",
+            $"Canceled reservation for item: {reservation.WishlistItem!.Name}",
             wishlistId,
             itemId);
 
@@ -1124,7 +1152,8 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             .FirstOrDefaultAsync(i => i.Id == itemId && i.WishlistId == wishlistId && !i.Deleted)
             ?? throw new KeyNotFoundException($"Item {itemId} not found in wishlist {wishlistId}");
 
-        if (item.Wishlist.OwnerId == requestingUserId)
+        var wishlist = await EnsureItemIsVisibleAsync(context, item, requestingUserId);
+        if (wishlist.OwnerId == requestingUserId)
         {
             return null;
         }
@@ -1196,39 +1225,27 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         return await AddItemToWishlistAsync(wishlist.Id, itemModel);
     }
 
-    public async Task<bool> RemoveItemFromWishlistByPublicIdAsync(string wishlistPublicId, int itemId)
+    public async Task<bool> RemoveItemFromWishlistByPublicIdAsync(string wishlistPublicId, int itemId, string userId)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        var wishlist = await context.Wishlists
-            .FirstOrDefaultAsync(w => w.PublicId == wishlistPublicId && !w.Deleted)
-            ?? throw new KeyNotFoundException($"Wishlist {wishlistPublicId} not found");
-
-        return await RemoveItemFromWishlistAsync(wishlist.Id, itemId);
-    }
-
-    public async Task<WishlistItemModel> UpdateWishlistItemByPublicIdAsync(string wishlistPublicId, int itemId, WishlistItemModel item)
-    {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        var wishlist = await context.Wishlists
-            .FirstOrDefaultAsync(w => w.PublicId == wishlistPublicId && !w.Deleted)
-            ?? throw new KeyNotFoundException($"Wishlist {wishlistPublicId} not found");
-
-        return await UpdateWishlistItemAsync(wishlist.Id, itemId, item);
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        var keys = await FindItemKeysAsync(wishlistPublicId, item => item.Id == itemId);
+        return keys is { } item && await RemoveItemFromWishlistAsync(item.WishlistId, item.ItemId, userId);
     }
 
     public async Task<WishlistItemModel> UpdateWishlistItemByPublicIdAsync(
-        string wishlistPublicId, string itemPublicId, WishlistItemModel item)
+        string wishlistPublicId, int itemId, WishlistItemModel item, string userId)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        var existing = await context.WishlistItems
-            .AsNoTracking()
-            .Where(i => i.PublicId == itemPublicId && !i.Deleted &&
-                i.Wishlist!.PublicId == wishlistPublicId && !i.Wishlist.Deleted)
-            .Select(i => new { i.Id, i.WishlistId })
-            .SingleOrDefaultAsync()
-            ?? throw new KeyNotFoundException($"Item {itemPublicId} not found in wishlist {wishlistPublicId}");
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        var (wishlistId, id) = await ResolveItemKeysAsync(wishlistPublicId, entry => entry.Id == itemId);
+        return await UpdateWishlistItemAsync(wishlistId, id, item, userId);
+    }
 
-        return await UpdateWishlistItemAsync(existing.WishlistId, existing.Id, item);
+    public async Task<WishlistItemModel> UpdateWishlistItemByPublicIdAsync(
+        string wishlistPublicId, string itemPublicId, WishlistItemModel item, string userId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        var (wishlistId, itemId) = await ResolveItemKeysAsync(wishlistPublicId, entry => entry.PublicId == itemPublicId);
+        return await UpdateWishlistItemAsync(wishlistId, itemId, item, userId);
     }
 
     public async Task<WishlistItemModel> ConfirmWishlistItemStillWantedByPublicIdAsync(
@@ -1769,42 +1786,26 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
 
     public async Task<ItemCommentModel> AddCommentToItemByPublicIdAsync(string wishlistPublicId, int itemId, string userId, string text)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        var wishlist = await context.Wishlists
-            .FirstOrDefaultAsync(w => w.PublicId == wishlistPublicId && !w.Deleted)
-            ?? throw new KeyNotFoundException($"Wishlist {wishlistPublicId} not found");
-
-        return await AddCommentToItemAsync(wishlist.Id, itemId, userId, text);
+        var (wishlistId, id) = await ResolveItemKeysAsync(wishlistPublicId, item => item.Id == itemId);
+        return await AddCommentToItemAsync(wishlistId, id, userId, text);
     }
 
-    public async Task<IEnumerable<ItemCommentModel>> GetItemCommentsByPublicIdAsync(string wishlistPublicId, int itemId)
+    public async Task<IEnumerable<ItemCommentModel>> GetItemCommentsByPublicIdAsync(string wishlistPublicId, int itemId, string requestingUserId)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        var wishlist = await context.Wishlists
-            .FirstOrDefaultAsync(w => w.PublicId == wishlistPublicId && !w.Deleted)
-            ?? throw new KeyNotFoundException($"Wishlist {wishlistPublicId} not found");
-
-        return await GetItemCommentsAsync(wishlist.Id, itemId);
+        var (wishlistId, id) = await ResolveItemKeysAsync(wishlistPublicId, item => item.Id == itemId);
+        return await GetItemCommentsAsync(wishlistId, id, requestingUserId);
     }
 
     public async Task<bool> ReserveItemByPublicIdAsync(string wishlistPublicId, int itemId, string userId, bool isAnonymous = false)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        var wishlist = await context.Wishlists
-            .FirstOrDefaultAsync(w => w.PublicId == wishlistPublicId && !w.Deleted)
-            ?? throw new KeyNotFoundException($"Wishlist {wishlistPublicId} not found");
-
-        return await ReserveItemAsync(wishlist.Id, itemId, userId, isAnonymous);
+        var (wishlistId, id) = await ResolveItemKeysAsync(wishlistPublicId, item => item.Id == itemId);
+        return await ReserveItemAsync(wishlistId, id, userId, isAnonymous);
     }
 
     public async Task<bool> CancelReservationByPublicIdAsync(string wishlistPublicId, int itemId, string userId)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        var wishlist = await context.Wishlists
-            .FirstOrDefaultAsync(w => w.PublicId == wishlistPublicId && !w.Deleted)
-            ?? throw new KeyNotFoundException($"Wishlist {wishlistPublicId} not found");
-
-        return await CancelReservationAsync(wishlist.Id, itemId, userId);
+        var keys = await FindItemKeysAsync(wishlistPublicId, item => item.Id == itemId);
+        return keys is { } item && await CancelReservationAsync(item.WishlistId, item.ItemId, userId);
     }
 
     public async Task<ItemReservationModel?> GetItemReservationByPublicIdAsync(
@@ -1812,38 +1813,29 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         int itemId,
         string requestingUserId)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        var wishlist = await context.Wishlists
-            .FirstOrDefaultAsync(w => w.PublicId == wishlistPublicId && !w.Deleted)
-            ?? throw new KeyNotFoundException($"Wishlist {wishlistPublicId} not found");
-
-        return await GetItemReservationAsync(wishlist.Id, itemId, requestingUserId);
+        var (wishlistId, id) = await ResolveItemKeysAsync(wishlistPublicId, item => item.Id == itemId);
+        return await GetItemReservationAsync(wishlistId, id, requestingUserId);
     }
 
     public async Task<bool> RemoveItemFromWishlistByPublicIdAsync(string wishlistPublicId, string itemPublicId, string userId)
     {
-        var (wishlistId, itemId) = await ResolveItemKeysAsync(wishlistPublicId, itemPublicId);
-        // Interactive Server pages call this directly, so recheck edit access in case it was revoked.
-        if (!await CanUserEditWishlistAsync(wishlistId, userId))
-        {
-            throw new UnauthorizedAccessException("You no longer have permission to edit this wishlist.");
-        }
-
-        return await RemoveItemFromWishlistAsync(wishlistId, itemId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        var (wishlistId, itemId) = await ResolveItemKeysAsync(wishlistPublicId, item => item.PublicId == itemPublicId);
+        return await RemoveItemFromWishlistAsync(wishlistId, itemId, userId);
     }
 
     public async Task<ItemCommentModel> AddCommentToItemByPublicIdAsync(
         string wishlistPublicId, string itemPublicId, string userId, string text)
     {
-        var (wishlistId, itemId) = await ResolveVisibleItemKeysAsync(wishlistPublicId, itemPublicId, userId);
+        var (wishlistId, itemId) = await ResolveItemKeysAsync(wishlistPublicId, item => item.PublicId == itemPublicId);
         return await AddCommentToItemAsync(wishlistId, itemId, userId, text);
     }
 
     public async Task<IEnumerable<ItemCommentModel>> GetItemCommentsByPublicIdAsync(
         string wishlistPublicId, string itemPublicId, string requestingUserId)
     {
-        var (wishlistId, itemId) = await ResolveVisibleItemKeysAsync(wishlistPublicId, itemPublicId, requestingUserId);
-        return await GetItemCommentsAsync(wishlistId, itemId);
+        var (wishlistId, itemId) = await ResolveItemKeysAsync(wishlistPublicId, item => item.PublicId == itemPublicId);
+        return await GetItemCommentsAsync(wishlistId, itemId, requestingUserId);
     }
 
     public async Task<bool> RemoveItemCommentByPublicIdAsync(string commentPublicId, string userId)
@@ -1860,56 +1852,69 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
     public async Task<bool> ReserveItemByPublicIdAsync(
         string wishlistPublicId, string itemPublicId, string userId, bool isAnonymous = false)
     {
-        var (wishlistId, itemId) = await ResolveVisibleItemKeysAsync(wishlistPublicId, itemPublicId, userId);
+        var (wishlistId, itemId) = await ResolveItemKeysAsync(wishlistPublicId, item => item.PublicId == itemPublicId);
         return await ReserveItemAsync(wishlistId, itemId, userId, isAnonymous);
     }
 
     public async Task<bool> CancelReservationByPublicIdAsync(string wishlistPublicId, string itemPublicId, string userId)
     {
-        var (wishlistId, itemId) = await ResolveItemKeysAsync(wishlistPublicId, itemPublicId);
-        return await CancelReservationAsync(wishlistId, itemId, userId);
+        var keys = await FindItemKeysAsync(wishlistPublicId, item => item.PublicId == itemPublicId);
+        return keys is { } item && await CancelReservationAsync(item.WishlistId, item.ItemId, userId);
     }
 
     public async Task<ItemReservationModel?> GetItemReservationByPublicIdAsync(
         string wishlistPublicId, string itemPublicId, string requestingUserId)
     {
-        var (wishlistId, itemId) = await ResolveVisibleItemKeysAsync(wishlistPublicId, itemPublicId, requestingUserId);
+        var (wishlistId, itemId) = await ResolveItemKeysAsync(wishlistPublicId, item => item.PublicId == itemPublicId);
         return await GetItemReservationAsync(wishlistId, itemId, requestingUserId);
     }
 
-    // Deleted-item handling is left to the internal-key operations so both paths behave identically.
-    private async Task<(int WishlistId, int ItemId)> ResolveItemKeysAsync(string wishlistPublicId, string itemPublicId)
+    private async Task<(int WishlistId, int ItemId)> ResolveItemKeysAsync(
+        string wishlistPublicId, Expression<Func<WishlistItem, bool>> matchItem) =>
+        await FindItemKeysAsync(wishlistPublicId, matchItem)
+            ?? throw new KeyNotFoundException($"Item not found in wishlist {wishlistPublicId}");
+
+    private async Task<(int WishlistId, int ItemId)?> FindItemKeysAsync(
+        string wishlistPublicId, Expression<Func<WishlistItem, bool>> matchItem)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
         var keys = await context.WishlistItems
             .AsNoTracking()
-            .Where(i => i.PublicId == itemPublicId &&
-                i.Wishlist!.PublicId == wishlistPublicId && !i.Wishlist.Deleted)
-            .Select(i => new { i.WishlistId, i.Id })
-            .SingleOrDefaultAsync()
-            ?? throw new KeyNotFoundException($"Item {itemPublicId} not found in wishlist {wishlistPublicId}");
+            .Where(matchItem)
+            .Where(item => item.Wishlist!.PublicId == wishlistPublicId && !item.Wishlist.Deleted)
+            .Select(item => new { item.WishlistId, item.Id })
+            .SingleOrDefaultAsync();
 
-        return (keys.WishlistId, keys.Id);
+        return keys is null ? null : (keys.WishlistId, keys.Id);
     }
 
-    // Items the viewer can't see (no list access, private, hidden from the owner, or no longer active) are reported as missing.
-    private async Task<(int WishlistId, int ItemId)> ResolveVisibleItemKeysAsync(
-        string wishlistPublicId, string itemPublicId, string viewerId)
+    private static async Task<Wishlist> EnsureItemIsVisibleAsync(
+        ApplicationDbContext context, WishlistItem item, string viewerId)
     {
-        await using var context = await _contextFactory.CreateDbContextAsync();
-        var item = await context.WishlistItems
-            .AsNoTracking()
-            .Include(i => i.Wishlist)
-            .Where(i => i.PublicId == itemPublicId && !i.Deleted &&
-                i.Wishlist!.PublicId == wishlistPublicId && !i.Wishlist.Deleted)
-            .SingleOrDefaultAsync();
-        if (item is null || !CanViewerSeeItem(item, item.Wishlist!.OwnerId, viewerId) ||
-            !await CanUserAccessWishlistInternalAsync(context, item.WishlistId, viewerId))
+        ArgumentException.ThrowIfNullOrWhiteSpace(viewerId);
+        var wishlist = item.Wishlist ?? await context.Wishlists.FindAsync(item.WishlistId);
+        if (wishlist is null || wishlist.Deleted || !CanViewerSeeItem(item, wishlist.OwnerId, viewerId) ||
+            !await CanUserAccessWishlistInternalAsync(context, wishlist, viewerId))
         {
-            throw new KeyNotFoundException($"Item {itemPublicId} not found in wishlist {wishlistPublicId}");
+            throw new KeyNotFoundException($"Item {item.Id} not found in wishlist {item.WishlistId}");
         }
 
-        return (item.WishlistId, item.Id);
+        return wishlist;
+    }
+
+    private static async Task EnsureItemCanBeEditedAsync(
+        ApplicationDbContext context, WishlistItem item, string userId)
+    {
+        var wishlist = await context.Wishlists.FindAsync(item.WishlistId);
+        if (wishlist is null || wishlist.Deleted || !await CanUserEditWishlistAsync(context, wishlist, userId))
+        {
+            throw new UnauthorizedAccessException("You no longer have permission to edit this wishlist.");
+        }
+
+        if (!CanViewerSeeItem(item, wishlist.OwnerId, userId))
+        {
+            throw new KeyNotFoundException($"Item {item.Id} not found in wishlist {item.WishlistId}");
+        }
     }
 
     public async Task<IEnumerable<ApplicationUserModel>> GetFriendsWithAccessAsync(int wishlistId)

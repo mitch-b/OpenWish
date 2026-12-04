@@ -21,10 +21,16 @@ public class WishlistItemCommentTests
         await using (var context = factory.CreateDbContext())
         {
             var owner = new ApplicationUser { Id = "owner", UserName = "owner" };
-            context.Users.Add(owner);
+            var commenter = new ApplicationUser { Id = "commenter", UserName = "commenter" };
+            context.Users.AddRange(owner, commenter);
 
             var wishlist = new Wishlist { Name = "Wishlist", OwnerId = "owner" };
-            context.Wishlists.Add(wishlist);
+            context.WishlistPermissions.Add(new WishlistPermission
+            {
+                Wishlist = wishlist,
+                UserId = commenter.Id,
+                PermissionType = "View"
+            });
 
             var item = new WishlistItem { Name = "Gift", Wishlist = wishlist };
             context.WishlistItems.Add(item);
@@ -76,7 +82,7 @@ public class WishlistItemCommentTests
         }
 
         var service = CreateService(factory);
-        var comments = await service.GetItemCommentsByPublicIdAsync(wishlistPublicId, itemId);
+        var comments = await service.GetItemCommentsByPublicIdAsync(wishlistPublicId, itemId, "owner");
 
         Assert.Equal(2, comments.Count());
     }

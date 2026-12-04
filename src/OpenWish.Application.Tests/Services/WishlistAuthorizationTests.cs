@@ -466,7 +466,7 @@ public class WishlistAuthorizationTests
 
         var service = CreateService(factory);
         var listed = Assert.Single(Assert.Single(await service.GetWishlistItemsByPublicIdAsync(wishlist.PublicId, wishlist.OwnerId)).Comments);
-        var threaded = Assert.Single(await service.GetItemCommentsByPublicIdAsync(wishlist.PublicId, item.Id));
+        var threaded = Assert.Single(await service.GetItemCommentsByPublicIdAsync(wishlist.PublicId, item.Id, wishlist.OwnerId));
 
         Assert.Equal("OpenWish member", listed.User?.UserName);
         Assert.Equal("OpenWish member", threaded.User?.UserName);

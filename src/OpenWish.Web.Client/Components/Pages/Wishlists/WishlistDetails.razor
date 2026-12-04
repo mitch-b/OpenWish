@@ -1836,7 +1836,12 @@ else
 
         if (isEditing)
         {
-            savedItem = await WishlistService.UpdateWishlistItemByPublicIdAsync(WishlistId, item.PublicId, item);
+            if (string.IsNullOrWhiteSpace(_currentUserId))
+            {
+                return;
+            }
+
+            savedItem = await WishlistService.UpdateWishlistItemByPublicIdAsync(WishlistId, item.PublicId, item, _currentUserId);
         }
         else
         {
@@ -1925,16 +1930,12 @@ else
                 throw new InvalidOperationException("The delete request was not completed.");
             }
 
-            _items.RemoveAll(existingItem => existingItem.PublicId == item.PublicId);
-            if (_expandedItemId == item.PublicId)
-            {
-                _expandedItemId = null;
-            }
-            ApplyFiltersAndSort();
-            FeedbackMessage = UiText.Get("Wishlist.ItemDeleted", itemName);
-            _feedbackIsError = false;
-            _itemPendingDeletion = null;
-            await _deleteDialog.Close();
+            await RemoveDeletedItemAsync(item, UiText.Get("Wishlist.ItemDeleted", itemName), isError: false);
+        }
+        catch (Exception ex) when (ex is KeyNotFoundException or HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound })
+        {
+            // The owner hid or removed the item after this page loaded.
+            await RemoveDeletedItemAsync(item, UiText.Get("Wishlist.ItemNoLongerAvailable", itemName), isError: true);
         }
         catch (UnauthorizedAccessException)
         {
@@ -1949,6 +1950,20 @@ else
         {
             _isDeletingItem = false;
         }
+    }
+
+    private async Task RemoveDeletedItemAsync(WishlistItemModel item, string message, bool isError)
+    {
+        _items.RemoveAll(existingItem => existingItem.PublicId == item.PublicId);
+        if (_expandedItemId == item.PublicId)
+        {
+            _expandedItemId = null;
+        }
+        ApplyFiltersAndSort();
+        FeedbackMessage = message;
+        _feedbackIsError = isError;
+        _itemPendingDeletion = null;
+        await _deleteDialog.Close();
     }
 
     private static string GetItemName(WishlistItemModel item) =>

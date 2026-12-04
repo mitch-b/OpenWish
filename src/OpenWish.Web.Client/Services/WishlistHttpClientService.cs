@@ -169,7 +169,7 @@ public class WishlistHttpClientService(HttpClient httpClient) : IWishlistService
             ?? throw new InvalidOperationException("Unable to deserialize created comment.");
     }
 
-    public async Task<IEnumerable<ItemCommentModel>> GetItemCommentsAsync(int wishlistId, int itemId)
+    public async Task<IEnumerable<ItemCommentModel>> GetItemCommentsAsync(int wishlistId, int itemId, string requestingUserId)
     {
         return await _httpClient.GetFromJsonAsync<IEnumerable<ItemCommentModel>>($"{BaseUrl}/{wishlistId}/items/{itemId}/comments")
             ?? Enumerable.Empty<ItemCommentModel>();
@@ -310,7 +310,7 @@ public class WishlistHttpClientService(HttpClient httpClient) : IWishlistService
             ?? throw new InvalidOperationException("Unable to deserialize created item.");
     }
 
-    public async Task<bool> RemoveItemFromWishlistByPublicIdAsync(string wishlistPublicId, int itemId)
+    public async Task<bool> RemoveItemFromWishlistByPublicIdAsync(string wishlistPublicId, int itemId, string userId)
     {
         var response = await _httpClient.DeleteAsync($"{BaseUrl}/{wishlistPublicId}/items/{itemId}");
         response.EnsureSuccessStatusCode();
@@ -391,7 +391,7 @@ public class WishlistHttpClientService(HttpClient httpClient) : IWishlistService
     private static string ItemByPublicIdUrl(string wishlistPublicId, string itemPublicId) =>
         $"{BaseUrl}/{Uri.EscapeDataString(wishlistPublicId)}/items/by-public-id/{Uri.EscapeDataString(itemPublicId)}";
 
-    public async Task<WishlistItemModel> UpdateWishlistItemByPublicIdAsync(string wishlistPublicId, int itemId, WishlistItemModel item)
+    public async Task<WishlistItemModel> UpdateWishlistItemByPublicIdAsync(string wishlistPublicId, int itemId, WishlistItemModel item, string userId)
     {
         var response = await _httpClient.PutAsJsonAsync($"{BaseUrl}/{wishlistPublicId}/items/{itemId}", item);
         response.EnsureSuccessStatusCode();
@@ -400,7 +400,7 @@ public class WishlistHttpClientService(HttpClient httpClient) : IWishlistService
     }
 
     public async Task<WishlistItemModel> UpdateWishlistItemByPublicIdAsync(
-        string wishlistPublicId, string itemPublicId, WishlistItemModel item)
+        string wishlistPublicId, string itemPublicId, WishlistItemModel item, string userId)
     {
         var response = await _httpClient.PutAsJsonAsync(
             $"{BaseUrl}/{wishlistPublicId}/items/by-public-id/{itemPublicId}", item);
@@ -521,7 +521,7 @@ public class WishlistHttpClientService(HttpClient httpClient) : IWishlistService
             ?? throw new InvalidOperationException("Unable to deserialize created comment.");
     }
 
-    public async Task<IEnumerable<ItemCommentModel>> GetItemCommentsByPublicIdAsync(string wishlistPublicId, int itemId)
+    public async Task<IEnumerable<ItemCommentModel>> GetItemCommentsByPublicIdAsync(string wishlistPublicId, int itemId, string requestingUserId)
     {
         return await _httpClient.GetFromJsonAsync<IEnumerable<ItemCommentModel>>($"{BaseUrl}/{wishlistPublicId}/items/{itemId}/comments")
             ?? Enumerable.Empty<ItemCommentModel>();

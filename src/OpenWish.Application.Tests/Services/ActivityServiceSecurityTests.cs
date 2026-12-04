@@ -134,6 +134,98 @@ public class ActivityServiceSecurityTests
     }
 
     [Fact]
+    public async Task GetUserActivityFeedAsync_FiltersSurprisesBeforePagination()
+    {
+        var factory = CreateFactory();
+        var now = new DateTimeOffset(2026, 10, 4, 0, 0, 0, TimeSpan.Zero);
+        await using (var context = factory.CreateDbContext())
+        {
+            var owner = new ApplicationUser { Id = "owner", UserName = "owner" };
+            var wishlist = new Wishlist { Name = "List", Owner = owner, OwnerId = owner.Id };
+            var hidden = new WishlistItem { Name = "Surprise gift", Wishlist = wishlist, IsHiddenFromOwner = true };
+            var removed = new WishlistItem
+            {
+                Name = "Removed surprise",
+                Wishlist = wishlist,
+                IsHiddenFromOwner = true,
+                Deleted = true
+            };
+            var visible = new WishlistItem { Name = "Visible gift", Wishlist = wishlist, IsPrivate = true };
+            context.ActivityLogs.AddRange(
+                new ActivityLog
+                {
+                    User = owner,
+                    Wishlist = wishlist,
+                    WishlistItem = hidden,
+                    ActivityType = "ItemAdded",
+                    Description = "Added surprise gift",
+                    CreatedOn = now.AddMinutes(2)
+                },
+                new ActivityLog
+                {
+                    User = owner,
+                    Wishlist = wishlist,
+                    WishlistItem = removed,
+                    ActivityType = "ItemRemoved",
+                    Description = "Removed surprise gift",
+                    CreatedOn = now.AddMinutes(1)
+                },
+                new ActivityLog
+                {
+                    User = owner,
+                    Wishlist = wishlist,
+                    WishlistItem = visible,
+                    ActivityType = "ItemAdded",
+                    Description = "Added visible gift",
+                    CreatedOn = now
+                });
+            await context.SaveChangesAsync();
+        }
+
+        var service = new ActivityService(factory);
+        var activity = Assert.Single(await service.GetUserActivityFeedAsync("owner", count: 1));
+        Assert.Equal("Added visible gift", activity.Description);
+        Assert.Equal("Visible gift", activity.WishlistItem?.Name);
+        Assert.DoesNotContain(activity.Wishlist?.Items ?? [], item => item.IsHiddenFromOwner);
+        Assert.Empty(await service.GetUserActivityFeedAsync("owner", skip: 1));
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public async Task GetUserActivityFeedAsync_HidesItemHistoryAfterWishlistAccessIsRevoked(bool revoked, int expectedCount)
+    {
+        var factory = CreateFactory();
+        await using (var context = factory.CreateDbContext())
+        {
+            var owner = new ApplicationUser { Id = "owner", UserName = "owner" };
+            var shopper = new ApplicationUser { Id = "shopper", UserName = "shopper" };
+            var wishlist = new Wishlist { Name = "List", Owner = owner, OwnerId = owner.Id, IsFriendsOnly = true };
+            var item = new WishlistItem { Name = "Renamed after revocation", Wishlist = wishlist };
+            context.WishlistPermissions.Add(new WishlistPermission
+            {
+                Wishlist = wishlist,
+                User = shopper,
+                PermissionType = "View",
+                Deleted = revoked
+            });
+            context.ActivityLogs.Add(new ActivityLog
+            {
+                User = shopper,
+                Wishlist = wishlist,
+                WishlistItem = item,
+                ActivityType = "CommentAdded",
+                Description = "Commented on item"
+            });
+            await context.SaveChangesAsync();
+        }
+
+        var activities = await new ActivityService(factory).GetUserActivityFeedAsync("shopper");
+
+        Assert.Equal(expectedCount, activities.Count());
+    }
+
+    [Fact]
     public async Task GetUserActivityFeedAsync_HidesRemovedWishlistHistoryButKeepsDeletion()
     {
         var factory = CreateFactory();

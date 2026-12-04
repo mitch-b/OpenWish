@@ -59,7 +59,7 @@ public class InteractiveControlMarkupTests
         var details = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
         Assert.Contains("PublicId = item.PublicId", details, StringComparison.Ordinal);
         Assert.Contains("existingItem.PublicId == item.PublicId", details, StringComparison.Ordinal);
-        Assert.Contains("UpdateWishlistItemByPublicIdAsync(WishlistId, item.PublicId, item)", details, StringComparison.Ordinal);
+        Assert.Contains("UpdateWishlistItemByPublicIdAsync(WishlistId, item.PublicId, item, _currentUserId)", details, StringComparison.Ordinal);
         Assert.Contains("@key=\"item.PublicId\"", details, StringComparison.Ordinal);
         var list = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemList.razor");
         Assert.Contains("@key=\"item.PublicId\"", list, StringComparison.Ordinal);

@@ -575,19 +575,17 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
     private async Task EditAsOwnerAsync(string wishlistPublicId, WishlistItemModel item)
     {
         using var scope = factory.Services.CreateScope();
-        await using (var context = await scope.ServiceProvider
+        await using var context = await scope.ServiceProvider
             .GetRequiredService<IDbContextFactory<ApplicationDbContext>>()
-            .CreateDbContextAsync())
-        {
-            item.Id = await context.WishlistItems
-                .Where(i => i.PublicId == item.PublicId)
-                .Select(i => i.Id)
-                .SingleAsync();
-        }
+            .CreateDbContextAsync();
+        var ownerId = await context.Wishlists
+            .Where(w => w.PublicId == wishlistPublicId)
+            .Select(w => w.OwnerId)
+            .SingleAsync();
 
         await scope.ServiceProvider
             .GetRequiredService<OpenWish.Shared.Services.IWishlistService>()
-            .UpdateWishlistItemByPublicIdAsync(wishlistPublicId, item.Id, item);
+            .UpdateWishlistItemByPublicIdAsync(wishlistPublicId, item.PublicId, item, ownerId);
     }
 
     private async Task<string> ReserveAsync(string itemPublicId, string reserverEmail)

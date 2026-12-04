@@ -824,6 +824,55 @@ public class EventController(IEventService eventService, ApiUserContextService u
         }
     }
 
+    [HttpGet("{eventPublicId}/past-exchanges")]
+    public async Task<ActionResult<IReadOnlyList<PastExchangeOptionModel>>> GetPastExchangeOptions(string eventPublicId)
+    {
+        var userId = await _userContextService.GetUserIdAsync();
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            return Ok(await _eventService.GetPastExchangeOptionsByPublicIdAsync(eventPublicId, userId));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
+        }
+    }
+
+    [HttpPut("{eventPublicId}/avoid-past-pairings")]
+    public async Task<ActionResult<PastExchangeOptionModel?>> SetAvoidedPastExchange(string eventPublicId, [FromBody] AvoidPastPairingsRequest request)
+    {
+        var userId = await _userContextService.GetUserIdAsync();
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+        try
+        {
+            var selected = await _eventService.SetAvoidedPastExchangeByPublicIdAsync(eventPublicId, request.PreviousEventPublicId, userId);
+            return selected is null ? NoContent() : Ok(selected);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
     [HttpPost("{eventPublicId}/reveal-gift-exchange")]
     public async Task<ActionResult<EventModel>> RevealGiftExchange(string eventPublicId)
     {

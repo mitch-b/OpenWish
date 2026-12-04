@@ -42,6 +42,22 @@ public class EventServiceRunAgainTests
         Assert.Equal(0, await verify.GiftExchanges.CountAsync(g => g.Event!.PublicId == result.PublicId));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RunAgain_AvoidsTheSourceMatchesOnlyWhenRequested(bool avoid)
+    {
+        var (service, _, _) = await CreateServiceAsync();
+        var request = Request;
+        request.AvoidPreviousPairings = avoid;
+
+        var result = await service.RunEventAgainByPublicIdAsync("source", request, "host");
+
+        var copy = await service.GetEventByPublicIdAsync(result.PublicId, "host");
+        Assert.Equal(avoid, copy.AvoidsPreviousPairings);
+        Assert.Equal(avoid ? "source" : null, copy.AvoidPairingsFromEventPublicId);
+    }
+
     [Fact]
     public async Task RunAgain_CopiesPeopleAsPendingInvitationsWithoutTheOrganizerOrRejectedOrDeleted()
     {

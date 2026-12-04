@@ -25,6 +25,13 @@
                     </div>
                 </div>
 
+                @if (Event.AvoidsPreviousPairings)
+                {
+                    <div class="mt-4">
+                        <PastMatchesSetting Event="@Event" CurrentUserId="@CurrentUserId" />
+                    </div>
+                }
+
                 @if (Event.AssignmentsRevealedOn.HasValue)
                 {
                     <p class="text-muted mt-4 mb-0">Assignments were revealed to the group on @Event.AssignmentsRevealedOn.Value.ToLocalTime().ToString("MMMM d, yyyy"), so the exchange can no longer be reset.</p>
@@ -210,6 +217,10 @@
                         }
                     </div>
                 }
+
+                <hr />
+
+                <PastMatchesSetting Event="@Event" CurrentUserId="@CurrentUserId" />
 
                 <hr />
 
@@ -546,7 +557,9 @@
                 Logger.LogError(ex, "Failed to draw names for event {EventPublicId}", Event.PublicId);
                 await ReconcileGiftExchangeStateAsync(
                     namesShouldBeDrawn: true,
-                    "Names couldn't be drawn. Check the participant list and try again. If you added exclusion rules, they may leave someone without a possible match.",
+                    ex is InvalidOperationException { Message.Length: > 0 }
+                        ? ex.Message
+                        : "Names couldn't be drawn. Check the participant list and try again. If you added exclusion rules, they may leave someone without a possible match.",
                     "Names were drawn, but the response was interrupted.");
                 return;
             }

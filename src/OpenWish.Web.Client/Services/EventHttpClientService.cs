@@ -314,6 +314,14 @@ public class EventHttpClientService(HttpClient httpClient) : IEventService
     public async Task<EventModel> DrawNamesByPublicIdAsync(string eventPublicId, string ownerId)
     {
         var response = await httpClient.PostAsync($"api/events/{eventPublicId}/draw-names", null);
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+        {
+            var message = await response.Content.ReadAsStringAsync();
+            throw new InvalidOperationException(string.IsNullOrWhiteSpace(message)
+                ? "Names couldn't be drawn."
+                : message);
+        }
+
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<EventModel>()
             ?? throw new InvalidOperationException("Unable to deserialize event.");
@@ -389,6 +397,31 @@ public class EventHttpClientService(HttpClient httpClient) : IEventService
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<GiftExchangeModel>()
             ?? throw new InvalidOperationException("Unable to deserialize your gift exchange match.");
+    }
+
+    public async Task<IReadOnlyList<PastExchangeOptionModel>> GetPastExchangeOptionsByPublicIdAsync(string eventPublicId, string ownerId)
+    {
+        return await httpClient.GetFromJsonAsync<List<PastExchangeOptionModel>>($"api/events/{eventPublicId}/past-exchanges")
+            ?? [];
+    }
+
+    public async Task<PastExchangeOptionModel?> SetAvoidedPastExchangeByPublicIdAsync(string eventPublicId, string? previousEventPublicId, string ownerId)
+    {
+        var response = await httpClient.PutAsJsonAsync(
+            $"api/events/{eventPublicId}/avoid-past-pairings",
+            new AvoidPastPairingsRequest { PreviousEventPublicId = previousEventPublicId });
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+        {
+            var message = await response.Content.ReadAsStringAsync();
+            throw new InvalidOperationException(string.IsNullOrWhiteSpace(message)
+                ? "Unable to update past matches."
+                : message);
+        }
+
+        response.EnsureSuccessStatusCode();
+        return response.StatusCode == HttpStatusCode.NoContent
+            ? null
+            : await response.Content.ReadFromJsonAsync<PastExchangeOptionModel>();
     }
 
     public async Task<IEnumerable<CustomPairingRuleModel>> GetPairingRulesByPublicIdAsync(string eventPublicId, string requestorId)

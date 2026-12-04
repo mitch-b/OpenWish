@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261123124551_AddWishlistArchive";
+    public override string LastMigrationId => "20261204020456_AddAvoidPairingsFromEvent";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -579,6 +579,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("AssignmentsRevealedOn")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<int?>("AvoidPairingsFromEventId")
+                    .HasColumnType("integer");
+
                 b.Property<decimal?>("Budget")
                     .HasColumnType("decimal(11,2)");
 
@@ -645,6 +648,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean");
 
                 b.HasKey("Id");
+
+                b.HasIndex("AvoidPairingsFromEventId");
 
                 b.HasIndex("CopiedFromEventId");
 
@@ -2127,6 +2132,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("OpenWish.Data.Entities.Event", b =>
             {
+                b.HasOne("OpenWish.Data.Entities.Event", "AvoidPairingsFromEvent")
+                    .WithMany()
+                    .HasForeignKey("AvoidPairingsFromEventId")
+                    .OnDelete(DeleteBehavior.NoAction);
+
                 b.HasOne("OpenWish.Data.Entities.Event", "CopiedFromEvent")
                     .WithMany()
                     .HasForeignKey("CopiedFromEventId")
@@ -2135,6 +2145,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("OpenWish.Data.Entities.ApplicationUser", "CreatedBy")
                     .WithMany("Events")
                     .HasForeignKey("CreatedById");
+
+                b.Navigation("AvoidPairingsFromEvent");
 
                 b.Navigation("CopiedFromEvent");
 

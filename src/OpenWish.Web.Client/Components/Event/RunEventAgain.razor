@@ -64,6 +64,15 @@
                         </ul>
                     </div>
                 </div>
+                @if (CanAvoidPreviousMatches)
+                {
+                    <div class="form-check run-again-avoid">
+                        <input id="run-again-avoid" type="checkbox" class="form-check-input" data-testid="run-again-avoid"
+                               @bind="_form.AvoidPreviousPairings" disabled="@_busy" aria-describedby="run-again-avoid-help" />
+                        <label for="run-again-avoid" class="form-check-label">Don't let anyone draw the same person as this time</label>
+                        <p id="run-again-avoid-help" class="form-text mb-0">You can change this any time before the draw under Manage draw.</p>
+                    </div>
+                }
                 @if (_errorMessage is not null && !_nameError)
                 {
                     <div class="alert alert-danger run-again-error" role="alert" data-testid="run-again-error">@_errorMessage</div>
@@ -95,6 +104,7 @@
     [Parameter, EditorRequired] public string EventName { get; set; } = string.Empty;
     [Parameter] public DateTimeOffset EventDate { get; set; }
     [Parameter] public string CurrentUserId { get; set; } = string.Empty;
+    [Parameter] public bool CanAvoidPreviousMatches { get; set; }
 
     private readonly RunAgainForm _form = new();
     private ElementReference _nameInput;
@@ -121,6 +131,7 @@
         var baseDate = EventDate.ToLocalTime().DateTime;
         _form.Date = baseDate.AddYears(1).Date;
         _form.Name = SuggestName(EventName, baseDate.Year, _form.Date.Year);
+        _form.AvoidPreviousPairings = true;
         _errorMessage = null;
         _nameError = false;
         _open = true;
@@ -175,7 +186,12 @@
             var local = DateTime.SpecifyKind(_form.Date.Date + time, DateTimeKind.Local);
             var created = await EventService.RunEventAgainByPublicIdAsync(
                 EventId,
-                new RunEventAgainRequest { Name = _form.Name.Trim(), Date = new DateTimeOffset(local) },
+                new RunEventAgainRequest
+                {
+                    Name = _form.Name.Trim(),
+                    Date = new DateTimeOffset(local),
+                    AvoidPreviousPairings = CanAvoidPreviousMatches && _form.AvoidPreviousPairings
+                },
                 CurrentUserId);
             NavigationManager.NavigateTo($"/events/{created.PublicId}?rerun=1");
         }
@@ -196,5 +212,6 @@
     {
         public string Name { get; set; } = string.Empty;
         public DateTime Date { get; set; }
+        public bool AvoidPreviousPairings { get; set; } = true;
     }
 }

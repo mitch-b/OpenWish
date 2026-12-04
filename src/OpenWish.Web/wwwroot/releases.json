@@ -1,5 +1,39 @@
 [
   {
+    "version": "0.23.0",
+    "date": "2026-12-03",
+    "title": "Fresh matches every year",
+    "summary": "Make sure nobody draws the same person as last time, with setup steps that follow real progress.",
+    "highlights": [
+      "Choose a past exchange under Manage draw so nobody repeats a match.",
+      "Run it again avoids this exchange's matches by default.",
+      "Inviting anyone completes the invite step, and wishlist steps follow the draw.",
+      "Section menus stay in view as you scroll on wide screens."
+    ]
+  },
+  {
+    "version": "0.22.1",
+    "date": "2026-12-03",
+    "title": "Event dates save as chosen",
+    "summary": "Rescheduling an event saves the new day, and self-hosted images run on ARM64.",
+    "highlights": [
+      "Changing an event's date keeps the day you picked and its existing time.",
+      "The web image runs natively on ARM64 servers."
+    ]
+  },
+  {
+    "version": "0.22.0",
+    "date": "2026-11-23",
+    "title": "Archive old wishlists",
+    "summary": "Put old lists aside without losing ideas or sharing settings, and see what a deletion removes first.",
+    "highlights": [
+      "Archive a wishlist to hide it from everyone else, and restore it any time.",
+      "Deleting a wishlist or event previews the gift ideas you can see first.",
+      "Deleting an event keeps its linked wishlists and ideas.",
+      "Integrations has separate Connected apps and MCP sections."
+    ]
+  },
+  {
     "version": "0.21.3",
     "date": "2026-11-22",
     "title": "Faster interactive pages",

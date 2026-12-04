@@ -4,6 +4,55 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-03
+
+### Added
+
+- Gift-exchange organizers can pick a past exchange under Manage draw > Past
+  matches so nobody draws the same person again, or allow repeats, any time
+  before the draw.
+- Run it again avoids this exchange's matches by default.
+
+### Improved
+
+- Exchange setup marks the invite step done once anyone is invited, and the
+  wishlist steps follow the draw.
+- Section menus stay in view while scrolling on wide screens.
+
+## [0.22.1] - 2026-12-03
+
+### Fixed
+
+- Changing an event's date in the editor saves the selected day and keeps the
+  event's existing time of day.
+- The published web image runs on ARM64 as well as x64 servers.
+
+### Changed
+
+- Server-side model conversion uses typed converters instead of AutoMapper,
+  with no visible change.
+
+## [0.22.0] - 2026-11-23
+
+### Added
+
+- Wishlist owners can archive lists from Wishlists > Archive. Archived lists
+  are hidden from friends, contributors, event participants, and connected
+  apps, and restoring a list brings back its sharing permissions.
+- Deleting a wishlist or event previews the gift ideas you can see before you
+  confirm. Deleting an event keeps its linked wishlists and ideas with their
+  owners.
+
+### Improved
+
+- Integrations uses the standard page layout, with Connected apps first and a
+  separate MCP section for AI assistant setup.
+- The navigation uses the same gift mark as the favicon.
+
+### Fixed
+
+- **Cancel reservation** stays legible on hover in light and dark themes.
+
 ## [0.21.3] - 2026-11-22
 
 ### Changed

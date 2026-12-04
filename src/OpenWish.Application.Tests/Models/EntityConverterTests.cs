@@ -98,6 +98,24 @@ public class EntityConverterTests
     }
 
     [Fact]
+    public void CreatePairingRule_UsesServerOwnedPublicIdAndActiveState()
+    {
+        var request = new CustomPairingRuleModel
+        {
+            PublicId = "client-public-id",
+            Deleted = true,
+            RuleType = "Exclusion",
+            RuleDescription = "Do not pair these participants"
+        };
+
+        var rule = request.ToEntity(eventId: 7);
+
+        Assert.True(Guid.TryParse(rule.PublicId, out _));
+        Assert.NotEqual(request.PublicId, rule.PublicId);
+        Assert.False(rule.Deleted);
+    }
+
+    [Fact]
     public void ConvertWishlistPermission_UsesSameModelForLoadedBackReference()
     {
         var wishlist = new Wishlist { Name = "Gift ideas", OwnerId = "owner" };

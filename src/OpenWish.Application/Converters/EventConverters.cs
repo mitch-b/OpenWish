@@ -101,27 +101,16 @@ internal static class EventConverters
         RuleDescription = rule.RuleDescription
     }.WithEntityFields(rule);
 
-    public static CustomPairingRule ToEntity(this CustomPairingRuleModel model, int eventId)
+    public static CustomPairingRule ToEntity(this CustomPairingRuleModel model, int eventId) => new()
     {
-        var rule = new CustomPairingRule
-        {
-            Id = model.Id,
-            Deleted = model.Deleted,
-            RowVersion = model.RowVersion?.ToArray() ?? [],
-            EventId = eventId,
-            SourceUserId = model.SourceUserId,
-            SourceInviteeEmail = model.SourceInviteeEmail,
-            TargetUserId = model.TargetUserId,
-            TargetInviteeEmail = model.TargetInviteeEmail,
-            RuleType = model.RuleType,
-            RuleDescription = model.RuleDescription!
-        };
-
-        if (!string.IsNullOrEmpty(model.PublicId))
-        {
-            rule.PublicId = model.PublicId;
-        }
-
-        return rule;
-    }
+        Id = model.Id,
+        RowVersion = model.RowVersion?.ToArray() ?? [],
+        EventId = eventId,
+        SourceUserId = model.SourceUserId,
+        SourceInviteeEmail = model.SourceInviteeEmail,
+        TargetUserId = model.TargetUserId,
+        TargetInviteeEmail = model.TargetInviteeEmail,
+        RuleType = model.RuleType,
+        RuleDescription = model.RuleDescription!
+    };
 }

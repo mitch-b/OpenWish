@@ -3215,14 +3215,16 @@ async function verifyFirstMatchOpening(browser, results) {
   await page.reload();
   await unopened.waitFor({ state: "visible" });
   await organizerPage.reload();
-  await organizerPage.waitForLoadState("networkidle");
   const saveEvent = organizerPage.getByRole("button", { name: "Save changes", exact: true });
   const eventDate = organizerPage.locator("#date");
-  await saveEvent.waitFor({ state: "visible" });
+  await saveEvent.click({ trial: true });
+  await eventDate.fill("");
+  await organizerPage.getByText("Choose a date for your event.", { exact: true }).waitFor({ state: "visible" });
   await eventDate.fill("2026-12-26");
   await saveEvent.click();
   await organizerPage.getByText("Event changes saved.", { exact: true }).waitFor({ state: "visible" });
   await organizerPage.reload();
+  await saveEvent.click({ trial: true });
   if (await eventDate.inputValue() !== "2026-12-26") {
     throw new Error("The edited event date did not survive reloading the editor.");
   }
@@ -3233,7 +3235,7 @@ async function verifyFirstMatchOpening(browser, results) {
 
   await organizerPage.locator(".exchange-reveal-choice summary").click();
   await revealChoice.uncheck();
-  await organizerPage.getByRole("button", { name: "Save changes", exact: true }).click();
+  await saveEvent.click();
   await organizerPage.getByText("Event changes saved.", { exact: true }).waitFor({ state: "visible" });
   if ((await json(organizer, "GET", `/${evt.publicId}`)).useGiftBoxReveal !== false) {
     throw new Error("The organizer's reveal choice did not save through the event form.");

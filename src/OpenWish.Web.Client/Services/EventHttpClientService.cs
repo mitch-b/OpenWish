@@ -314,6 +314,14 @@ public class EventHttpClientService(HttpClient httpClient) : IEventService
     public async Task<EventModel> DrawNamesByPublicIdAsync(string eventPublicId, string ownerId)
     {
         var response = await httpClient.PostAsync($"api/events/{eventPublicId}/draw-names", null);
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+        {
+            var message = await response.Content.ReadAsStringAsync();
+            throw new InvalidOperationException(string.IsNullOrWhiteSpace(message)
+                ? "Names couldn't be drawn."
+                : message);
+        }
+
         response.EnsureSuccessStatusCode();
         return await response.Content.ReadFromJsonAsync<EventModel>()
             ?? throw new InvalidOperationException("Unable to deserialize event.");

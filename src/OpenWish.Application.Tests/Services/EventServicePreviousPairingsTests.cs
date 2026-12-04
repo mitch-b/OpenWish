@@ -90,6 +90,44 @@ public class EventServicePreviousPairingsTests
     }
 
     [Fact]
+    public async Task Draw_RefusesWhenTheChosenPastExchangeWasReset()
+    {
+        var (service, database, _) = await CreateServiceAsync(people: 3, avoid: true);
+        await service.ResetGiftExchangeByPublicIdAsync("previous", "u0");
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => service.DrawNamesByPublicIdAsync("next", "u0"));
+
+        Assert.Contains("reset or deleted", error.Message);
+        await using var verify = Open(database);
+        Assert.Equal(0, await verify.GiftExchanges.CountAsync(g => g.Event!.PublicId == "next" && !g.Deleted));
+    }
+
+    [Fact]
+    public async Task PastExchangeOptionsIncludeEveryDrawnExchange()
+    {
+        var (service, database, _) = await CreateServiceAsync(people: 3, avoid: false);
+        await using (var seed = Open(database))
+        {
+            var organizer = await seed.Users.SingleAsync(u => u.Id == "u0");
+            seed.Events.AddRange(Enumerable.Range(0, 25).Select(i => new Event
+            {
+                PublicId = $"old-{i}",
+                Name = $"Exchange {i}",
+                CreatedBy = organizer,
+                Date = DateTimeOffset.UtcNow.AddYears(-i - 2),
+                IsGiftExchange = true,
+                NamesDrawnOn = DateTimeOffset.UtcNow.AddYears(-i - 2)
+            }));
+            await seed.SaveChangesAsync();
+        }
+
+        var options = await service.GetPastExchangeOptionsByPublicIdAsync("next", "u0");
+
+        Assert.Equal(26, options.Count);
+        Assert.Contains(options, o => o.PublicId == "old-24");
+    }
+
+    [Fact]
     public async Task OrganizerCanChooseAndClearThePastExchangeToAvoid()
     {
         var (service, database, _) = await CreateServiceAsync(people: 3, avoid: false);

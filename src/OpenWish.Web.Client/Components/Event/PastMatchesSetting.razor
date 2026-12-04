@@ -35,7 +35,7 @@
             <button type="button" class="btn btn-outline-danger" disabled="@(!RendererInfo.IsInteractive)" @onclick="LoadOptionsAsync">Try again</button>
         </div>
     }
-    else if (_options.Count == 0)
+    else if (_options.Count == 0 && !SavedUnavailable)
     {
         <p class="text-muted past-matches-intro mb-0" data-testid="past-matches-empty">
             After you've drawn names for another exchange, you can make sure no one draws the same person again.
@@ -44,12 +44,23 @@
     else
     {
         <p class="text-muted past-matches-intro">Make sure no one draws the same person they had last time. Change this any time before you draw.</p>
+        @if (SavedUnavailable)
+        {
+            <div class="alert alert-warning py-2 mb-3" role="alert" data-testid="past-matches-unavailable">
+                <OpenWishIcon Name="exclamation-triangle" />
+                <span>@(Event.AvoidPairingsFromEventName ?? "The exchange you chose") was reset or deleted, so its matches can't be checked. Choose another exchange or allow repeat matches before you draw.</span>
+            </div>
+        }
         <div class="past-matches-form">
             <div class="past-matches-field">
                 <label for="past-matches-select" class="form-label">Don't repeat matches from</label>
                 <select id="past-matches-select" class="form-select" data-testid="past-matches-select"
                         value="@_selected" @onchange="SelectionChanged" disabled="@(_saving || !RendererInfo.IsInteractive)">
                     <option value="">Allow repeat matches</option>
+                    @if (SavedUnavailable)
+                    {
+                        <option value="@Saved" disabled>@(Event.AvoidPairingsFromEventName ?? "Past exchange") (unavailable)</option>
+                    }
                     @foreach (var option in _options)
                     {
                         <option value="@option.PublicId">@option.Name (@option.Date.ToLocalTime().ToString("MMM yyyy", CultureInfo.CurrentCulture))</option>
@@ -100,6 +111,7 @@
 
     private string Saved => Event.AvoidPairingsFromEventPublicId ?? string.Empty;
     private bool HasChanges => !string.Equals(_selected, Saved, StringComparison.Ordinal);
+    private bool SavedUnavailable => Saved.Length > 0 && !_options.Any(o => string.Equals(o.PublicId, Saved, StringComparison.Ordinal));
 
     protected override async Task OnParametersSetAsync()
     {

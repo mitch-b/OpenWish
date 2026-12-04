@@ -40,6 +40,16 @@ public class GiftExchangeOrganizerMarkupTests
     }
 
     [Fact]
+    public void PastMatches_ExplainsAnUnavailableChoiceAndSurfacesDrawRefusals()
+    {
+        var markup = ReadEventComponent("PastMatchesSetting.razor");
+
+        Assert.Contains("else if (_options.Count == 0 && !SavedUnavailable)", markup, StringComparison.Ordinal);
+        Assert.Contains("data-testid=\"past-matches-unavailable\"", markup, StringComparison.Ordinal);
+        Assert.Contains("ex is InvalidOperationException { Message.Length: > 0 }", ReadEventComponent("GiftExchangeManager.razor"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SetupStep_QuietActionsKeepMobileTouchTargets()
     {
         var styles = ReadEventComponent("SetupStep.razor.css");

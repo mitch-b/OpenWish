@@ -1856,8 +1856,14 @@ public class EventService(
 
         var previous = await context.GiftExchanges
             .AsNoTracking()
-            .Where(ge => ge.EventId == previousEventId && !ge.Deleted && !ge.Event!.Deleted)
+            .Where(ge => ge.EventId == previousEventId && !ge.Deleted && !ge.Event!.Deleted && ge.Event.NamesDrawnOn != null)
             .ToListAsync();
+        if (previous.Count == 0)
+        {
+            // Never silently allow repeats when the chosen history disappeared.
+            throw new InvalidOperationException("The past exchange you chose to avoid was reset or deleted, so its matches are no longer available. Choose another exchange or \"Allow repeat matches\" under Past matches, then try again.");
+        }
+
         return previous
             .Select(ge => new PairingExclusion(ge.GiverId, NormalizeEmail(ge.GiverEmail), ge.ReceiverId, NormalizeEmail(ge.ReceiverEmail)))
             .ToList();
@@ -1870,7 +1876,6 @@ public class EventService(
         var eventEntity = await LoadOwnedEventForPastPairingsAsync(context, eventPublicId, ownerId);
         return await PastExchangeCandidates(context, eventEntity)
             .OrderByDescending(e => e.Date)
-            .Take(20)
             .Select(e => new PastExchangeOptionModel { PublicId = e.PublicId, Name = e.Name, Date = e.Date })
             .ToListAsync();
     }

@@ -557,7 +557,9 @@
                 Logger.LogError(ex, "Failed to draw names for event {EventPublicId}", Event.PublicId);
                 await ReconcileGiftExchangeStateAsync(
                     namesShouldBeDrawn: true,
-                    "Names couldn't be drawn. Check the participant list and try again. If you added exclusion rules, they may leave someone without a possible match.",
+                    ex is InvalidOperationException { Message.Length: > 0 }
+                        ? ex.Message
+                        : "Names couldn't be drawn. Check the participant list and try again. If you added exclusion rules, they may leave someone without a possible match.",
                     "Names were drawn, but the response was interrupted.");
                 return;
             }

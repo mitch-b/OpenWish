@@ -10,33 +10,33 @@
 @inject IUserContextService UserContextService
 @inject ILogger<FriendJoin> Logger
 
-<PageTitle>Connect in person</PageTitle>
+<PageTitle>@UiText.Get("Web.ConnectInPerson")</PageTitle>
 
 <div class="friend-join-page">
     <section class="friend-join" data-testid="friend-join" aria-labelledby="friend-join-title" aria-busy="@(_loading || _busy ? "true" : "false")">
         <div class="friend-join-mark" aria-hidden="true">
             <OpenWishIcon Name="@MarkIcon" />
         </div>
-        <h1 id="friend-join-title" class="friend-join-title">Connect in person</h1>
+        <h1 id="friend-join-title" class="friend-join-title">@UiText.Get("Web.ConnectInPerson")</h1>
 
         <div class="friend-join-body" aria-live="polite">
             @if (_loading)
             {
                 <p class="friend-join-loading" role="status">
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                    <span>Checking the code...</span>
+                    <span>@UiText.Get("Web.CheckingTheCode")</span>
                 </p>
             }
             else if (_failed)
             {
                 <div class="alert alert-danger" role="alert" data-testid="join-error">
-                    We couldn't check that code. Try again in a moment.
+                    @UiText.Get("Web.WeCouldntCheckThatCodeTryAgainInAMoment")
                 </div>
                 <div class="friend-join-actions">
                     <button class="btn btn-primary" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="LoadAsync">
-                        <OpenWishIcon Name="arrow-clockwise" /> Try again
+                        <OpenWishIcon Name="arrow-clockwise" /> @UiText.Get("Web.TryAgain")
                     </button>
-                    <a class="btn btn-outline-secondary" href="friends">Back to friends</a>
+                    <a class="btn btn-outline-secondary" href="friends">@UiText.Get("Web.BackToFriends")</a>
                 </div>
             }
             else
@@ -46,54 +46,54 @@
                     case FriendJoinStatus.Valid:
                         <div class="friend-join-person">
                             <span class="friend-join-avatar" aria-hidden="true">@Initial</span>
-                            <h2 class="friend-join-lead" data-testid="join-confirm-title">Connect with @_preview.DisplayName?</h2>
+                            <h2 class="friend-join-lead" data-testid="join-confirm-title">@UiText.Get("Web.ConnectWith") @_preview.DisplayName?</h2>
                         </div>
-                        <p class="friend-join-muted">You'll both be able to see what each other shares with friends. Nothing else changes, and you can remove each other later.</p>
+                        <p class="friend-join-muted">@UiText.Get("Web.YoullBothBeAbleToSeeWhatEachOtherSharesWithFriends")</p>
                         <div class="friend-join-actions">
                             <button class="btn btn-primary friend-join-primary" type="button" data-testid="join-confirm"
                                     disabled="@(_busy || !RendererInfo.IsInteractive)" @onclick="ConfirmAsync">
                                 <OpenWishIcon Name="person-plus" /> @(_busy ? "Connecting..." : "Connect")
                             </button>
-                            <a class="btn btn-outline-secondary" href="friends">Not now</a>
+                            <a class="btn btn-outline-secondary" href="friends">@UiText.Get("Web.NotNow")</a>
                         </div>
                         break;
                     case FriendJoinStatus.Connected:
                         <div class="alert alert-success friend-join-status" role="status" data-testid="join-success">
                             <OpenWishIcon Name="check-circle-fill" />
-                            <span>You're now connected with <strong>@_preview.DisplayName</strong>.</span>
+                            <span>@UiText.Get("Web.YoureNowConnectedWith") <strong>@_preview.DisplayName</strong>.</span>
                         </div>
                         <div class="friend-join-actions">
-                            <a class="btn btn-primary friend-join-primary" href="@ListsHref" data-testid="join-view-lists" @ref="_nextAction">View their lists</a>
-                            <a class="btn btn-outline-secondary" href="friends">Back to friends</a>
+                            <a class="btn btn-primary friend-join-primary" href="@ListsHref" data-testid="join-view-lists" @ref="_nextAction">@UiText.Get("Web.ViewTheirLists")</a>
+                            <a class="btn btn-outline-secondary" href="friends">@UiText.Get("Web.BackToFriends")</a>
                         </div>
                         break;
                     case FriendJoinStatus.AlreadyFriends:
                         <div class="alert alert-info friend-join-status" role="status" data-testid="join-already">
                             <OpenWishIcon Name="person-check" />
-                            <span>You're already friends with <strong>@_preview.DisplayName</strong>.</span>
+                            <span>@UiText.Get("Web.YoureAlreadyFriendsWith") <strong>@_preview.DisplayName</strong>.</span>
                         </div>
                         <div class="friend-join-actions">
-                            <a class="btn btn-primary friend-join-primary" href="@ListsHref">View their lists</a>
-                            <a class="btn btn-outline-secondary" href="friends">Back to friends</a>
+                            <a class="btn btn-primary friend-join-primary" href="@ListsHref">@UiText.Get("Web.ViewTheirLists")</a>
+                            <a class="btn btn-outline-secondary" href="friends">@UiText.Get("Web.BackToFriends")</a>
                         </div>
                         break;
                     case FriendJoinStatus.OwnCode:
                         <div class="alert alert-info friend-join-status" role="status" data-testid="join-own">
                             <OpenWishIcon Name="info-circle" />
-                            <span>This is your own code. Show it to the person you want to connect with.</span>
+                            <span>@UiText.Get("Web.ThisIsYourOwnCodeShowItToThePersonYouWant")</span>
                         </div>
                         <div class="friend-join-actions">
-                            <a class="btn btn-primary friend-join-primary" href="friends?section=in-person">Show my code</a>
+                            <a class="btn btn-primary friend-join-primary" href="friends?section=in-person">@UiText.Get("Web.ShowMyCode")</a>
                         </div>
                         break;
                     default:
                         <div class="alert alert-warning friend-join-status" role="alert" data-testid="join-invalid">
                             <OpenWishIcon Name="exclamation-triangle" />
-                            <span>This code has expired or isn't valid. Ask your friend for a new one.</span>
+                            <span>@UiText.Get("Web.ThisCodeHasExpiredOrIsntValidAskYourFriendForA")</span>
                         </div>
                         <div class="friend-join-actions">
-                            <a class="btn btn-primary friend-join-primary" href="friends?section=in-person">Enter another code</a>
-                            <a class="btn btn-outline-secondary" href="friends">Back to friends</a>
+                            <a class="btn btn-primary friend-join-primary" href="friends?section=in-person">@UiText.Get("Web.EnterAnotherCode")</a>
+                            <a class="btn btn-outline-secondary" href="friends">@UiText.Get("Web.BackToFriends")</a>
                         </div>
                         break;
                 }

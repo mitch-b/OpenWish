@@ -11,14 +11,14 @@
 
 @rendermode InteractiveServer
 
-<PageTitle>Create an event</PageTitle>
+<PageTitle>@UiText.Get("Web.CreateAnEvent")</PageTitle>
 
 <div class="container page-shell">
-  <PageHeader Title="Create an event"
-              Description="Plan a private gift exchange or coordinate wishlists for a celebration.">
+  <PageHeader Title="@UiText.Get("Web.CreateAnEvent")"
+              Description="@UiText.Get("Web.PlanAPrivateGiftExchangeOrCoordinateWishlistsForACelebration")">
       <Actions>
           <a class="btn btn-outline-secondary page-header-back" href="/events">
-              <OpenWishIcon Name="arrow-left" /> Back to events
+              <OpenWishIcon Name="arrow-left" /> @UiText.Get("Web.BackToEvents")
           </a>
       </Actions>
   </PageHeader>
@@ -37,13 +37,13 @@
     </div>
     <div class="col-lg-4">
         <aside class="add-item-section" aria-labelledby="new-event-next-steps">
-            <h2 id="new-event-next-steps" class="h5">What happens next?</h2>
+            <h2 id="new-event-next-steps" class="h5">@UiText.Get("Web.WhatHappensNext")</h2>
             <ol class="ps-3 mb-0">
-                <li class="mb-2">Invite everyone by email or from your friends.</li>
-                <li class="mb-2">Let people add a few gift ideas.</li>
-                <li>Make private assignments when your group is ready.</li>
+                <li class="mb-2">@UiText.Get("Web.InviteEveryoneByEmailOrFromYourFriends")</li>
+                <li class="mb-2">@UiText.Get("Web.LetPeopleAddAFewGiftIdeas")</li>
+                <li>@UiText.Get("Web.MakePrivateAssignmentsWhenYourGroupIsReady")</li>
             </ol>
-            <p class="form-text mb-0 mt-3">You can change these details later.</p>
+            <p class="form-text mb-0 mt-3">@UiText.Get("Web.YouCanChangeTheseDetailsLater")</p>
         </aside>
     </div>
   </div>
@@ -77,13 +77,13 @@
             else
             {
                 Logger.LogError("Could not determine UserId when creating event");
-                _errorMessage = "We couldn't confirm your account. Please sign in again.";
+                _errorMessage = UiText.Get("Web.WeCouldntConfirmYourAccountPleaseSignInAgain");
             }
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to create event");
-            _errorMessage = "We couldn't create the event. Please review the details and try again.";
+            _errorMessage = UiText.Get("Web.WeCouldntCreateTheEventPleaseReviewTheDetailsAndTryAgain");
         }
         finally
         {

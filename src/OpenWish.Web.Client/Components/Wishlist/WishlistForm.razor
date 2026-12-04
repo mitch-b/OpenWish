@@ -8,19 +8,19 @@
 
         <fieldset disabled="@IsSubmitting">
         <div class="mb-3">
-            <label for="name" class="form-label">Wishlist name</label>
+            <label for="name" class="form-label">@UiText.Get("Web.WishlistName")</label>
             <InputText id="name"
                        class="form-control"
                        autofocus="@AutoFocusName"
                        autocomplete="off"
                        aria-describedby="wishlist-name-help"
                        @bind-Value="@Model!.Name" />
-            <div id="wishlist-name-help" class="form-text">For example, Birthday ideas or Gifts for our new home.</div>
+            <div id="wishlist-name-help" class="form-text">@UiText.Get("Web.ForExampleBirthdayIdeasOrGiftsForOurNewHome")</div>
             <ValidationMessage For="@(() => Model.Name)" />
         </div>
 
         <div class="mb-3 wishlist-icon-field">
-            <label class="form-label">Icon <span class="text-muted fw-normal">(optional)</span></label>
+            <label class="form-label">@UiText.Get("Web.Icon") <span class="text-muted fw-normal">@UiText.Get("Web.Optional")</span></label>
             <InputHidden @bind-Value="@Model!.Icon" />
             <div class="wishlist-icon-controls">
                 <button type="button"
@@ -30,18 +30,18 @@
                         disabled="@(!RendererInfo.IsInteractive)"
                         @onclick="ToggleIconPicker">
                     <span class="wishlist-icon-preview" aria-hidden="true">@(Model.Icon ?? "＋")</span>
-                    <span>@(Model.Icon is null ? "Choose an icon" : "Change icon")</span>
+                    <span>@(Model.Icon is null ? UiText.Get("Web.ChooseAnIcon") : UiText.Get("Web.ChangeIcon"))</span>
                 </button>
                 @if (Model.Icon is not null)
                 {
-                    <button type="button" class="btn btn-link wishlist-icon-clear" aria-label="Clear wishlist icon" disabled="@(!RendererInfo.IsInteractive)" @onclick="ClearIcon">
-                        Clear
+                    <button type="button" class="btn btn-link wishlist-icon-clear" aria-label="@UiText.Get("Web.ClearWishlistIcon")" disabled="@(!RendererInfo.IsInteractive)" @onclick="ClearIcon">
+                        @UiText.Get("Web.Clear")
                     </button>
                 }
             </div>
             @if (_showIconPicker)
             {
-                <div id="wishlist-icon-picker" class="wishlist-icon-picker" role="group" aria-label="Choose a wishlist icon">
+                <div id="wishlist-icon-picker" class="wishlist-icon-picker" role="group" aria-label="@UiText.Get("Web.ChooseAWishlistIcon")">
                     @foreach (var option in IconOptions)
                     {
                         <button type="button"
@@ -56,14 +56,14 @@
                     }
                 </div>
             }
-            <div class="form-text">Choose a symbol that makes this list easy to spot.</div>
+            <div class="form-text">@UiText.Get("Web.ChooseASymbolThatMakesThisListEasyToSpot")</div>
             <ValidationMessage For="@(() => Model.Icon)" />
         </div>
 
         @if (IsEventWishlist)
         {
             <p class="form-text mb-4" data-testid="event-wishlist-sharing">
-                Shared with this event's participants. Your gift giver's reservations stay hidden from you.
+                @UiText.Get("Web.SharedWithThisEventsParticipantsYourGiftGiversReservationsStayHiddenFrom")
             </p>
         }
         else
@@ -71,14 +71,14 @@
         <div class="mb-3 form-check">
             <InputCheckbox id="isCollaborative" class="form-check-input" @bind-Value="@Model!.IsCollaborative" />
             <label class="form-check-label" for="isCollaborative">
-            Let invited people add ideas to this list
+            @UiText.Get("Web.LetInvitedPeopleAddIdeasToThisList")
             </label>
-            <div class="form-text">You can invite collaborators after creating the list.</div>
+            <div class="form-text">@UiText.Get("Web.YouCanInviteCollaboratorsAfterCreatingTheList")</div>
             <ValidationMessage For="@(() => Model.IsCollaborative)" />
         </div>
 
         <fieldset class="wishlist-visibility-field">
-            <legend class="form-label wishlist-visibility-legend"><OpenWishIcon Name="lock" /> Who can see this wishlist?</legend>
+            <legend class="form-label wishlist-visibility-legend"><OpenWishIcon Name="lock" /> @UiText.Get("Web.WhoCanSeeThisWishlist")</legend>
             <div class="visibility-options">
                 <label class="visibility-option @(!Model.IsPrivate && !Model.IsFriendsOnly ? "selected" : "")">
                     <input class="visually-hidden" type="radio" name="wishlist-visibility"
@@ -87,8 +87,8 @@
                            @onchange="@(() => SetVisibility(false, false))" />
                     <div class="visibility-icon"><OpenWishIcon Name="people" /></div>
                     <div class="visibility-content">
-                        <div class="visibility-title">Share with all friends</div>
-                        <div class="visibility-desc">Everyone in your friend list can see this wishlist.</div>
+                        <div class="visibility-title">@UiText.Get("Web.ShareWithAllFriends")</div>
+                        <div class="visibility-desc">@UiText.Get("Web.EveryoneInYourFriendListCanSeeThisWishlist")</div>
                     </div>
                     <div class="visibility-check">
                         @if (!Model.IsPrivate && !Model.IsFriendsOnly)
@@ -104,8 +104,8 @@
                            @onchange="@(() => SetVisibility(false, true))" />
                     <div class="visibility-icon"><OpenWishIcon Name="person-check" /></div>
                     <div class="visibility-content">
-                        <div class="visibility-title">Share with specific friends</div>
-                        <div class="visibility-desc">Choose exactly who gets to see this wishlist.</div>
+                        <div class="visibility-title">@UiText.Get("Web.ShareWithSpecificFriends")</div>
+                        <div class="visibility-desc">@UiText.Get("Web.ChooseExactlyWhoGetsToSeeThisWishlist")</div>
                     </div>
                     <div class="visibility-check">
                         @if (!Model.IsPrivate && Model.IsFriendsOnly)
@@ -121,8 +121,8 @@
                            @onchange="@(() => SetVisibility(true, false))" />
                     <div class="visibility-icon"><OpenWishIcon Name="lock" /></div>
                     <div class="visibility-content">
-                        <div class="visibility-title">Private</div>
-                        <div class="visibility-desc">Only you can see it until you decide to share.</div>
+                        <div class="visibility-title">@UiText.Get("Web.Private")</div>
+                        <div class="visibility-desc">@UiText.Get("Web.OnlyYouCanSeeItUntilYouDecideToShare")</div>
                     </div>
                     <div class="visibility-check">
                         @if (Model.IsPrivate)
@@ -144,16 +144,16 @@
                 @if (IsSubmitting)
                 {
                     <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                    <span>@(string.IsNullOrEmpty(Model.PublicId) ? "Creating wishlist..." : "Saving changes...")</span>
+                    <span>@(string.IsNullOrEmpty(Model.PublicId) ? UiText.Get("Web.CreatingWishlist") : UiText.Get("Web.SavingChanges"))</span>
                 }
                 else
                 {
-                    <span>@(string.IsNullOrEmpty(Model.PublicId) ? "Create wishlist" : "Save changes")</span>
+                    <span>@(string.IsNullOrEmpty(Model.PublicId) ? UiText.Get("Web.CreateWishlist") : UiText.Get("Web.SaveChanges"))</span>
                 }
             </button>
             @if (OnCancel.HasDelegate)
             {
-                <button type="button" class="btn btn-outline-secondary" disabled="@(IsSubmitting || !RendererInfo.IsInteractive)" @onclick="HandleCancel">Cancel</button>
+                <button type="button" class="btn btn-outline-secondary" disabled="@(IsSubmitting || !RendererInfo.IsInteractive)" @onclick="HandleCancel">@UiText.Get("Web.Cancel")</button>
             }
         </div>
         </fieldset>
@@ -163,7 +163,7 @@ else
 {
     <div class="wishlist-form-loading" role="status">
         <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
-        <span>Loading wishlist details...</span>
+        <span>@UiText.Get("Web.LoadingWishlistDetails")</span>
     </div>
 }
 
@@ -177,24 +177,24 @@ else
     [Parameter] public bool IsEventWishlist { get; set; }
     [Parameter] public RenderFragment? StatusContent { get; set; }
 
-    private static readonly (string Value, string Label)[] IconOptions =
+    private static (string Value, string Label)[] IconOptions =>
     [
-        ("🎁", "Wrapped gift"),
-        ("✨", "Sparkles"),
-        ("⭐", "Star"),
-        ("❤️", "Heart"),
-        ("🎂", "Birthday cake"),
-        ("🎄", "Christmas tree"),
-        ("🏠", "Home"),
-        ("✈️", "Travel"),
-        ("📚", "Books"),
-        ("🎮", "Games"),
-        ("🎵", "Music"),
-        ("🏕️", "Outdoors"),
-        ("🍳", "Cooking"),
-        ("👕", "Clothing"),
-        ("🧸", "Toys"),
-        ("💡", "Ideas")
+        ("🎁", UiText.Get("Web.IconWrappedGift")),
+        ("✨", UiText.Get("Web.IconSparkles")),
+        ("⭐", UiText.Get("Web.IconStar")),
+        ("❤️", UiText.Get("Web.IconHeart")),
+        ("🎂", UiText.Get("Web.IconBirthdayCake")),
+        ("🎄", UiText.Get("Web.IconChristmasTree")),
+        ("🏠", UiText.Get("Web.IconHome")),
+        ("✈️", UiText.Get("Web.IconTravel")),
+        ("📚", UiText.Get("Web.IconBooks")),
+        ("🎮", UiText.Get("Web.IconGames")),
+        ("🎵", UiText.Get("Web.IconMusic")),
+        ("🏕️", UiText.Get("Web.IconOutdoors")),
+        ("🍳", UiText.Get("Web.IconCooking")),
+        ("👕", UiText.Get("Web.IconClothing")),
+        ("🧸", UiText.Get("Web.IconToys")),
+        ("💡", UiText.Get("Web.IconIdeas"))
     ];
 
     private bool _showIconPicker;

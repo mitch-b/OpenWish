@@ -14,12 +14,12 @@
 @inject NavigationManager NavigationManager
 @inject IBaseUriService BaseUriService
 
-<PageTitle>Manage email</PageTitle>
+<PageTitle>@UiText.Get("Web.ManageEmail")</PageTitle>
 
-<h2>Email</h2>
+<h2>@UiText.Get("Web.Email")</h2>
 
 <StatusMessage Message="@message"/>
-<p class="account-lead">Use a confirmed address so account recovery and invitations can reach you.</p>
+<p class="account-lead">@UiText.Get("Web.UseAConfirmedAddressSoAccountRecoveryAndInvitationsCanReachYou")</p>
 <div class="account-form">
         <form @onsubmit="OnSendEmailVerificationAsync" @formname="send-verification" id="send-verification-form" method="post">
             <AntiforgeryToken />
@@ -31,34 +31,34 @@
             {
                 <div class="form-floating mb-2">
                     <input type="email" value="@email" id="email" class="form-control" aria-describedby="email-status" readonly />
-                    <label for="email" class="form-label">Email</label>
+                    <label for="email" class="form-label">@UiText.Get("Web.Email")</label>
                 </div>
                 <p id="email-status" class="text-success d-flex align-items-center gap-2 mb-3">
                     <OpenWishIcon Name="check-circle" />
-                    <span>Confirmed</span>
+                    <span>@UiText.Get("Web.Confirmed")</span>
                 </p>
             }
             else
             {
                 <div class="form-floating mb-2">
                     <input type="email" value="@email" id="email" class="form-control" aria-describedby="email-status" readonly />
-                    <label for="email" class="form-label">Email</label>
+                    <label for="email" class="form-label">@UiText.Get("Web.Email")</label>
                 </div>
                 <p id="email-status" class="text-warning-emphasis d-flex align-items-center gap-2 mb-2">
                     <OpenWishIcon Name="exclamation-circle" />
-                    <span>Confirmation needed</span>
+                    <span>@UiText.Get("Web.ConfirmationNeeded")</span>
                 </p>
-                <button type="submit" class="btn btn-outline-primary mb-3" form="send-verification-form">Send confirmation email</button>
+                <button type="submit" class="btn btn-outline-primary mb-3" form="send-verification-form">@UiText.Get("Web.SendConfirmationEmail")</button>
             }
             <div class="account-field">
                 <div class="form-floating">
-                    <InputText @bind-Value="Input.NewEmail" id="Input.NewEmail" class="form-control" autocomplete="email" aria-required="true" aria-describedby="new-email-help" autofocus placeholder="Enter a new email" />
-                    <label for="Input.NewEmail" class="form-label">New email</label>
+                    <InputText @bind-Value="Input.NewEmail" id="Input.NewEmail" class="form-control" autocomplete="email" aria-required="true" aria-describedby="new-email-help" autofocus placeholder="@UiText.Get("Web.EnterANewEmail")" />
+                    <label for="Input.NewEmail" class="form-label">@UiText.Get("Web.NewEmail")</label>
                 </div>
-                <div id="new-email-help" class="form-text">We will send a confirmation link before changing your sign-in address.</div>
+                <div id="new-email-help" class="form-text">@UiText.Get("Web.WeWillSendAConfirmationLinkBeforeChangingYourSignInAddress")</div>
                 <ValidationMessage For="() => Input.NewEmail" class="text-danger" />
             </div>
-            <button type="submit" class="btn btn-lg btn-primary account-submit">Change email</button>
+            <button type="submit" class="btn btn-lg btn-primary account-submit">@UiText.Get("Web.ChangeEmail")</button>
         </EditForm>
 </div>
 
@@ -87,7 +87,7 @@
     {
         if (Input.NewEmail is null || Input.NewEmail == email)
         {
-            message = "Your email is unchanged.";
+            message = UiText.Get("Web.YourEmailIsUnchanged");
             return;
         }
 
@@ -100,7 +100,7 @@
 
         await EmailSender.SendConfirmationLinkAsync(user, Input.NewEmail, callbackUrl);
 
-        message = "Confirmation link to change email sent. Please check your email.";
+        message = UiText.Get("Web.ConfirmationLinkToChangeEmailSentPleaseCheckYourEmail");
     }
 
     private async Task OnSendEmailVerificationAsync()
@@ -119,14 +119,14 @@
 
         await EmailSender.SendConfirmationLinkAsync(user, email, callbackUrl);
 
-        message = "Verification email sent. Please check your email.";
+        message = UiText.Get("Web.VerificationEmailSentPleaseCheckYourEmail");
     }
 
     private sealed class InputModel
     {
-        [Required]
-        [EmailAddress]
-        [Display(Name = "New email")]
+        [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
+        [EmailAddress(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.EmailAddress))]
+        [Display(Name = nameof(ValidationText.DisplayNewEmail), ResourceType = typeof(ValidationText))]
         public string? NewEmail { get; set; }
     }
 }

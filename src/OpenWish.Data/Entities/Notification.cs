@@ -12,4 +12,5 @@ public class Notification : BaseEntity
     public ApplicationUser? User { get; set; }
     public ApplicationUser? SenderUser { get; set; }
     public string? ActionData { get; set; }
+    public string? TextData { get; set; }
 }

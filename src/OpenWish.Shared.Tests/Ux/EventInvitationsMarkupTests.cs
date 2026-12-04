@@ -79,6 +79,6 @@ public class EventInvitationsMarkupTests
         }
 
         var solutionDirectory = directory?.FullName ?? throw new DirectoryNotFoundException("Could not locate OpenWish.slnx.");
-        return File.ReadAllText(Path.Combine([solutionDirectory, .. pathParts]));
+        return MarkupSource.Read(Path.Combine([solutionDirectory, .. pathParts]));
     }
 }

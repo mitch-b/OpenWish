@@ -66,7 +66,7 @@ public class AuthPagesMarkupTests
     {
         var markup = ReadAccountPage("ConfirmEmailChange.razor");
 
-        Assert.Contains("\"Error: We couldn't find the account for this link.\"", markup, StringComparison.Ordinal);
+        Assert.Contains("\"Error: \" + \"We couldn't find the account for this link.\"", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("\"Unable to find user", markup, StringComparison.Ordinal);
     }
 
@@ -99,7 +99,7 @@ public class AuthPagesMarkupTests
     private static string ReadComponent(params string[] pathParts)
     {
         var solutionDirectory = FindSolutionDirectory();
-        return File.ReadAllText(Path.Combine([solutionDirectory, .. pathParts]));
+        return MarkupSource.Read(Path.Combine([solutionDirectory, .. pathParts]));
     }
 
     private static string FindSolutionDirectory()

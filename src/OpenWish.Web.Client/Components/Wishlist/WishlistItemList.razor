@@ -4,16 +4,16 @@
     <table class="table table-hover">
         <thead>
             <tr>
-                <th scope="col" class="col-name">Name</th>
-                <th scope="col">Description</th>
-                <th scope="col">Price</th>
+                <th scope="col" class="col-name">@UiText.Get("Web.Name")</th>
+                <th scope="col">@UiText.Get("Web.Description")</th>
+                <th scope="col">@UiText.Get("Web.Price2")</th>
                 @if (Budget.HasValue)
                 {
-                    <th>Budget</th>
+                    <th>@UiText.Get("Web.Budget2")</th>
                 }
-                <th scope="col">Priority</th>
-                <th scope="col" class="col-added">Added</th>
-                <th scope="col" class="col-actions">Actions</th>
+                <th scope="col">@UiText.Get("Web.Priority2")</th>
+                <th scope="col" class="col-added">@UiText.Get("Web.Added")</th>
+                <th scope="col" class="col-actions">@UiText.Get("Web.Actions")</th>
             </tr>
         </thead>
         <tbody>
@@ -22,7 +22,7 @@
                 <tr @key="item.PublicId"
                     class="item-row @(ExpandedInteractions.Contains(item.PublicId) ? "is-expanded" : string.Empty)"
                     tabindex="-1">
-                    <td data-label="Name" class="item-cell-name">
+                    <td data-label="@UiText.Get("Web.Name")" class="item-cell-name">
                         <div class="item-title-line">
                             <span class="item-name">@item.Name</span>
                             @if (!string.IsNullOrEmpty(item.Url))
@@ -31,8 +31,8 @@
                                    target="_blank"
                                    rel="noopener noreferrer"
                                    class="wishlist-external-link"
-                                   title="Open product page"
-                                   aria-label="View @item.Name product (opens in a new tab)">
+                                   title="@UiText.Get("Web.OpenProductPage")"
+                                   aria-label="@UiText.Get("Web.ViewProductNewTab", item.Name)">
                                     <OpenWishIcon Name="box-arrow-up-right" />
                                 </a>
                             }
@@ -43,7 +43,7 @@
                                 <ReservationBadge Item="item" CurrentUserId="@CurrentUserId" IsOwner="IsOwner" />
                                 @if (item.IsPinned)
                                 {
-                                    <span class="most-wanted"><OpenWishIcon Name="star" /> Most wanted</span>
+                                    <span class="most-wanted"><OpenWishIcon Name="star" /> @UiText.Get("Web.MostWanted")</span>
                                 }
                                 @if (!string.IsNullOrWhiteSpace(item.WhereToBuy))
                                 {
@@ -53,44 +53,44 @@
                             </div>
                         }
                     </td>
-                    <td data-label="Description" class="item-cell-description">
+                    <td data-label="@UiText.Get("Web.Description")" class="item-cell-description">
                         @if (string.IsNullOrWhiteSpace(item.Description))
                         {
-                            <span class="item-placeholder">Not added</span>
+                            <span class="item-placeholder">@UiText.Get("Web.NotAdded")</span>
                         }
                         else
                         {
                             <span class="item-description">@item.Description</span>
                         }
                     </td>
-                    <td data-label="Price" class="item-cell-price">
+                    <td data-label="@UiText.Get("Web.Price2")" class="item-cell-price">
                         @if (item.Price is { } price)
                         {
-                            <span class="item-price">@price.ToString("C")</span>
+                            <span class="item-price">@UiText.Money(price)</span>
                         }
                         else
                         {
-                            <span class="item-placeholder">Not added</span>
+                            <span class="item-placeholder">@UiText.Get("Web.NotAdded")</span>
                         }
                     </td>
                     @if (Budget.HasValue)
                     {
-                        <td data-label="Budget" class="item-cell-budget">
+                        <td data-label="@UiText.Get("Web.Budget2")" class="item-cell-budget">
                             <span class="@GetBudgetStatusClass(item)">@GetBudgetStatusText(item)</span>
                         </td>
                     }
-                    <td data-label="Priority" class="item-cell-priority">
+                    <td data-label="@UiText.Get("Web.Priority2")" class="item-cell-priority">
                         <span class="priority-badge @GetPriorityClass(item.Priority)">
                             @GetPriorityText(item.Priority)
                         </span>
                     </td>
-                    <td data-label="Added" class="item-cell-added">
+                    <td data-label="@UiText.Get("Web.Added")" class="item-cell-added">
                         <span class="tooltip-container">
                             @item.CreatedOn.ToLocalHumanizedString()
                             <span class="tooltip-text">@item.CreatedOn.ToLocalTime()</span>
                         </span>
                     </td>
-                    <td data-label="Actions" class="item-cell-actions">
+                    <td data-label="@UiText.Get("Web.Actions")" class="item-cell-actions">
                         <div class="action-buttons">
                             @if (ShowInteractions)
                             {
@@ -101,9 +101,9 @@
                                     @onclick="() => ToggleInteractions(item.PublicId)"
                                     aria-expanded="@ExpandedInteractions.Contains(item.PublicId)"
                                     aria-controls="item-interactions-@item.PublicId"
-                                    aria-label="@(ExpandedInteractions.Contains(item.PublicId) ? "Hide" : "Show") gift options for @item.Name">
+                                    aria-label="@(ExpandedInteractions.Contains(item.PublicId) ? UiText.Get("Web.HideNamedGiftOptions", item.Name) : UiText.Get("Web.ShowNamedGiftOptions", item.Name))">
                                     <OpenWishIcon Name="@(ExpandedInteractions.Contains(item.PublicId) ? "x-lg" : "gift")" />
-                                    <span>@(ExpandedInteractions.Contains(item.PublicId) ? "Hide options" : "Gift options")</span>
+                                    <span>@(ExpandedInteractions.Contains(item.PublicId) ? UiText.Get("Web.HideOptions") : UiText.Get("Web.GiftOptions"))</span>
                                 </button>
                             }
                             @if (OnEdit.HasDelegate || OnDelete.HasDelegate)
@@ -115,9 +115,9 @@
                                             class="btn btn-sm item-icon-action"
                                             type="button"
                                             disabled="@(!RendererInfo.IsInteractive)"
-                                            aria-label="Edit @item.Name"
+                                            aria-label="@UiText.Get("Web.EditNamedIdea", item.Name)"
                                             @onclick="() => HandleEdit(item)"
-                                            title="Edit">
+                                            title="@UiText.Get("Web.Edit")">
                                             <OpenWishIcon Name="pencil" />
                                         </button>
                                     }
@@ -128,9 +128,9 @@
                                             class="btn btn-sm item-icon-action item-delete-action"
                                             type="button"
                                             disabled="@(!RendererInfo.IsInteractive)"
-                                            aria-label="Delete @item.Name"
+                                            aria-label="@UiText.Get("Web.DeleteNamedIdea", item.Name)"
                                             @onclick="() => HandleDelete(item)"
-                                            title="Delete">
+                                            title="@UiText.Get("Web.Delete")">
                                             <OpenWishIcon Name="trash" />
                                         </button>
                                     }
@@ -138,29 +138,29 @@
                             }
                             @if (IsOwner)
                             {
-                                <div class="rank-actions" role="group" aria-label="Reorder @item.Name">
+                                <div class="rank-actions" role="group" aria-label="@UiText.Get("Web.ReorderIdea", item.Name)">
                                     <button class="btn btn-sm item-icon-action @(item.IsPinned ? "is-pinned" : string.Empty)"
                                             type="button"
                                             disabled="@(IsRanking || !RendererInfo.IsInteractive)"
                                             aria-pressed="@item.IsPinned"
-                                            aria-label="@(item.IsPinned ? $"Remove {item.Name} from most wanted" : $"Mark {item.Name} as most wanted")"
-                                            title="@(item.IsPinned ? "Remove from most wanted" : "Mark as most wanted")"
+                                            aria-label="@(item.IsPinned ? UiText.Get("Web.RemoveFromMostWanted", item.Name) : UiText.Get("Web.MarkAsMostWanted", item.Name))"
+                                            title="@(item.IsPinned ? UiText.Get("Web.RemoveFromMostWanted2") : UiText.Get("Web.MarkAsMostWanted2"))"
                                             @onclick="() => HandleTogglePin(item)">
                                         <OpenWishIcon Name="star" />
                                     </button>
                                     <button class="btn btn-sm item-icon-action"
                                             type="button"
                                             disabled="@(!CanMoveItem(item, -1) || !RendererInfo.IsInteractive)"
-                                            aria-label="Move @item.Name up"
-                                            title="Move up"
+                                            aria-label="@UiText.Get("Web.MoveIdeaUp", item.Name)"
+                                            title="@UiText.Get("Web.MoveUp")"
                                             @onclick="() => HandleMoveUp(item)">
                                         <OpenWishIcon Name="chevron-right" Class="icon-up" />
                                     </button>
                                     <button class="btn btn-sm item-icon-action"
                                             type="button"
                                             disabled="@(!CanMoveItem(item, 1) || !RendererInfo.IsInteractive)"
-                                            aria-label="Move @item.Name down"
-                                            title="Move down"
+                                            aria-label="@UiText.Get("Web.MoveIdeaDown", item.Name)"
+                                            title="@UiText.Get("Web.MoveDown")"
                                             @onclick="() => HandleMoveDown(item)">
                                         <OpenWishIcon Name="chevron-right" Class="icon-down" />
                                     </button>
@@ -170,8 +170,8 @@
                                                 type="button"
                                                 data-testid="mark-received"
                                                 disabled="@(!RendererInfo.IsInteractive)"
-                                                aria-label="Mark @item.Name as received"
-                                                title="Mark as received"
+                                                aria-label="@UiText.Get("Web.MarkIdeaReceived", item.Name)"
+                                                title="@UiText.Get("Web.MarkAsReceived")"
                                                 @onclick="() => OnMarkReceived.InvokeAsync(item)">
                                             <OpenWishIcon Name="check-circle" />
                                         </button>
@@ -188,11 +188,11 @@
                             <div class="interaction-container"
                                  id="item-interactions-@item.PublicId"
                                  role="region"
-                                 aria-label="Gift coordination for @item.Name">
+                                 aria-label="@UiText.Get("Web.IdeaCoordination", item.Name)">
                                 @if (ExpandedInteractions.Contains(item.PublicId) && !IsOwner)
                                 {
                                     <div class="interaction-section">
-                                        <h6><OpenWishIcon Name="gift" /> Reservation</h6>
+                                        <h6><OpenWishIcon Name="gift" /> @UiText.Get("Web.Reservation")</h6>
                                         <ItemReservation WishlistId="@WishlistId" ItemPublicId="@item.PublicId" OwnerId="@OwnerId" ReservationVersion="@GetReservationVersion(item)" OnReservationChanged="OnReservationChanged" />
                                     </div>
                                 }
@@ -325,20 +325,20 @@
 
     private string GetPriorityText(int? priority) => priority switch
     {
-        1 => "High",
-        2 => "Medium",
-        3 => "Low",
-        _ => "None"
+        1 => UiText.Get("Wishlist.PriorityHigh"),
+        2 => UiText.Get("Wishlist.PriorityMedium"),
+        3 => UiText.Get("Wishlist.PriorityLow"),
+        _ => UiText.Get("Web.NoPriorityShort")
     };
 
     private string GetBudgetStatusText(WishlistItemModel item)
     {
         if (item.Price is not { } price || Budget is not { } budget)
         {
-            return "Price not set";
+            return UiText.Get("Web.PriceNotSet");
         }
 
-        return price <= budget ? "Within budget" : $"{price - budget:C} over budget";
+        return price <= budget ? UiText.Get("Web.WithinBudget") : UiText.Get("Web.OverBudget2", UiText.Money(price - budget));
     }
 
     private string GetBudgetStatusClass(WishlistItemModel item)

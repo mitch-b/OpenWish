@@ -8,17 +8,17 @@
 {
     <div class="session-information">
         <div class="header" @onclick="ToggleDetails">
-            <h3>Session Information</h3>
+            <h3>@UiText.Get("Web.SessionInformation")</h3>
             <p>
-                <strong>Render Mode:</strong> @RendererInfo.Name
+                <strong>@UiText.Get("Web.RenderMode")</strong> @RendererInfo.Name
                 <span style="margin-left: 10px;">
                     @if (RendererInfo.IsInteractive)
                     {
-                        <span class="badge bg-success">Interactive</span>
+                        <span class="badge bg-success">@UiText.Get("Web.Interactive")</span>
                     }
                     else
                     {
-                        <span class="badge bg-warning">Static</span>
+                        <span class="badge bg-warning">@UiText.Get("Web.Static")</span>
                     }
                 </span>
             </p>
@@ -26,15 +26,15 @@
         <div class="details" style="display:@(showDetails ? "block" : "none")">
             @if (user == null || string.IsNullOrWhiteSpace(user?.Identity?.Name))
             {
-                <p>No user information available.</p>
+                <p>@UiText.Get("Web.NoUserInformationAvailable")</p>
             }
             else if (user.Identity is not null)
             {
-                <p><strong>User:</strong> @user.Identity.Name</p>
-                <p><strong>Is Authenticated:</strong> @user.Identity.IsAuthenticated</p>
-                <p><strong>Authentication Type:</strong> @user.Identity.AuthenticationType</p>
+                <p><strong>@UiText.Get("Web.User")</strong> @user.Identity.Name</p>
+                <p><strong>@UiText.Get("Web.IsAuthenticated")</strong> @user.Identity.IsAuthenticated</p>
+                <p><strong>@UiText.Get("Web.AuthenticationType")</strong> @user.Identity.AuthenticationType</p>
                 <p>
-                    <button class="toggle-button" @onclick="ToggleClaims">Toggle Claims</button>
+                    <button class="toggle-button" @onclick="ToggleClaims">@UiText.Get("Web.ToggleClaims")</button>
                 </p>
                 <div class="claims" style="display:@(showClaims ? "block" : "none")">
                     <ul>

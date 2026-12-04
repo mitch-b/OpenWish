@@ -1,3 +1,4 @@
+using OpenWish.Shared.Localization;
 using OpenWish.Shared.Models;
 
 namespace OpenWish.Shared.Dashboard;
@@ -23,8 +24,8 @@ public static class DashboardReminders
             if (isOrganizer && evt.IsGiftExchange && evt.NamesDrawnOn is null && days is >= 0 and <= DrawWindowDays)
             {
                 reminders.Add(new DashboardReminder(
-                    $"Draw names for {evt.Name}",
-                    $"The exchange is {when} and names are not drawn yet.",
+                    UiText.Get("Dashboard.DrawNames", evt.Name),
+                    UiText.Get("Dashboard.DrawDue", when),
                     $"/events/{evt.PublicId}/manage",
                     "shuffle",
                     days));
@@ -32,10 +33,10 @@ public static class DashboardReminders
             else if (days is >= 0 and <= OccasionWindowDays)
             {
                 reminders.Add(new DashboardReminder(
-                    $"{evt.Name} is {when}",
+                    UiText.Get("Dashboard.EventDue", evt.Name, when),
                     evt.IsGiftExchange && evt.NamesDrawnOn is not null
-                        ? "Check your match and finish your gift."
-                        : "Open the event to see the plan.",
+                        ? UiText.Get("Dashboard.CheckMatch")
+                        : UiText.Get("Dashboard.CheckPlan"),
                     $"/events/{evt.PublicId}",
                     "calendar-event",
                     days));

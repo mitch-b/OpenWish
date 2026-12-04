@@ -1,4 +1,5 @@
 using OpenWish.Shared.Dashboard;
+using OpenWish.Shared.Localization;
 
 namespace OpenWish.Shared.Models;
 
@@ -15,9 +16,9 @@ public static class EventCountdown
         return days switch
         {
             < 0 => null,
-            0 => "today",
-            1 => "tomorrow",
-            _ => $"in {days} days"
+            0 => UiText.Get("Relative.Today"),
+            1 => UiText.Get("Relative.Tomorrow"),
+            _ => UiText.Plural("Relative.InDays", days)
         };
     }
 
@@ -27,12 +28,12 @@ public static class EventCountdown
         var days = DashboardWelcome.GetDaysUntil(date, now);
         return days switch
         {
-            0 => "Today",
-            1 => "Tomorrow",
-            > 1 and < 60 => $"In {days} days",
-            >= 60 => $"In {days / 30} months",
-            -1 => "Yesterday",
-            _ => "Past event"
+            0 => UiText.Get("Relative.TodayTitle"),
+            1 => UiText.Get("Relative.TomorrowTitle"),
+            > 1 and < 60 => UiText.Plural("Relative.InDaysTitle", days),
+            >= 60 => UiText.Plural("Relative.InMonths", days / 30),
+            -1 => UiText.Get("Relative.Yesterday"),
+            _ => UiText.Get("Relative.PastEvent")
         };
     }
 

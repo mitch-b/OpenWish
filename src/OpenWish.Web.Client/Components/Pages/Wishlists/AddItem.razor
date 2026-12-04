@@ -11,14 +11,14 @@
 
 @rendermode InteractiveServer
 
-<PageTitle>@(FirstIdea ? "Add your first idea" : "Add an item")</PageTitle>
+<PageTitle>@(FirstIdea ? UiText.Get("Web.AddYourFirstIdea") : UiText.Get("Web.AddAnItem"))</PageTitle>
 
 <div class="container page-shell">
-    <PageHeader Title="@(FirstIdea ? "Add your first idea" : "Add an item")"
-                Description="@(FirstIdea ? "Start with a name or a product link. You can refine the details later." : "Save the details you know now. You can refine this gift idea later.")">
+    <PageHeader Title="@(FirstIdea ? UiText.Get("Web.AddYourFirstIdea") : UiText.Get("Web.AddAnItem"))"
+                Description="@(FirstIdea ? UiText.Get("Web.StartWithANameOrAProductLinkYouCanRefineThe") : UiText.Get("Web.SaveTheDetailsYouKnowNowYouCanRefineThisGiftIdea"))">
         <Actions>
             <a href="/wishlists/@WishlistId" class="btn btn-outline-secondary page-header-back">
-                <OpenWishIcon Name="arrow-left" /> Back to wishlist
+                <OpenWishIcon Name="arrow-left" /> @UiText.Get("Web.BackToWishlist")
             </a>
         </Actions>
     </PageHeader>
@@ -27,13 +27,13 @@
         @if (FirstIdea)
         {
             <div class="alert alert-success" role="status">
-                Your wishlist is ready. Add an idea to get it started.
+                @UiText.Get("Web.YourWishlistIsReadyAddAnIdeaToGetItStarted")
             </div>
         }
         @if (_lastAddedName is not null)
         {
             <div class="alert alert-success" role="status" data-testid="added-another-note">
-                <OpenWishIcon Name="check-circle" /> @_lastAddedName was added. Add the next idea whenever you're ready.
+                <OpenWishIcon Name="check-circle" /> @UiText.Get("Wishlist.IdeaAddedNext", _lastAddedName)
             </div>
         }
         <WishlistItemForm @key="_formVersion"
@@ -144,7 +144,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to add an item to wishlist {WishlistPublicId}", WishlistId);
-            _errorMessage = "We couldn't add this item. Review the details and try again.";
+            _errorMessage = UiText.Get("Web.WeCouldntAddThisItemReviewTheDetailsAndTryAgain");
             return false;
         }
         finally

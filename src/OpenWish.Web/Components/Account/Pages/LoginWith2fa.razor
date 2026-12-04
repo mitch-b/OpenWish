@@ -9,14 +9,14 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<LoginWith2fa> Logger
 
-<PageTitle>Two-factor authentication</PageTitle>
+<PageTitle>@UiText.Get("Web.TwoFactorAuthentication")</PageTitle>
 
 <div class="auth-page auth-page-compact">
     <header class="auth-heading">
         <span class="auth-mark"><OpenWishIcon Name="shield-check" /></span>
         <div>
-            <h1>Enter your code</h1>
-            <p>Your account is protected with an authenticator app.</p>
+            <h1>@UiText.Get("Web.EnterYourCode")</h1>
+            <p>@UiText.Get("Web.YourAccountIsProtectedWithAnAuthenticatorApp")</p>
         </div>
     </header>
     <section class="auth-card">
@@ -27,23 +27,23 @@
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert" />
             <div class="mb-2">
-                <label for="Input.TwoFactorCode" class="form-label">Authenticator code</label>
+                <label for="Input.TwoFactorCode" class="form-label">@UiText.Get("Web.AuthenticatorCode")</label>
                 <InputText @bind-Value="Input.TwoFactorCode" id="Input.TwoFactorCode" class="form-control" autocomplete="one-time-code" inputmode="numeric" aria-required="true" aria-describedby="two-factor-help" autofocus />
                 <ValidationMessage For="() => Input.TwoFactorCode" class="text-danger" />
-                <div id="two-factor-help" class="form-text">Open your authenticator app and enter the 6-digit code for OpenWish.</div>
+                <div id="two-factor-help" class="form-text">@UiText.Get("Web.OpenYourAuthenticatorAppAndEnterThe6DigitCodeForOpenWish")</div>
             </div>
             <div class="auth-remember">
                 <label for="remember-machine">
                     <InputCheckbox @bind-Value="Input.RememberMachine" id="remember-machine" class="darker-border-checkbox form-check-input" />
-                    Remember this device
+                    @UiText.Get("Web.RememberThisDevice")
                 </label>
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Verify and sign in</button>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">@UiText.Get("Web.VerifyAndSignIn")</button>
         </EditForm>
         <div class="auth-help">
-            <h3>Can't use your authenticator?</h3>
+            <h3>@UiText.Get("Web.CantUseYourAuthenticator")</h3>
             <ul>
-                <li><a href="Account/LoginWithRecoveryCode?ReturnUrl=@ReturnUrl">Sign in with a recovery code</a></li>
+                <li><a href="Account/LoginWithRecoveryCode?ReturnUrl=@ReturnUrl">@UiText.Get("Web.SignInWithARecoveryCode")</a></li>
             </ul>
         </div>
     </section>
@@ -88,19 +88,19 @@
         else
         {
             Logger.LogWarning("Invalid authenticator code entered for user with ID '{UserId}'.", userId);
-            message = "Error: That code didn't work. Enter the current code from your authenticator app.";
+            message = "Error: " + UiText.Get("Web.ThatCodeDidntWorkEnterTheCurrentCodeFromYourAuthenticatorApp");
         }
     }
 
     private sealed class InputModel
     {
-        [Required]
-        [StringLength(7, ErrorMessage = "Enter the 6-digit code from your authenticator app.", MinimumLength = 6)]
+        [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
+        [StringLength(7, ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.AuthenticatorCode), MinimumLength = 6)]
         [DataType(DataType.Text)]
-        [Display(Name = "Authenticator code")]
+        [Display(Name = nameof(ValidationText.DisplayAuthenticatorCode), ResourceType = typeof(ValidationText))]
         public string? TwoFactorCode { get; set; }
 
-        [Display(Name = "Remember this device")]
+        [Display(Name = nameof(ValidationText.DisplayRememberDevice), ResourceType = typeof(ValidationText))]
         public bool RememberMachine { get; set; }
     }
 }

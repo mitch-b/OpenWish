@@ -18,6 +18,11 @@ email addresses without regard to casing. Pending email invitations are reused
 for the same sender and address (also case-insensitively), and an accepted
 invitation is cleared even when a friendship was established earlier.
 
+## Localization
+
+UI text is localized with resource files. See [LOCALIZATION.md](LOCALIZATION.md)
+for how lookups work and how to add a language.
+
 ## Aspire Secrets
 
 To run a local PostgreSQL instance, you must give a username & password. Use dotnet user secrets for this.

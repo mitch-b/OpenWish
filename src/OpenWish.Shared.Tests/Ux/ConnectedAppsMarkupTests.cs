@@ -9,7 +9,7 @@ public class ConnectedAppsMarkupTests
     {
         var consent = ReadComponent("OpenWish.Web", "Components", "Pages", "Integrations", "ConnectApp.razor");
 
-        Assert.Contains("@(consent.IsReconnecting ? \"Reconnect\" : \"Connect\") @app.DisplayName", consent, StringComparison.Ordinal);
+        Assert.Contains("@(consent.IsReconnecting ? $\"Reconnect {app.DisplayName}\" : $\"Connect {app.DisplayName}\")", consent, StringComparison.Ordinal);
         Assert.Contains("<ul class=\"consent-can\"", consent, StringComparison.Ordinal);
         Assert.Contains("class=\"consent-never\" role=\"group\" aria-labelledby=\"consent-never-title\"", consent, StringComparison.Ordinal);
         Assert.Contains("@app.DisplayName never sees", consent, StringComparison.Ordinal);
@@ -61,7 +61,7 @@ public class ConnectedAppsMarkupTests
     private static string ReadComponent(params string[] pathParts)
     {
         var solutionDirectory = FindSolutionDirectory();
-        return File.ReadAllText(Path.Combine([solutionDirectory, .. pathParts]));
+        return MarkupSource.Read(Path.Combine([solutionDirectory, .. pathParts]));
     }
 
     private static string FindSolutionDirectory()

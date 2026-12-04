@@ -2,11 +2,11 @@
 
 <FocusOnFirstRender ElementId="product-url-import" Enabled="@(AutoFocusImport && string.IsNullOrWhiteSpace(InitialImportLink))" />
 <div class="url-import-section mb-3">
-    <h2 class="h5">Have a product link?</h2>
-    <p class="text-muted mb-2">Optional shortcut: paste a link from any store and we'll fill in the details we can find. You can also enter an idea below.</p>
+    <h2 class="h5">@UiText.Get("Web.HaveAProductLink")</h2>
+    <p class="text-muted mb-2">@UiText.Get("Web.OptionalShortcutPasteALinkFromAnyStoreAndWellFillIn")</p>
     <ProductLinkImporter Model="@Model"
                          InputId="product-url-import"
-                         HelpText="Links and text shared from shopping apps both work. Existing details won't be replaced."
+                         HelpText="@UiText.Get("Web.LinksAndTextSharedFromShoppingAppsBothWorkExistingDetailsWont")"
                          Disabled="@IsSubmitting"
                          IsSavedItem="@IsEditing"
                          @bind-IsImporting="_isImporting"
@@ -19,58 +19,58 @@
 
     <div class="item-fields">
         <div class="item-field-wide">
-            <label for="name" class="form-label">Name</label>
+            <label for="name" class="form-label">@UiText.Get("Web.Name")</label>
             <InputText @ref="_nameInput" id="name" class="form-control" @bind-Value="@Model!.Name" autocomplete="off"
-                       aria-describedby="item-name-help" placeholder="e.g., A travel mug" />
+                       aria-describedby="item-name-help" placeholder="@UiText.Get("Web.EGATravelMug")" />
             <ValidationMessage For="@(() => Model.Name)" role="alert" />
-            <div id="item-name-help" class="form-text">A name is enough to save an idea. Add other details whenever you like.</div>
+            <div id="item-name-help" class="form-text">@UiText.Get("Web.ANameIsEnoughToSaveAnIdeaAddOtherDetailsWhenever")</div>
             <DuplicateIdeaNotice Model="@Model" ExistingItems="@ExistingItems" />
         </div>
 
         <div class="item-field-wide">
-            <label for="description" class="form-label">Description</label>
+            <label for="description" class="form-label">@UiText.Get("Web.Description")</label>
             <InputTextArea id="description" class="form-control" rows="3" @bind-Value="@Model!.Description"
-                           placeholder="Color, size, or anything that would help a gift giver" />
+                           placeholder="@UiText.Get("Web.ColorSizeOrAnythingThatWouldHelpAGiftGiver")" />
             <ValidationMessage For="@(() => Model.Description)" />
         </div>
 
         <div>
-            <label for="url" class="form-label">Product link</label>
+            <label for="url" class="form-label">@UiText.Get("Web.ProductLink")</label>
             <InputText id="url" class="form-control" type="url" inputmode="url" autocomplete="url" @bind-Value="@Model!.Url"
                        placeholder="https://" @onblur="SuggestStore" />
             <ValidationMessage For="@(() => Model.Url)" />
         </div>
 
         <div>
-            <label for="whereToBuy" class="form-label">Where to buy</label>
-            <InputText id="whereToBuy" class="form-control" @bind-Value="@Model!.WhereToBuy" placeholder="e.g., Target or a local shop" />
+            <label for="whereToBuy" class="form-label">@UiText.Get("Web.WhereToBuy")</label>
+            <InputText id="whereToBuy" class="form-control" @bind-Value="@Model!.WhereToBuy" placeholder="@UiText.Get("Web.EGTargetOrALocalShop")" />
             <ValidationMessage For="@(() => Model.WhereToBuy)" />
         </div>
 
         <div>
-            <label for="price" class="form-label">Estimated price</label>
+            <label for="price" class="form-label">@UiText.Get("Web.EstimatedPrice")</label>
             <div class="input-group price-input">
                 <span class="input-group-text" aria-hidden="true">$</span>
                 <InputNumber @ref="_priceInput" id="price" class="form-control" inputmode="decimal" min="0" step="0.01" placeholder="0.00"
-                             DisplayName="Estimated price" @bind-Value="@Model!.Price" />
+                             DisplayName="@UiText.Get("Web.EstimatedPrice")" @bind-Value="@Model!.Price" />
             </div>
             <ValidationMessage For="@(() => Model.Price)" role="alert" />
         </div>
 
         <div>
-            <label for="priority" class="form-label">Priority</label>
+            <label for="priority" class="form-label">@UiText.Get("Web.Priority2")</label>
             <InputSelect id="priority" class="form-select" @bind-Value="@Model!.Priority">
-                <option value="">No priority</option>
-                <option value="1">High</option>
-                <option value="2">Medium</option>
-                <option value="3">Low</option>
+                <option value="">@UiText.Get("Web.NoPriority")</option>
+                <option value="1">@UiText.Get("Web.High")</option>
+                <option value="2">@UiText.Get("Web.Medium")</option>
+                <option value="3">@UiText.Get("Web.Low")</option>
             </InputSelect>
         </div>
 
         <div class="item-field-wide form-check private-option">
             <InputCheckbox id="isPrivate" class="form-check-input" @bind-Value="@Model!.IsPrivate" aria-describedby="item-private-help" />
-            <label class="form-check-label" for="isPrivate">Keep this idea private</label>
-            <div id="item-private-help" class="form-text">Only you can see private ideas, even on a shared wishlist.</div>
+            <label class="form-check-label" for="isPrivate">@UiText.Get("Web.KeepThisIdeaPrivate")</label>
+            <div id="item-private-help" class="form-text">@UiText.Get("Web.OnlyYouCanSeePrivateIdeasEvenOnASharedWishlist")</div>
             <ValidationMessage For="@(() => Model.IsPrivate)" />
         </div>
     </div>
@@ -80,23 +80,23 @@
             @if (IsSubmitting)
             {
                 <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                <span>@(IsEditing ? "Saving changes..." : "Adding item...")</span>
+                <span>@(IsEditing ? UiText.Get("Web.SavingChanges") : UiText.Get("Web.AddingItem"))</span>
             }
             else
             {
-                <span>@(IsEditing ? "Save changes" : "Add item")</span>
+                <span>@(IsEditing ? UiText.Get("Web.SaveChanges") : UiText.Get("Web.AddItem"))</span>
             }
         </button>
         @if (OnSubmitAndAddAnother.HasDelegate)
         {
             <button type="button" class="btn btn-outline-primary" data-testid="add-another-item" disabled="@(IsBusy || !RendererInfo.IsInteractive)" @onclick="HandleAddAnother">
                 <OpenWishIcon Name="plus-lg" />
-                <span>Add and add another</span>
+                <span>@UiText.Get("Web.AddAndAddAnother")</span>
             </button>
         }
         @if (OnCancel.HasDelegate)
         {
-            <button type="button" class="btn btn-outline-secondary" disabled="@(IsSubmitting || !RendererInfo.IsInteractive)" @onclick="HandleCancel">Cancel</button>
+            <button type="button" class="btn btn-outline-secondary" disabled="@(IsSubmitting || !RendererInfo.IsInteractive)" @onclick="HandleCancel">@UiText.Get("Web.Cancel")</button>
         }
     </div>
 </EditForm>
@@ -111,7 +111,7 @@
     [Parameter] public bool IsEditing { get; set; }
     [Parameter] public IEnumerable<WishlistItemModel>? ExistingItems { get; set; }
 
-    /// <summary>A product link, or text containing one, to import once the form is interactive.</summary>
+    /// <summary>@UiText.Get("Web.AProductLinkOrTextContainingOneToImportOnceTheForm")</summary>
     [Parameter] public string? InitialImportLink { get; set; }
 
     private EditForm? _form;

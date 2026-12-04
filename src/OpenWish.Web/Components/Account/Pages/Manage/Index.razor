@@ -9,11 +9,11 @@
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Profile</PageTitle>
+<PageTitle>@UiText.Get("Web.Profile")</PageTitle>
 
-<h2>Profile</h2>
+<h2>@UiText.Get("Web.Profile")</h2>
 <StatusMessage />
-<p class="account-lead">Review the account name others see and keep an optional phone number for your own records.</p>
+<p class="account-lead">@UiText.Get("Web.ReviewTheAccountNameOthersSeeAndKeepAnOptionalPhoneNumber")</p>
 
 <div class="account-form">
     <EditForm Model="Input" FormName="profile" OnValidSubmit="OnValidSubmitAsync" method="post">
@@ -22,19 +22,19 @@
         <div class="account-field">
             <div class="form-floating">
                 <input type="text" value="@username" id="username" class="form-control" aria-describedby="username-help" readonly />
-                <label for="username" class="form-label">Username</label>
+                <label for="username" class="form-label">@UiText.Get("Web.Username")</label>
             </div>
-            <div id="username-help" class="form-text">This sign-in name cannot be edited from your profile.</div>
+            <div id="username-help" class="form-text">@UiText.Get("Web.ThisSignInNameCannotBeEditedFromYourProfile")</div>
         </div>
         <div class="account-field">
             <div class="form-floating">
-                <InputText @bind-Value="Input.PhoneNumber" id="Input.PhoneNumber" class="form-control" autocomplete="tel" inputmode="tel" aria-describedby="phone-help" autofocus placeholder="Enter your phone number" />
-                <label for="Input.PhoneNumber" class="form-label">Phone number</label>
+                <InputText @bind-Value="Input.PhoneNumber" id="Input.PhoneNumber" class="form-control" autocomplete="tel" inputmode="tel" aria-describedby="phone-help" autofocus placeholder="@UiText.Get("Web.EnterYourPhoneNumber")" />
+                <label for="Input.PhoneNumber" class="form-label">@UiText.Get("Web.PhoneNumber")</label>
             </div>
-            <div id="phone-help" class="form-text">Optional. Your phone number is not shown on wishlists or events.</div>
+            <div id="phone-help" class="form-text">@UiText.Get("Web.OptionalYourPhoneNumberIsNotShownOnWishlistsOrEvents")</div>
             <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
         </div>
-        <button type="submit" class="btn btn-lg btn-primary account-submit">Save profile</button>
+        <button type="submit" class="btn btn-lg btn-primary account-submit">@UiText.Get("Web.SaveProfile")</button>
     </EditForm>
 </div>
 
@@ -65,18 +65,18 @@
             var setPhoneResult = await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
             if (!setPhoneResult.Succeeded)
             {
-                RedirectManager.RedirectToCurrentPageWithStatus("Error: Failed to set phone number.", HttpContext);
+                RedirectManager.RedirectToCurrentPageWithStatus("Error: " + UiText.Get("Web.FailedToSetPhoneNumber"), HttpContext);
             }
         }
 
         await SignInManager.RefreshSignInAsync(user);
-        RedirectManager.RedirectToCurrentPageWithStatus("Your profile has been updated.", HttpContext);
+        RedirectManager.RedirectToCurrentPageWithStatus(UiText.Get("Web.YourProfileHasBeenUpdated"), HttpContext);
     }
 
     private sealed class InputModel
     {
-        [Phone]
-        [Display(Name = "Phone number")]
+        [Phone(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Phone))]
+        [Display(Name = nameof(ValidationText.DisplayPhone), ResourceType = typeof(ValidationText))]
         public string? PhoneNumber { get; set; }
     }
 }

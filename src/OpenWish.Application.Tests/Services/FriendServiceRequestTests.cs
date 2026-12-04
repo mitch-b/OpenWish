@@ -621,7 +621,7 @@ public class FriendServiceRequestTests
 
     private sealed class NoOpNotificationService(bool failAcceptance = false) : INotificationService
     {
-        public Task<NotificationModel> CreateNotificationAsync(string userId, string message) =>
+        public Task<NotificationModel> CreateNotificationAsync(string userId, string message, NotificationText? text = null) =>
             Task.FromResult(new NotificationModel());
 
         public Task<NotificationModel> CreateNotificationAsync(
@@ -630,7 +630,7 @@ public class FriendServiceRequestTests
             string title,
             string message,
             string type,
-            NotificationActionModel? action = null) =>
+            NotificationActionModel? action = null, NotificationText? text = null) =>
             failAcceptance && title == "Friend Invitation Accepted"
                 ? Task.FromException<NotificationModel>(new HttpRequestException("Notification unavailable"))
                 : Task.FromResult(new NotificationModel());

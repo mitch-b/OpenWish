@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
+using OpenWish.Shared.Localization;
 using OpenWish.Shared.Models;
 
 namespace OpenWish.Web.Client.Components.Wishlist;
@@ -9,7 +10,7 @@ namespace OpenWish.Web.Client.Components.Wishlist;
 /// </summary>
 public sealed class WishlistFormValidator : ComponentBase, IDisposable
 {
-    public const string NameRequiredMessage = "Enter a name for this wishlist.";
+    public static string NameRequiredMessage => UiText.Get("Validation.WishlistNameRequired");
 
     private EditContext? _editContext;
     private ValidationMessageStore? _messages;

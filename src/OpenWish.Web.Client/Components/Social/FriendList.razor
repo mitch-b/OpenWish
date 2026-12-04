@@ -10,8 +10,8 @@
     <div class="social-heading">
         <span class="social-heading-icon"><OpenWishIcon Name="people" /></span>
         <div>
-            <h2 @ref="_heading" tabindex="-1">My friends@(_friends.Count > 0 ? $" ({_friends.Count})" : "")</h2>
-            <p>People who can share wishlists with you.</p>
+            <h2 @ref="_heading" tabindex="-1">@UiText.Get("Web.MyFriends")@(_friends.Count > 0 ? $" ({_friends.Count})" : "")</h2>
+            <p>@UiText.Get("Web.PeopleWhoCanShareWishlistsWithYou")</p>
         </div>
     </div>
 
@@ -26,7 +26,7 @@
     {
         <p class="loading-note" role="status">
             <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-            Loading friends...
+            @UiText.Get("Web.LoadingFriends")
         </p>
     }
     else if (_errorMessage is not null)
@@ -34,21 +34,21 @@
         <div class="alert alert-danger" role="alert">
             <p class="mb-2">@_errorMessage</p>
             <button class="btn btn-outline-danger btn-sm" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="RetryLoadFriends">
-                Try again
+                @UiText.Get("Web.TryAgain")
             </button>
         </div>
     }
     else if (!_friends.Any())
     {
         <div class="friend-empty" data-testid="friends-empty">
-            <p class="friend-empty-title">No friends yet</p>
-            <p class="friend-empty-copy">Invite someone by email, or show your code to a person next to you. Once you're connected, they'll appear here with a link to their lists.</p>
+            <p class="friend-empty-title">@UiText.Get("Web.NoFriendsYet")</p>
+            <p class="friend-empty-copy">@UiText.Get("Web.InviteSomeoneByEmailOrShowYourCodeToAPersonNext")</p>
             <div class="friend-empty-actions">
                 <a class="btn btn-primary" href="/friends?section=invite">
-                    <OpenWishIcon Name="person-plus" /> Invite friends
+                    <OpenWishIcon Name="person-plus" /> @UiText.Get("Web.InviteFriends")
                 </a>
                 <a class="btn btn-outline-secondary" href="/friends?section=in-person">
-                    <OpenWishIcon Name="link-45deg" /> Connect in person
+                    <OpenWishIcon Name="link-45deg" /> @UiText.Get("Web.ConnectInPerson")
                 </a>
             </div>
         </div>
@@ -57,11 +57,11 @@
     {
         @if (_circles.Count > 0)
         {
-            <div class="circle-filter" role="group" aria-label="Filter friends by circle">
+            <div class="circle-filter" role="group" aria-label="@UiText.Get("Web.FilterFriendsByCircle")">
                 <button type="button" class="btn btn-sm @(_circleFilter is null ? "btn-primary" : "btn-outline-secondary")"
                         aria-pressed="@(_circleFilter is null ? "true" : "false")"
                         disabled="@(!RendererInfo.IsInteractive)"
-                        @onclick="() => _circleFilter = null">All friends</button>
+                        @onclick="() => _circleFilter = null">@UiText.Get("Web.AllFriends")</button>
                 @foreach (var circle in _circles)
                 {
                     var selected = _circleFilter == circle.PublicId;
@@ -74,7 +74,7 @@
             @if (_circles.FirstOrDefault(circle => circle.PublicId == _circleFilter) is { Members.Count: > 0 } activeCircle)
             {
                 <p class="circle-filter-lists" data-testid="circle-filter-lists">
-                    <a href="/wishlists?tab=friends&circle=@Uri.EscapeDataString(activeCircle.PublicId)">View lists from @activeCircle.Name</a>
+                    <a href="/wishlists?tab=friends&circle=@Uri.EscapeDataString(activeCircle.PublicId)">@UiText.Get("Web.ViewListsFrom") @activeCircle.Name</a>
                 </p>
             }
         }
@@ -82,7 +82,7 @@
         @if (VisibleFriends.Count == 0)
         {
             <p class="friend-filter-empty" role="status">
-                No friends in this circle yet. <a href="/friends?section=circles">Add some from Circles</a>.
+                @UiText.Get("Web.NoFriendsInThisCircleYet") <a href="/friends?section=circles">@UiText.Get("Web.AddSomeFromCircles")</a>.
             </p>
         }
         else
@@ -104,16 +104,16 @@
                         <div class="friend-actions">
                             <a class="btn btn-outline-primary btn-sm friend-lists-link"
                                href="@GetListsHref(friend)"
-                               aria-label="View wishlists shared by @GetFriendName(friend)">
-                                <OpenWishIcon Name="list-ul" /> View lists
+                               aria-label="@UiText.Get("Web.ViewFriendSharedLists", GetFriendName(friend))">
+                                <OpenWishIcon Name="list-ul" /> @UiText.Get("Web.ViewLists")
                             </a>
                             <button class="btn btn-outline-danger btn-sm friend-remove"
                                     type="button"
-                                    title="Remove from friends"
-                                    aria-label="Remove @GetFriendName(friend) from friends"
+                                    title="@UiText.Get("Web.RemoveFromFriends")"
+                                    aria-label="@UiText.Get("Web.RemoveFriendNamed", GetFriendName(friend))"
                                     disabled="@(!RendererInfo.IsInteractive)"
                                     @onclick="() => ShowRemoveConfirmation(friend)">
-                                <OpenWishIcon Name="person-dash" /> <span class="friend-action-label">Remove</span>
+                                <OpenWishIcon Name="person-dash" /> <span class="friend-action-label">@UiText.Get("Web.Remove")</span>
                             </button>
                         </div>
                     </li>
@@ -174,13 +174,13 @@
             }
             else
             {
-                _errorMessage = "Sign in again to load your friends.";
+                _errorMessage = UiText.Get("Web.SignInAgainToLoadYourFriends");
             }
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load friends.");
-            _errorMessage = "Your friends could not be loaded. Try again.";
+            _errorMessage = UiText.Get("Web.YourFriendsCouldNotBeLoadedTryAgain");
         }
         finally
         {
@@ -220,8 +220,8 @@
     private void ShowRemoveConfirmation(ApplicationUserModel friend)
     {
         var friendName = GetFriendName(friend);
-        var title = $"Remove {friendName}?";
-        var message = $"Remove {friendName} from your friends? You will no longer see each other's friends-only wishlists. Wishlists shared directly may remain available.";
+        var title = UiText.Get("Web.Remove2", friendName);
+        var message = UiText.Get("Web.RemoveFromYourFriendsYouWillNoLongerSeeEachOthersFriends", friendName);
         _removeConfirmationDialog?.Show(title, message, friend.Id);
     }
     
@@ -240,24 +240,24 @@
                 if (await FriendService.RemoveFriendAsync(_currentUserId, friendId))
                 {
                     _focusHeadingOnClose = true;
-                    _statusMessage = $"{friendName} removed from your friends.";
+                    _statusMessage = UiText.Get("Web.RemovedFromYourFriends", friendName);
                     await LoadFriends(silent: true);
                     await OnFriendRemoved.InvokeAsync();
                 }
                 else
                 {
-                    _errorMessage = $"{friendName} could not be removed. Refresh and try again.";
+                    _errorMessage = UiText.Get("Web.CouldNotBeRemovedRefreshAndTryAgain", friendName);
                 }
             }
             else
             {
-                _errorMessage = "Sign in again to remove this friend.";
+                _errorMessage = UiText.Get("Web.SignInAgainToRemoveThisFriend");
             }
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to remove friend {FriendId}.", friendId);
-            _errorMessage = "This friend could not be removed. Try again.";
+            _errorMessage = UiText.Get("Web.ThisFriendCouldNotBeRemovedTryAgain");
             StateHasChanged();
         }
     }
@@ -287,5 +287,5 @@
         $"/wishlists?tab=friends&owner={Uri.EscapeDataString(friend.UserName ?? string.Empty)}";
 
     private static string GetFriendName(ApplicationUserModel friend) =>
-        friend.UserName ?? friend.Email ?? "this person";
+        friend.UserName ?? friend.Email ?? UiText.Get("Web.ThisPerson2");
 }

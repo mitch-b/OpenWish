@@ -12,6 +12,7 @@ using OpenWish.Application.Converters;
 using OpenWish.Application.Models.Configuration;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
+using OpenWish.Shared.Localization;
 using OpenWish.Shared.Models;
 using OpenWish.Shared.RequestModels;
 using OpenWish.Shared.Services;
@@ -124,7 +125,8 @@ public class EventService(
                     {
                         Type = "EventInvitationResponse",
                         NavigateTo = $"/events/{eventEntity.PublicId}"
-                    });
+                    },
+                    new NotificationText("EventAdded", eventEntity.CreatedBy?.UserName ?? "The organizer", eventEntity.Name));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -695,7 +697,8 @@ public class EventService(
             "Event Invitation",
             $"You've been invited to the event: {eventEntity.Name}",
             "EventInvite",
-            BuildEventInvitationAction(eventEntity.PublicId, eventUser.Id));
+            BuildEventInvitationAction(eventEntity.PublicId, eventUser.Id),
+            new NotificationText("EventInvitation", eventEntity.Name));
 
         // Send email notification
         var inviter = await context.Users.FindAsync(inviterId);
@@ -851,7 +854,8 @@ public class EventService(
                 {
                     Type = "EventInvitationResponse",
                     NavigateTo = $"/events/{eventUser.Event.PublicId}"
-                });
+                },
+                new NotificationText("EventInvitationAccepted", userName, eventUser.Event.Name));
         }
         else
         {
@@ -1039,7 +1043,8 @@ public class EventService(
                 "Event Invitation Reminder",
                 $"Reminder: You've been invited to the event: {eventUser.Event.Name}",
                 "EventInvite",
-                BuildEventInvitationAction(eventUser.Event.PublicId, eventUser.Id));
+                BuildEventInvitationAction(eventUser.Event.PublicId, eventUser.Id),
+                new NotificationText("EventInvitationReminder", eventUser.Event.Name));
         }
         else if (eventUser.InviteeEmail != null)
         {
@@ -1290,7 +1295,8 @@ public class EventService(
                     "Event Invitation",
                     $"You've been invited to the event: {copy.Name}",
                     "EventInvite",
-                    BuildEventInvitationAction(copy.PublicId, eventUser.Id));
+                    BuildEventInvitationAction(copy.PublicId, eventUser.Id),
+                    new NotificationText("EventInvitation", copy.Name));
                 await _emailSender.SendEventInviteEmailAsync(
                     invitee.Email ?? string.Empty, inviterName, copy.Name, $"{baseUri}/events/{copy.PublicId}");
             }
@@ -1699,7 +1705,7 @@ public class EventService(
 
         if (!eventEntity.IsGiftExchange)
         {
-            throw new InvalidOperationException("This event is not configured as a gift exchange.");
+            throw new InvalidOperationException(UiText.Get("PastMatches.NotGiftExchange"));
         }
 
         if (eventEntity.AssignmentsRevealedOn.HasValue)
@@ -1737,7 +1743,7 @@ public class EventService(
 
         if (assignments == null && previousPairings.Count > 0 && FindCompleteMatching(participants, exclusions) is not null)
         {
-            throw new InvalidOperationException("This group can't avoid every match from the past exchange. Choose \"Allow repeat matches\" under Past matches, or invite more people, then try again.");
+            throw new InvalidOperationException(UiText.Get("PastMatches.NoValidDraw"));
         }
 
         if (assignments == null)
@@ -1820,7 +1826,10 @@ public class EventService(
                         eventEntity.UseGiftBoxReveal
                             ? $"Your match for {eventEntity.Name} is ready. Open your gift to see who you're shopping for."
                             : $"Your gift exchange recipient for {eventEntity.Name} is {receiverName}!",
-                        "GiftExchangeDrawn");
+                        "GiftExchangeDrawn",
+                        text: eventEntity.UseGiftBoxReveal
+                            ? new NotificationText("DrawPrivate", eventEntity.Name)
+                            : new NotificationText("DrawOpen", eventEntity.Name, receiverName));
                 }
                 if (!string.IsNullOrWhiteSpace(email))
                 {
@@ -1861,7 +1870,7 @@ public class EventService(
         if (previous.Count == 0)
         {
             // Never silently allow repeats when the chosen history disappeared.
-            throw new InvalidOperationException("The past exchange you chose to avoid was reset or deleted, so its matches are no longer available. Choose another exchange or \"Allow repeat matches\" under Past matches, then try again.");
+            throw new InvalidOperationException(UiText.Get("PastMatches.ResetOrDeleted"));
         }
 
         return previous
@@ -1891,12 +1900,12 @@ public class EventService(
         var eventEntity = await LoadOwnedEventForPastPairingsAsync(context, eventPublicId, ownerId);
         if (!eventEntity.IsGiftExchange)
         {
-            throw new InvalidOperationException("This event is not configured as a gift exchange.");
+            throw new InvalidOperationException(UiText.Get("PastMatches.NotGiftExchange"));
         }
 
         if (eventEntity.NamesDrawnOn.HasValue)
         {
-            throw new InvalidOperationException("Names are already drawn. Reset the exchange to change past matches.");
+            throw new InvalidOperationException(UiText.Get("PastMatches.DrawAlreadyHappened"));
         }
 
         Event? previous = null;
@@ -1904,7 +1913,7 @@ public class EventService(
         {
             previous = await PastExchangeCandidates(context, eventEntity)
                 .FirstOrDefaultAsync(e => e.PublicId == previousEventPublicId)
-                ?? throw new InvalidOperationException("Choose one of your past gift exchanges that already had names drawn.");
+                ?? throw new InvalidOperationException(UiText.Get("PastMatches.ChooseDrawnExchange"));
         }
 
         eventEntity.AvoidPairingsFromEvent = previous;
@@ -1996,7 +2005,7 @@ public class EventService(
 
         if (!eventEntity.IsGiftExchange)
         {
-            throw new InvalidOperationException("This event is not configured as a gift exchange.");
+            throw new InvalidOperationException(UiText.Get("PastMatches.NotGiftExchange"));
         }
 
         if (!eventEntity.NamesDrawnOn.HasValue)
@@ -2066,7 +2075,8 @@ public class EventService(
                         userId,
                         "Gift Exchange Reset",
                         $"The gift exchange for {eventEntity.Name} has been reset.",
-                        "GiftExchangeReset");
+                        "GiftExchangeReset",
+                        text: new NotificationText("DrawReset", eventEntity.Name));
                 }
             }
         }

@@ -10,15 +10,15 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<DeletePersonalData> Logger
 
-<PageTitle>Delete account</PageTitle>
+<PageTitle>@UiText.Get("Web.DeleteAccount")</PageTitle>
 
 <StatusMessage Message="@message" />
 
-<h2>Delete account</h2>
+<h2>@UiText.Get("Web.DeleteAccount")</h2>
 
 <div class="alert alert-warning" role="alert">
-    <strong>This permanently removes your account and personal data.</strong>
-    Wishlists and event access tied to this account cannot be recovered.
+    <strong>@UiText.Get("Web.ThisPermanentlyRemovesYourAccountAndPersonalData")</strong>
+    @UiText.Get("Web.WishlistsAndEventAccessTiedToThisAccountCannotBeRecovered")
 </div>
 
 <div class="account-form">
@@ -28,14 +28,14 @@
         @if (requirePassword)
         {
             <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" autofocus placeholder="Please enter your password." />
-                <label for="Input.Password" class="form-label">Password</label>
+                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" autofocus placeholder="@UiText.Get("Web.PleaseEnterYourPassword")" />
+                <label for="Input.Password" class="form-label">@UiText.Get("Web.Password")</label>
                 <ValidationMessage For="() => Input.Password" class="text-danger" />
             </div>
         }
         <div class="d-flex flex-column flex-sm-row gap-2 account-actions">
-            <a class="btn btn-outline-secondary" href="Account/Manage/PersonalData">Keep my account</a>
-            <button class="btn btn-danger" type="submit">Delete my account</button>
+            <a class="btn btn-outline-secondary" href="Account/Manage/PersonalData">@UiText.Get("Web.KeepMyAccount")</a>
+            <button class="btn btn-danger" type="submit">@UiText.Get("Web.DeleteMyAccount")</button>
         </div>
     </EditForm>
 </div>
@@ -62,7 +62,7 @@
     {
         if (requirePassword && !await UserManager.CheckPasswordAsync(user, Input.Password))
         {
-            message = "Error: Incorrect password.";
+            message = "Error: " + UiText.Get("Web.IncorrectPassword");
             return;
         }
 

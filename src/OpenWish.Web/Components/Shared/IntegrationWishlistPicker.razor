@@ -2,13 +2,13 @@
 
 <div class="integration-picker" data-integration-picker>
     <div class="integration-picker-tools" hidden data-picker-tools>
-        <label for="@($"{Id}-search")">Find a list</label>
-        <input type="search" class="form-control" id="@($"{Id}-search")" data-picker-search autocomplete="off" aria-controls="@($"{Id}-options")" placeholder="Search list names" />
+        <label for="@($"{Id}-search")">@UiText.Get("Web.FindAList")</label>
+        <input type="search" class="form-control" id="@($"{Id}-search")" data-picker-search autocomplete="off" aria-controls="@($"{Id}-options")" placeholder="@UiText.Get("Web.SearchListNames")" />
         <label class="integration-picker-selected">
-            <input type="checkbox" class="form-check-input" data-picker-selected /> Selected only
+            <input type="checkbox" class="form-check-input" data-picker-selected /> @UiText.Get("Web.SelectedOnly")
         </label>
     </div>
-    <p class="integration-picker-status" role="status" aria-live="polite" data-picker-status>@SelectedIds.Count selected of @Options.Count lists</p>
+    <p class="integration-picker-status" role="status" aria-live="polite" data-picker-status="@UiText.Get("Picker.StatusFiltered")">@UiText.Get("Picker.Status", SelectedIds.Count, Options.Count)</p>
     <ul class="integration-picker-options" id="@($"{Id}-options")" role="list">
         @foreach (var wishlist in Options)
         {
@@ -18,13 +18,13 @@
                     <input class="form-check-input" type="checkbox" id="@inputId" name="wishlist" value="@wishlist.PublicId" checked="@SelectedIds.Contains(wishlist.PublicId)" />
                     <span>
                         <strong>@wishlist.Name</strong>
-                        <span class="integration-picker-meta">@(wishlist.ItemCount == 1 ? "1 idea" : $"{wishlist.ItemCount} ideas")@(wishlist.EventName is not null ? $" · {wishlist.EventName}" : "")</span>
+                        <span class="integration-picker-meta">@UiText.Plural("Count.Ideas", wishlist.ItemCount)@(wishlist.EventName is not null ? $" · {wishlist.EventName}" : "")</span>
                     </span>
                 </label>
             </li>
         }
     </ul>
-    <p class="integration-picker-empty" data-picker-empty hidden>No matching lists. Clear the search or turn off Selected only.</p>
+    <p class="integration-picker-empty" data-picker-empty hidden>@UiText.Get("Web.NoMatchingListsClearTheSearchOrTurnOffSelectedOnly")</p>
 </div>
 
 @code {

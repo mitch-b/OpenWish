@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using OpenWish.Application.Converters;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
+using OpenWish.Shared.Localization;
 using OpenWish.Shared.Models;
 using OpenWish.Shared.RequestModels;
 using OpenWish.Shared.Services;
@@ -1306,7 +1307,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         if (thankYou?.Length > SetWishlistItemReceivedRequest.MaxThankYouLength)
         {
             throw new ArgumentException(
-                $"Keep your thank-you to {SetWishlistItemReceivedRequest.MaxThankYouLength} characters or fewer.",
+                UiText.Get("Web.ThankYouTooLong", SetWishlistItemReceivedRequest.MaxThankYouLength),
                 nameof(request));
         }
 
@@ -1356,7 +1357,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         if (wishlist.Event is { Deleted: false } occasion && occasion.Date > now)
         {
             throw new ArgumentException(
-                $"Ideas on an event list can be marked as received after the event on {occasion.Date:MMMM d, yyyy}.",
+                UiText.Get("Web.CannotMarkReceivedBeforeEvent", occasion.Date.ToString(UiText.Get("Date.LongDate"))),
                 nameof(request));
         }
 
@@ -1398,6 +1399,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
                 SenderUserId = wishlist.OwnerId,
                 Title = "A thank-you for your gift",
                 Type = "ThankYou",
+                TextData = System.Text.Json.JsonSerializer.Serialize(new NotificationText("ThankYou", ownerName, item.Name, message)),
                 Message = $"{ownerName} received \"{item.Name}\" and says: {message}",
                 Date = now,
                 IsRead = false,

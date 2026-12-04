@@ -8,7 +8,7 @@
         <span>
             @if (hasErrorPrefix)
             {
-                <span class="visually-hidden">Error: </span>
+                <span class="visually-hidden">@UiText.Get("Web.Error") </span>
             }
             <span>@visibleMessage</span>
         </span>

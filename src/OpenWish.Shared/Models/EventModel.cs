@@ -1,10 +1,12 @@
 using System.ComponentModel.DataAnnotations;
+using OpenWish.Shared.Localization;
 
 namespace OpenWish.Shared.Models;
 
 public class EventModel : BaseEntityModel
 {
-    [Required(ErrorMessage = "Give your event a name.")]
+    [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.EventName))]
+    [Display(Name = nameof(ValidationText.DisplayName), ResourceType = typeof(ValidationText))]
     public string Name { get; set; }
     public string? Description { get; set; }
     public DateTimeOffset Date { get; set; }
@@ -15,7 +17,7 @@ public class EventModel : BaseEntityModel
     public string? AvoidPairingsFromEventPublicId { get; set; } // Only populated for the organizer
     public string? AvoidPairingsFromEventName { get; set; } // Only populated for the organizer
     public bool IsRecurring { get; set; } // Indicates if the event is recurring
-    [Range(typeof(decimal), "0", "999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true, ErrorMessage = "Enter a budget of $0 or more, or leave it blank.")]
+    [Range(typeof(decimal), "0", "999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true, ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.EventBudget))]
     public decimal? Budget { get; set; } // Budget for the event
     public bool IsGiftExchange { get; set; } // Indicates if this event has Gift Exchange
     // Null means an older client omitted the optional field during an update.

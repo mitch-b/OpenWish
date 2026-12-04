@@ -1,17 +1,17 @@
 <StatusMessage Message="@StatusMessage" />
-<h2>Save your recovery codes</h2>
+<h2>@UiText.Get("Web.SaveYourRecoveryCodes")</h2>
 <div class="alert alert-warning" role="alert">
-    <strong>Store these codes somewhere private before leaving this page.</strong>
-    Each code works once when you cannot use your authenticator app. They will not be shown again.
+    <strong>@UiText.Get("Web.StoreTheseCodesSomewherePrivateBeforeLeavingThisPage")</strong>
+    @UiText.Get("Web.EachCodeWorksOnceWhenYouCannotUseYourAuthenticatorAppThey")
 </div>
-<ul class="list-unstyled row row-cols-2 g-2 recovery-codes" aria-label="Recovery codes">
+<ul class="list-unstyled row row-cols-2 g-2 recovery-codes" aria-label="@UiText.Get("Web.RecoveryCodes")">
     @foreach (var recoveryCode in RecoveryCodes)
     {
         <li class="col"><code class="recovery-code d-block p-2">@recoveryCode</code></li>
     }
 </ul>
 <div class="account-actions mt-3">
-    <a class="btn btn-primary" href="Account/Manage/TwoFactorAuthentication">Done saving codes</a>
+    <a class="btn btn-primary" href="Account/Manage/TwoFactorAuthentication">@UiText.Get("Web.DoneSavingCodes")</a>
 </div>
 
 @code {

@@ -1,3 +1,5 @@
+using OpenWish.Shared.Localization;
+
 namespace OpenWish.Shared.Models;
 
 /// <summary>Links a friend's coming birthday to gifts the caller reserved for them and has not bought yet.</summary>
@@ -22,5 +24,5 @@ public static class BirthdayGiftNudge
     }
 
     public static string Describe(int toBuy) =>
-        toBuy == 1 ? "1 gift still to buy" : $"{toBuy} gifts still to buy";
+        UiText.Plural("Count.GiftsToBuy", toBuy);
 }

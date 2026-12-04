@@ -9,26 +9,26 @@
     <section class="exchange-reveal" aria-labelledby="exchange-reveal-title" aria-busy="@(_busy || _loading ? "true" : "false")" data-testid="exchange-reveal">
         <h2 id="exchange-reveal-title" class="exchange-reveal-title">
             <OpenWishIcon Name="gift" />
-            <span>Who drew whom</span>
+            <span>@UiText.Get("Web.WhoDrewWhom")</span>
         </h2>
 
         @if (RevealedOn.HasValue)
         {
-            <p class="exchange-reveal-lead">The organizer revealed every match on @RevealedOn.Value.ToLocalTime().ToString("MMMM d, yyyy").</p>
+            <p class="exchange-reveal-lead">@UiText.Get("Web.TheOrganizerRevealedEveryMatchOn") @RevealedOn.Value.ToLocalTime().ToString(UiText.Get("Date.LongDate")).</p>
             @if (_loading)
             {
-                <div class="exchange-reveal-status" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> <span>Loading who drew whom...</span></div>
+                <div class="exchange-reveal-status" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> <span>@UiText.Get("Web.LoadingWhoDrewWhom")</span></div>
             }
             else if (_errorMessage is not null)
             {
                 <div class="alert alert-danger mb-0" role="alert">
                     <p class="mb-2">@_errorMessage</p>
-                    <button type="button" class="btn btn-outline-danger" disabled="@(!RendererInfo.IsInteractive)" @onclick="LoadPairings">Try again</button>
+                    <button type="button" class="btn btn-outline-danger" disabled="@(!RendererInfo.IsInteractive)" @onclick="LoadPairings">@UiText.Get("Web.TryAgain")</button>
                 </div>
             }
             else if (_pairings.Count == 0)
             {
-                <p class="exchange-reveal-lead mb-0">No matches to show for this exchange.</p>
+                <p class="exchange-reveal-lead mb-0">@UiText.Get("Web.NoMatchesToShowForThisExchange")</p>
             }
             else
             {
@@ -38,7 +38,7 @@
                         <li>
                             <span class="reveal-giver">@pairing.GiverName</span>
                             <span class="reveal-arrow" aria-hidden="true"><OpenWishIcon Name="arrow-right" /></span>
-                            <span class="visually-hidden">drew</span>
+                            <span class="visually-hidden">@UiText.Get("Web.Drew")</span>
                             <span class="reveal-receiver">@pairing.ReceiverName</span>
                         </li>
                     }
@@ -47,11 +47,11 @@
         }
         else if (!IsPast)
         {
-            <p class="exchange-reveal-lead mb-0">Every match stays private for now. After the event on @EventDate.ToString("MMM d, yyyy"), you can reveal who drew whom to the group.</p>
+            <p class="exchange-reveal-lead mb-0">@UiText.Get("Event.RevealAfter", EventDate.ToString(UiText.Get("Date.ShortDate")))</p>
         }
         else
         {
-            <p class="exchange-reveal-lead">The event has passed. Reveal who drew whom so everyone can see how the exchange played out. Until then, every match stays private.</p>
+            <p class="exchange-reveal-lead">@UiText.Get("Web.TheEventHasPassedRevealWhoDrewWhomSoEveryoneCanSee")</p>
             @if (_errorMessage is not null)
             {
                 <div class="alert alert-danger" role="alert">@_errorMessage</div>
@@ -59,20 +59,20 @@
             @if (_confirming)
             {
                 <div class="exchange-reveal-confirm" role="group" aria-labelledby="exchange-reveal-confirm-title">
-                    <p id="exchange-reveal-confirm-title" class="exchange-reveal-confirm-title">Show every match to the whole group?</p>
-                    <p class="exchange-reveal-confirm-copy">Everyone in the exchange will see who drew whom. This can't be undone, and the draw can no longer be reset.</p>
+                    <p id="exchange-reveal-confirm-title" class="exchange-reveal-confirm-title">@UiText.Get("Web.ShowEveryMatchToTheWholeGroup")</p>
+                    <p class="exchange-reveal-confirm-copy">@UiText.Get("Web.EveryoneInTheExchangeWillSeeWhoDrewWhomThisCantBe")</p>
                     <div class="exchange-reveal-actions">
-                        <button type="button" class="btn btn-outline-secondary" id="exchange-reveal-cancel" disabled="@(_busy || !RendererInfo.IsInteractive)" @onclick="CancelReveal">Keep private</button>
+                        <button type="button" class="btn btn-outline-secondary" id="exchange-reveal-cancel" disabled="@(_busy || !RendererInfo.IsInteractive)" @onclick="CancelReveal">@UiText.Get("Web.KeepPrivate")</button>
                         <button type="button" class="btn btn-primary" disabled="@(_busy || !RendererInfo.IsInteractive)" @onclick="Reveal">
                             @if (_busy)
                             {
                                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                                <span>Revealing...</span>
+                                <span>@UiText.Get("Web.Revealing")</span>
                             }
                             else
                             {
                                 <OpenWishIcon Name="eye" />
-                                <span>Reveal to everyone</span>
+                                <span>@UiText.Get("Web.RevealToEveryone")</span>
                             }
                         </button>
                     </div>
@@ -83,9 +83,9 @@
             {
                 <button type="button" class="btn btn-primary exchange-reveal-start" id="exchange-reveal-start" disabled="@(!RendererInfo.IsInteractive)" @onclick="StartReveal">
                     <OpenWishIcon Name="eye" />
-                    <span>Reveal assignments</span>
+                    <span>@UiText.Get("Web.RevealAssignments")</span>
                 </button>
-                <p class="exchange-reveal-note">You'll confirm before anything is shared.</p>
+                <p class="exchange-reveal-note">@UiText.Get("Web.YoullConfirmBeforeAnythingIsShared")</p>
                 <FocusOnFirstRender ElementId="exchange-reveal-start" Enabled="@_returnFocus" />
             }
         }
@@ -135,7 +135,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load revealed pairings for event {EventPublicId}", EventId);
-            _errorMessage = "We couldn't load the assignments. Try again.";
+            _errorMessage = UiText.Get("Web.WeCouldntLoadTheAssignmentsTryAgain");
         }
         finally
         {
@@ -172,7 +172,7 @@
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Failed to reveal the gift exchange for event {EventPublicId}", EventId);
-            _errorMessage = "We couldn't reveal the assignments. Try again.";
+            _errorMessage = UiText.Get("Web.WeCouldntRevealTheAssignmentsTryAgain");
         }
         finally
         {

@@ -1,3 +1,5 @@
+using OpenWish.Shared.Localization;
+
 namespace OpenWish.Shared.Models;
 
 /// <summary>Month-and-day birthday rules. The birth year is never collected.</summary>
@@ -20,7 +22,7 @@ public static class BirthdayCalendar
         NextOccurrence(month, day, today).DayNumber - today.DayNumber;
 
     public static string Format(int month, int day) =>
-        new DateOnly(ReferenceLeapYear, month, day).ToString("MMMM d", System.Globalization.CultureInfo.CurrentCulture);
+        new DateOnly(ReferenceLeapYear, month, day).ToString(UiText.Get("Date.MonthDay"), System.Globalization.CultureInfo.CurrentCulture);
 
     private static DateOnly Observed(int year, int month, int day) =>
         new(year, month, Math.Min(day, DateTime.DaysInMonth(year, month)));

@@ -6,18 +6,18 @@
 @inject ILogger<PastMatchesSetting> Logger
 
 <section class="past-matches" aria-labelledby="past-matches-heading" aria-busy="@(_loading || _saving ? "true" : "false")" data-testid="past-matches">
-    <h4 id="past-matches-heading" class="h6 fw-semibold mb-1"><OpenWishIcon Name="arrow-repeat" /> Past matches</h4>
+    <h4 id="past-matches-heading" class="h6 fw-semibold mb-1"><OpenWishIcon Name="arrow-repeat" /> @UiText.Get("PastMatches.Title")</h4>
 
     @if (Event.NamesDrawnOn.HasValue)
     {
         <p class="text-muted past-matches-intro mb-0" data-testid="past-matches-summary">
             @if (Event.AvoidPairingsFromEventName is { } name)
             {
-                <span>This draw didn't repeat any match from <strong>@name</strong>.</span>
+                <span>@UiText.Get("PastMatches.NoRepeat") <strong>@name</strong>.</span>
             }
             else
             {
-                <span>This draw didn't check a past exchange for repeat matches.</span>
+                <span>@UiText.Get("PastMatches.NoCheck")</span>
             }
         </p>
     }
@@ -25,41 +25,41 @@
     {
         <p class="past-matches-intro mb-0" role="status">
             <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
-            <span>Checking your past exchanges...</span>
+            <span>@UiText.Get("PastMatches.Loading")</span>
         </p>
     }
     else if (_loadError is not null)
     {
         <div class="alert alert-danger mb-0" role="alert">
             <p class="mb-2">@_loadError</p>
-            <button type="button" class="btn btn-outline-danger" disabled="@(!RendererInfo.IsInteractive)" @onclick="LoadOptionsAsync">Try again</button>
+            <button type="button" class="btn btn-outline-danger" disabled="@(!RendererInfo.IsInteractive)" @onclick="LoadOptionsAsync">@UiText.Get("Web.TryAgain")</button>
         </div>
     }
     else if (_options.Count == 0 && !SavedUnavailable)
     {
         <p class="text-muted past-matches-intro mb-0" data-testid="past-matches-empty">
-            After you've drawn names for another exchange, you can make sure no one draws the same person again.
+            @UiText.Get("PastMatches.Empty")
         </p>
     }
     else
     {
-        <p class="text-muted past-matches-intro">Make sure no one draws the same person they had last time. Change this any time before you draw.</p>
+        <p class="text-muted past-matches-intro">@UiText.Get("PastMatches.Help")</p>
         @if (SavedUnavailable)
         {
             <div class="alert alert-warning py-2 mb-3" role="alert" data-testid="past-matches-unavailable">
                 <OpenWishIcon Name="exclamation-triangle" />
-                <span>@(Event.AvoidPairingsFromEventName ?? "The exchange you chose") was reset or deleted, so its matches can't be checked. Choose another exchange or allow repeat matches before you draw.</span>
+                <span>@UiText.Get("PastMatches.Unavailable", Event.AvoidPairingsFromEventName ?? UiText.Get("PastMatches.ChosenFallback"))</span>
             </div>
         }
         <div class="past-matches-form">
             <div class="past-matches-field">
-                <label for="past-matches-select" class="form-label">Don't repeat matches from</label>
+                <label for="past-matches-select" class="form-label">@UiText.Get("PastMatches.ChooseSource")</label>
                 <select id="past-matches-select" class="form-select" data-testid="past-matches-select"
                         value="@_selected" @onchange="SelectionChanged" disabled="@(_saving || !RendererInfo.IsInteractive)">
-                    <option value="">Allow repeat matches</option>
+                    <option value="">@UiText.Get("PastMatches.AllowRepeats")</option>
                     @if (SavedUnavailable)
                     {
-                        <option value="@Saved" disabled>@(Event.AvoidPairingsFromEventName ?? "Past exchange") (unavailable)</option>
+                        <option value="@Saved" disabled>@UiText.Get("PastMatches.SourceUnavailable", Event.AvoidPairingsFromEventName ?? UiText.Get("PastMatches.SourceFallback"))</option>
                     }
                     @foreach (var option in _options)
                     {
@@ -72,11 +72,11 @@
                 @if (_saving)
                 {
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                    <span>Saving...</span>
+                    <span>@UiText.Get("PastMatches.Saving")</span>
                 }
                 else
                 {
-                    <span>Save</span>
+                    <span>@UiText.Get("Web.Save")</span>
                 }
             </button>
         </div>
@@ -138,7 +138,7 @@
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Failed to load past exchanges for event {EventPublicId}", Event.PublicId);
-            _loadError = "We couldn't load your past exchanges.";
+            _loadError = UiText.Get("PastMatches.LoadFailed");
         }
         finally
         {
@@ -174,8 +174,8 @@
             Event.AvoidsPreviousPairings = saved is not null;
             _selected = Saved;
             _message = saved is null
-                ? "Repeat matches are allowed."
-                : $"Saved. No one will draw the same person they had in {saved.Name}.";
+                ? UiText.Get("PastMatches.RepeatsAllowed")
+                : UiText.Get("PastMatches.Saved", saved.Name);
             await OnChanged.InvokeAsync();
         }
         catch (InvalidOperationException ex)
@@ -185,7 +185,7 @@
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Failed to save past matches for event {EventPublicId}", Event.PublicId);
-            _saveError = "We couldn't save that. Try again.";
+            _saveError = UiText.Get("PastMatches.SaveFailed");
         }
         finally
         {

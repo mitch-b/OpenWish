@@ -12,7 +12,7 @@
 
 <div class="top-row ps-3 navbar">
   <div class="container-fluid">
-  <a class="navbar-brand" href="" aria-label="OpenWish home">
+  <a class="navbar-brand" href="" aria-label="@UiText.Get("Web.OpenWishHome")">
     <img src="icons/app/openwish-app.svg" alt="" width="36" height="36" class="brand-mark" />
     <span>OpenWish</span>
   </a>
@@ -21,7 +21,7 @@
 
 <input type="checkbox"
        class="navbar-toggler"
-       aria-label="Navigation menu"
+       aria-label="@UiText.Get("Web.NavigationMenu")"
        aria-controls="primary-navigation"
        aria-expanded="false" />
 
@@ -29,7 +29,7 @@
   <nav class="nav flex-column">
     <div class="nav-item">
       <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-        <OpenWishIcon Name="house-door" /> <span>Home</span>
+        <OpenWishIcon Name="house-door" /> <span>@UiText.Get("Web.Home")</span>
       </NavLink>
     </div>
 
@@ -37,17 +37,17 @@
       <Authorized>
         <div class="nav-item">
           <NavLink class="nav-link" href="wishlists">
-            <OpenWishIcon Name="gift" /> <span>Wishlists</span>
+            <OpenWishIcon Name="gift" /> <span>@UiText.Get("Web.Wishlists")</span>
           </NavLink>
         </div>
         <div class="nav-item">
           <NavLink class="nav-link" href="gift-plan">
-            <OpenWishIcon Name="card-checklist" /> <span>Gift plan</span>
+            <OpenWishIcon Name="card-checklist" /> <span>@UiText.Get("Web.GiftPlan")</span>
           </NavLink>
         </div>
         <div class="nav-item">
           <NavLink class="nav-link" href="events">
-            <OpenWishIcon Name="calendar-event" /> <span>Events</span>
+            <OpenWishIcon Name="calendar-event" /> <span>@UiText.Get("Web.Events")</span>
             @if (_pendingInvitationCount > 0)
             {
               <span class="badge bg-warning text-dark ms-1">@_pendingInvitationCount</span>
@@ -56,12 +56,12 @@
         </div>
         <div class="nav-item">
           <NavLink class="nav-link" href="friends">
-            <OpenWishIcon Name="people" /> <span>Friends</span>
+            <OpenWishIcon Name="people" /> <span>@UiText.Get("Web.Friends")</span>
           </NavLink>
         </div>
         <div class="nav-item">
           <NavLink class="nav-link" href="Account/Manage/ConnectedApps">
-            <OpenWishIcon Name="link-45deg" /> <span>Integrations</span>
+            <OpenWishIcon Name="link-45deg" /> <span>@UiText.Get("Web.Integrations")</span>
           </NavLink>
         </div>
         <div class="nav-item account-nav-item">
@@ -74,7 +74,7 @@
             <AntiforgeryToken />
             <input type="hidden" name="ReturnUrl" value="@currentUrl" />
             <button type="submit" class="nav-link">
-              <OpenWishIcon Name="box-arrow-left" /> <span>Log out</span>
+              <OpenWishIcon Name="box-arrow-left" /> <span>@UiText.Get("Web.LogOut")</span>
             </button>
           </form>
         </div>
@@ -82,12 +82,12 @@
       <NotAuthorized>
         <div class="nav-item">
           <NavLink class="nav-link" href="Account/Register">
-            <OpenWishIcon Name="person-plus" /> <span>Register</span>
+            <OpenWishIcon Name="person-plus" /> <span>@UiText.Get("Web.Register")</span>
           </NavLink>
         </div>
         <div class="nav-item">
           <NavLink class="nav-link" href="Account/Login">
-            <OpenWishIcon Name="person-circle" /> <span>Sign in</span>
+            <OpenWishIcon Name="person-circle" /> <span>@UiText.Get("Web.SignIn")</span>
           </NavLink>
         </div>
       </NotAuthorized>
@@ -95,18 +95,33 @@
 
     <div class="nav-footer mt-auto">
       <NavLink class="nav-link" href="whats-new">
-        <OpenWishIcon Name="stars" /> <span>What's new</span>
+        <OpenWishIcon Name="stars" /> <span>@UiText.Get("Web.WhatsNew")</span>
       </NavLink>
+      <form class="language-switcher" action="/language" method="post" data-language-switcher>
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="@LanguageReturnUrl" />
+        <label for="openwish-language" class="visually-hidden">@UiText.Get("Language")</label>
+        <select id="openwish-language" name="culture" class="form-select form-select-sm">
+          @foreach (var language in UiText.Languages)
+          {
+            <option value="@language.Culture" lang="@language.Tag" selected="@(UiText.Language == language.Tag)">@language.NativeName</option>
+          }
+        </select>
+        <button type="submit" class="btn btn-outline-secondary btn-sm"
+                aria-label="@UiText.Get("ApplyLanguage")" title="@UiText.Get("ApplyLanguage")">
+          <OpenWishIcon Name="check-lg" />
+        </button>
+      </form>
       <div class="nav-footer-utilities">
         <div class="theme-toggle-host">
           <ThemeToggle />
         </div>
-        <a class="nav-utility-link" href="https://github.com/mitch-b/OpenWish" target="_blank" rel="noopener noreferrer" aria-label="OpenWish on GitHub (opens in a new tab)" title="OpenWish on GitHub">
+        <a class="nav-utility-link" href="https://github.com/mitch-b/OpenWish" target="_blank" rel="noopener noreferrer" aria-label="@UiText.Get("Web.OpenWishOnGitHubOpensInANewTab")" title="@UiText.Get("Web.OpenWishOnGitHub")">
           <OpenWishIcon Name="github" />
         </a>
       </div>
       <p class="nav-link version">
-        <span>Version @AppVersionService.GetAppVersion()</span>
+        <span>@UiText.Get("Web.Version") @AppVersionService.GetAppVersion()</span>
       </p>
     </div>
   </nav>
@@ -114,6 +129,7 @@
 
 @code {
   private string? currentUrl;
+  private string LanguageReturnUrl => new Uri(NavigationManager.Uri).PathAndQuery;
   private int _pendingInvitationCount;
   private bool IsIntegrationsPage => string.Equals(
     currentUrl?.TrimEnd('/'),

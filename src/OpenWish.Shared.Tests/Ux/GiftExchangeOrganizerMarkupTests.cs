@@ -86,7 +86,7 @@ public class GiftExchangeOrganizerMarkupTests
     }
 
     private static string ReadEventComponent(string fileName) =>
-        File.ReadAllText(Path.Combine(FindSolutionDirectory(), "OpenWish.Web.Client", "Components", "Event", fileName));
+        MarkupSource.Read(Path.Combine(FindSolutionDirectory(), "OpenWish.Web.Client", "Components", "Event", fileName));
 
     private static string FindSolutionDirectory()
     {

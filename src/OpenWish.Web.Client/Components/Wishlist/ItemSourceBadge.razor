@@ -2,9 +2,9 @@
 
 @if (!string.IsNullOrWhiteSpace(AppName))
 {
-    <span class="item-source" title="Added from @AppName. Updates made there appear here automatically.">
+    <span class="item-source" title="@UiText.Get("Web.AppSourceHelp", AppName)">
         <span class="item-source-mark" aria-hidden="true">@IntegrationDisplay.Monogram(AppName)</span>
-        <span><span class="visually-hidden">Added </span>From @AppName</span>
+        <span><span class="visually-hidden">@UiText.Get("Web.Added") </span>@UiText.Get("Web.From") @AppName</span>
     </span>
 }
 

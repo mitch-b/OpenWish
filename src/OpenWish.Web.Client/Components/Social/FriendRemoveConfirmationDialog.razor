@@ -6,17 +6,17 @@
     </div>
     <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-dialog-initial-focus disabled="@_isRemoving" @onclick="Close">
-            Keep friend
+            @UiText.Get("Web.KeepFriend")
         </button>
         <button type="button" class="btn btn-danger" disabled="@_isRemoving" @onclick="HandleConfirm">
             @if (_isRemoving)
             {
                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                <span role="status">Removing...</span>
+                <span role="status">@UiText.Get("Web.Removing")</span>
             }
             else
             {
-                <span>Remove friend</span>
+                <span>@UiText.Get("Web.RemoveFriend")</span>
             }
         </button>
     </div>

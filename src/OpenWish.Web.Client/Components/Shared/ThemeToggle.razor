@@ -14,7 +14,7 @@
     private string _currentTheme = "light";
     private DotNetObjectReference<ThemeToggle>? _dotNetRef;
     private bool _registered;
-    private string ToggleLabel => _currentTheme == "dark" ? "Use light theme" : "Use dark theme";
+    private string ToggleLabel => _currentTheme == "dark" ? UiText.Get("Web.UseLightTheme") : UiText.Get("Web.UseDarkTheme");
 
     [Inject] private IJSRuntime JS { get; set; } = default!;
 

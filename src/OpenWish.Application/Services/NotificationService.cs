@@ -1,8 +1,11 @@
+using System.Globalization;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using OpenWish.Application.Converters;
 using OpenWish.Application.Models;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
+using OpenWish.Shared.Localization;
 using OpenWish.Shared.Models;
 using OpenWish.Shared.Services;
 
@@ -28,7 +31,7 @@ public class NotificationService(IDbContextFactory<ApplicationDbContext> context
             .OrderByDescending(n => n.Date)
             .ToListAsync();
 
-        var models = notifications.Select(notification => notification.ToModel()).ToList();
+        var models = notifications.Select(MapNotification).ToList();
         await ApplyInvitationStatusAsync(context, models, userId);
         return models;
     }
@@ -75,13 +78,14 @@ public class NotificationService(IDbContextFactory<ApplicationDbContext> context
             .CountAsync(n => n.UserId == userId && !n.IsRead && !n.Deleted);
     }
 
-    public async Task<NotificationModel> CreateNotificationAsync(string userId, string message)
+    public async Task<NotificationModel> CreateNotificationAsync(string userId, string message, NotificationText? text = null)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
         var notification = new Notification
         {
             UserId = userId,
             Message = message,
+            TextData = text is null ? null : JsonSerializer.Serialize(text),
             Date = DateTimeOffset.UtcNow,
             IsRead = false,
             CreatedOn = DateTimeOffset.UtcNow,
@@ -91,7 +95,7 @@ public class NotificationService(IDbContextFactory<ApplicationDbContext> context
         context.Notifications.Add(notification);
         await context.SaveChangesAsync();
 
-        return notification.ToModel();
+        return MapNotification(notification);
     }
 
     public async Task<NotificationModel> CreateNotificationAsync(
@@ -100,7 +104,8 @@ public class NotificationService(IDbContextFactory<ApplicationDbContext> context
         string title,
         string message,
         string type,
-        NotificationActionModel? action = null)
+        NotificationActionModel? action = null,
+        NotificationText? text = null)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
         var notification = new Notification
@@ -113,6 +118,7 @@ public class NotificationService(IDbContextFactory<ApplicationDbContext> context
             Date = DateTimeOffset.UtcNow,
             IsRead = false,
             ActionData = NotificationActionMapper.Serialize(action),
+            TextData = text is null ? null : JsonSerializer.Serialize(text),
             CreatedOn = DateTimeOffset.UtcNow,
             UpdatedOn = DateTimeOffset.UtcNow
         };
@@ -120,7 +126,42 @@ public class NotificationService(IDbContextFactory<ApplicationDbContext> context
         context.Notifications.Add(notification);
         await context.SaveChangesAsync();
 
-        return notification.ToModel();
+        return MapNotification(notification);
+    }
+
+    private static NotificationModel MapNotification(Notification notification)
+    {
+        var model = notification.ToModel();
+        if (notification.TextData is not null)
+        {
+            try
+            {
+                if (JsonSerializer.Deserialize<NotificationText>(notification.TextData) is { } text)
+                {
+                    model.Title = UiText.Find($"Notification.{text.Key}.Title") ?? model.Title;
+                    if (UiText.Find($"Notification.{text.Key}.Message") is { } message)
+                    {
+                        model.Message = string.Format(CultureInfo.CurrentCulture, message, text.Arguments);
+                    }
+                }
+            }
+            catch (Exception exception) when (exception is JsonException or FormatException or ArgumentNullException)
+            {
+                // Old or unreadable template data can still use the stored display text.
+                model.Title = notification.Title;
+                model.Message = notification.Message;
+            }
+        }
+
+        if (model.Action is { Type: "EventInvitation" } action)
+        {
+            foreach (var option in action.Options)
+            {
+                option.Label = UiText.Find($"Notification.EventInvitation.Action.{option.Key}") ?? option.Label;
+            }
+        }
+
+        return model;
     }
 
     public async Task<bool> MarkNotificationAsReadAsync(string notificationPublicId, string userId)

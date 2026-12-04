@@ -15,12 +15,12 @@
          @onclick:stopPropagation="true">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 id="wishlist-item-dialog-title" class="modal-title">@(_isEditing ? "Edit item" : "Add item")</h5>
+                <h5 id="wishlist-item-dialog-title" class="modal-title">@(_isEditing ? UiText.Get("Web.EditItem") : UiText.Get("Web.AddItem"))</h5>
                 <button type="button"
                         class="btn-close"
                         data-dialog-close
                         @onclick="Cancel"
-                        aria-label="Close"
+                        aria-label="@UiText.Get("Web.Close")"
                         disabled="@IsBusy">
                     <OpenWishIcon Name="x-lg" />
                 </button>
@@ -30,20 +30,20 @@
                 {
                     <p class="added-another-note" role="status" data-testid="added-another-note">
                         <OpenWishIcon Name="check-circle" />
-                        <span>@_lastAddedName was added. Add the next idea whenever you're ready.</span>
+                        <span>@UiText.Get("Wishlist.IdeaAddedNext", _lastAddedName)</span>
                     </p>
                 }
                 @if (!string.IsNullOrWhiteSpace(Model?.SourceAppName))
                 {
                     <div class="item-source-note" id="wishlist-item-source-note">
                         <ItemSourceBadge AppName="@Model.SourceAppName" />
-                        <span>@Model.SourceAppName keeps this idea in sync, so changes made there replace the details here. Privacy and ranking stay yours.</span>
+                        <span>@UiText.Get("Wishlist.AppSyncedIdea", Model.SourceAppName)</span>
                     </div>
                 }
                 <div class="url-import-section mb-3">
                     <ProductLinkImporter Model="@Model" @key="_formVersion"
                                          InputId="product-url-import-modal"
-                                         HelpText="Optional: paste a link or text shared from a shopping app and we'll fill in what we can. Existing details won't be replaced."
+                                         HelpText="@UiText.Get("Web.OptionalPasteALinkOrTextSharedFromAShoppingAppAnd")"
                                          Disabled="@_isSubmitting"
                                          IsSavedItem="@_isEditing"
                                          @bind-IsImporting="_isImporting"
@@ -65,58 +65,58 @@
 
                     <div class="item-fields">
                         <div class="item-field-wide" id="wishlist-item-name-field">
-                            <label for="name" class="form-label">Name</label>
+                            <label for="name" class="form-label">@UiText.Get("Web.Name")</label>
                             <InputText @ref="_nameInput" id="name" class="form-control" @bind-Value="@Model!.Name" autocomplete="off"
-                                       aria-describedby="modal-item-name-help" placeholder="e.g., A travel mug" />
+                                       aria-describedby="modal-item-name-help" placeholder="@UiText.Get("Web.EGATravelMug")" />
                             <ValidationMessage For="@(() => Model.Name)" role="alert" />
-                            <div id="modal-item-name-help" class="form-text">A name is enough to save an idea.</div>
+                            <div id="modal-item-name-help" class="form-text">@UiText.Get("Web.ANameIsEnoughToSaveAnIdea")</div>
                             <DuplicateIdeaNotice Model="@Model" ExistingItems="@ExistingItems" />
                         </div>
 
                         <div class="item-field-wide">
-                            <label for="description" class="form-label">Description</label>
+                            <label for="description" class="form-label">@UiText.Get("Web.Description")</label>
                             <InputTextArea id="description" class="form-control" rows="2" @bind-Value="@Model!.Description"
-                                           placeholder="Color, size, or anything that would help a gift giver" />
+                                           placeholder="@UiText.Get("Web.ColorSizeOrAnythingThatWouldHelpAGiftGiver")" />
                             <ValidationMessage For="@(() => Model.Description)" />
                         </div>
 
                         <div>
-                            <label for="url" class="form-label">Product link</label>
+                            <label for="url" class="form-label">@UiText.Get("Web.ProductLink")</label>
                             <InputText id="url" class="form-control" type="url" inputmode="url" autocomplete="url" @bind-Value="@Model!.Url"
                                        placeholder="https://" @onblur="SuggestStore" />
                             <ValidationMessage For="@(() => Model.Url)" />
                         </div>
 
                         <div>
-                            <label for="whereToBuy" class="form-label">Where to buy</label>
-                            <InputText id="whereToBuy" class="form-control" @bind-Value="@Model!.WhereToBuy" placeholder="e.g., Target or a local shop" />
+                            <label for="whereToBuy" class="form-label">@UiText.Get("Web.WhereToBuy")</label>
+                            <InputText id="whereToBuy" class="form-control" @bind-Value="@Model!.WhereToBuy" placeholder="@UiText.Get("Web.EGTargetOrALocalShop")" />
                             <ValidationMessage For="@(() => Model.WhereToBuy)" />
                         </div>
 
                         <div id="wishlist-item-price-field">
-                            <label for="price" class="form-label">Estimated price</label>
+                            <label for="price" class="form-label">@UiText.Get("Web.EstimatedPrice")</label>
                             <div class="input-group price-input">
                                 <span class="input-group-text" aria-hidden="true">$</span>
                                 <InputNumber @ref="_priceInput" id="price" class="form-control" inputmode="decimal" min="0" step="0.01" placeholder="0.00"
-                                             DisplayName="Estimated price" @bind-Value="@Model!.Price" />
+                                             DisplayName="@UiText.Get("Web.EstimatedPrice")" @bind-Value="@Model!.Price" />
                             </div>
                             <ValidationMessage For="@(() => Model.Price)" role="alert" />
                         </div>
 
                         <div>
-                            <label for="priority" class="form-label">Priority</label>
+                            <label for="priority" class="form-label">@UiText.Get("Web.Priority2")</label>
                             <InputSelect id="priority" class="form-select" @bind-Value="@Model!.Priority">
-                                <option value="">No priority</option>
-                                <option value="1">High</option>
-                                <option value="2">Medium</option>
-                                <option value="3">Low</option>
+                                <option value="">@UiText.Get("Web.NoPriority")</option>
+                                <option value="1">@UiText.Get("Web.High")</option>
+                                <option value="2">@UiText.Get("Web.Medium")</option>
+                                <option value="3">@UiText.Get("Web.Low")</option>
                             </InputSelect>
                         </div>
 
                         <div class="item-field-wide form-check private-option">
                             <InputCheckbox id="isPrivate" class="form-check-input" @bind-Value="@Model!.IsPrivate" aria-describedby="modal-item-private-help" />
-                            <label class="form-check-label" for="isPrivate">Keep this idea private</label>
-                            <div id="modal-item-private-help" class="form-text">Only you can see private ideas, even on a shared wishlist.</div>
+                            <label class="form-check-label" for="isPrivate">@UiText.Get("Web.KeepThisIdeaPrivate")</label>
+                            <div id="modal-item-private-help" class="form-text">@UiText.Get("Web.OnlyYouCanSeePrivateIdeasEvenOnASharedWishlist")</div>
                             <ValidationMessage For="@(() => Model.IsPrivate)" />
                         </div>
                     </div>
@@ -133,7 +133,7 @@
                         class="btn btn-outline-secondary"
                         data-dialog-close
                         @onclick="Cancel"
-                        disabled="@IsBusy">Cancel</button>
+                        disabled="@IsBusy">@UiText.Get("Web.Cancel")</button>
                 @if (!_isEditing)
                 {
                     <button type="button"
@@ -142,19 +142,19 @@
                             @onclick="AddAnotherAsync"
                             disabled="@IsBusy">
                         <OpenWishIcon Name="plus-lg" />
-                        <span>Add and add another</span>
+                        <span>@UiText.Get("Web.AddAndAddAnother")</span>
                     </button>
                 }
                 <button type="submit" form="wishlist-item-form" class="btn btn-primary" disabled="@IsBusy">
                     @if (_isSubmitting)
                     {
                         <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                        <span>@(_isEditing ? "Saving changes..." : "Adding item...")</span>
+                        <span>@(_isEditing ? UiText.Get("Web.SavingChanges") : UiText.Get("Web.AddingItem"))</span>
                     }
                     else
                     {
                         <OpenWishIcon Name="check-lg" />
-                        <span>@(_isEditing ? "Save changes" : "Add item")</span>
+                        <span>@(_isEditing ? UiText.Get("Web.SaveChanges") : UiText.Get("Web.AddItem"))</span>
                     }
                 </button>
             </div>
@@ -281,8 +281,8 @@
         {
             Logger.LogError(ex, "Failed to save wishlist item {WishlistItemPublicId}", Model.PublicId);
             _saveError = _isEditing
-                ? "We couldn't save these changes. Review the details and try again."
-                : "We couldn't add this item. Review the details and try again.";
+                ? UiText.Get("Web.WeCouldntSaveTheseChangesReviewTheDetailsAndTryAgain")
+                : UiText.Get("Web.WeCouldntAddThisItemReviewTheDetailsAndTryAgain");
             _revealSaveError = true;
         }
         finally

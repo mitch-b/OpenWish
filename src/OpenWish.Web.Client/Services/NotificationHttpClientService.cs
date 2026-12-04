@@ -20,7 +20,7 @@ public class NotificationHttpClientService(HttpClient httpClient) : INotificatio
         return await _httpClient.GetFromJsonAsync<int>($"{BaseUrl}/count");
     }
 
-    public async Task<NotificationModel> CreateNotificationAsync(string userId, string message)
+    public async Task<NotificationModel> CreateNotificationAsync(string userId, string message, NotificationText? text = null)
     {
         throw new NotSupportedException("Notifications can only be created by trusted server-side services.");
     }
@@ -31,7 +31,7 @@ public class NotificationHttpClientService(HttpClient httpClient) : INotificatio
         string title,
         string message,
         string type,
-        NotificationActionModel? action = null)
+        NotificationActionModel? action = null, NotificationText? text = null)
     {
         throw new NotSupportedException("Notifications can only be created by trusted server-side services.");
     }

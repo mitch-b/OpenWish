@@ -7,7 +7,7 @@
 @inject ILogger<ProductLinkImporter> Logger
 
 <div class="product-import" aria-busy="@(_isImporting ? "true" : "false")">
-    <label for="@InputId" class="form-label">Product URL</label>
+    <label for="@InputId" class="form-label">@UiText.Get("Web.ProductURL")</label>
     <div class="product-import-row">
         <input id="@InputId"
                class="form-control"
@@ -33,12 +33,12 @@
             @if (_isImporting)
             {
                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                <span>Importing...</span>
+                <span>@UiText.Get("Web.Importing")</span>
             }
             else
             {
                 <OpenWishIcon Name="download" />
-                <span>Import</span>
+                <span>@UiText.Get("Web.Import")</span>
             }
         </button>
     </div>
@@ -48,7 +48,7 @@
     {
         <p class="product-import-message is-pending" role="status">
             <OpenWishIcon Name="search" />
-            <span>Checking @_lookupStoreName for product details...</span>
+            <span>@UiText.Get("Product.Lookup", _lookupStoreName)</span>
         </p>
     }
     else if (!string.IsNullOrEmpty(_message))
@@ -65,9 +65,9 @@
         <div class="product-import-preview">
             <img src="@Model.Image" alt="" width="64" height="64" loading="lazy" @onerror="HandleImageError" />
             <div class="product-import-preview-text">
-                <span>Product image</span>
+                <span>@UiText.Get("Web.ProductImage")</span>
                 <button type="button" class="btn btn-link btn-sm" @onclick="RemoveImageAsync" disabled="@(_isImporting || Disabled)">
-                    <OpenWishIcon Name="x-lg" /> Remove image
+                    <OpenWishIcon Name="x-lg" /> @UiText.Get("Web.RemoveImage")
                 </button>
             </div>
         </div>
@@ -80,18 +80,18 @@
 
     [Parameter, EditorRequired] public WishlistItemModel Model { get; set; } = new();
     [Parameter] public string InputId { get; set; } = "product-url-import";
-    [Parameter] public string Placeholder { get; set; } = "Paste a store link";
+    [Parameter] public string Placeholder { get; set; } = UiText.Get("Web.PasteAStoreLink");
     [Parameter] public string HelpText { get; set; } =
-        "Paste a product link or text shared from a shopping app. Existing details won't be replaced.";
+        UiText.Get("Web.ImportProductHint");
     [Parameter] public bool Disabled { get; set; }
 
-    /// <summary>Whether <see cref="Model"/> is an idea that has already been saved.</summary>
+    /// <summary>@UiText.Get("Web.Whether") <see cref="Model"/> is an idea that has already been saved.</summary>
     [Parameter] public bool IsSavedItem { get; set; }
     [Parameter] public bool IsImporting { get; set; }
     [Parameter] public EventCallback<bool> IsImportingChanged { get; set; }
     [Parameter] public EventCallback<ProductImportResult> OnImported { get; set; }
 
-    /// <summary>A link, or text containing one, to import as soon as the importer is interactive.</summary>
+    /// <summary>@UiText.Get("Web.ALinkOrTextContainingOneToImportAsSoonAsThe")</summary>
     [Parameter] public string? InitialLink { get; set; }
 
     [Parameter(CaptureUnmatchedValues = true)]
@@ -100,7 +100,7 @@
     private readonly CancellationTokenSource _disposeCts = new();
     private bool _isImporting;
     private string ImportUrl { get; set; } = string.Empty;
-    private string _lookupStoreName = "the store";
+    private string _lookupStoreName = UiText.Get("Web.TheStore");
     private string? _message;
     private bool _messageIsError;
     private bool _messageIsSuccess;
@@ -122,7 +122,7 @@
         }
     }
 
-    /// <summary>Imports product details from a link or shared text, filling only empty fields.</summary>
+    /// <summary>@UiText.Get("Web.ImportsProductDetailsFromALinkOrSharedTextFillingOnlyEmpty")</summary>
     public async Task ImportAsync(string text)
     {
         if (_isImporting || Disabled || Model is null || _disposeCts.IsCancellationRequested)
@@ -133,7 +133,7 @@
         if (!ProductLink.TryParse(text, out var sharedLink))
         {
             ImportUrl = text.Trim();
-            ShowMessage("Enter a complete product link that starts with http:// or https://.", isError: true);
+            ShowMessage(UiText.Get("Web.EnterACompleteProductLinkThatStartsWithHttpOrHttps"), isError: true);
             return;
         }
 
@@ -176,16 +176,16 @@
         catch (OperationCanceledException ex)
         {
             Logger.LogWarning(ex, "Product import timed out for {ProductHost}", link.Host);
-            ShowMessage("Product import timed out. The link is still here so you can try again or add the details yourself.", isError: true);
+            ShowMessage(UiText.Get("Web.ProductImportTimedOutTheLinkIsStillHereSoYouCan"), isError: true);
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)
         {
-            ShowMessage("You've looked up several links quickly. Wait a few seconds, then try again. The link is still here.", isError: true);
+            ShowMessage(UiText.Get("Web.YouveLookedUpSeveralLinksQuicklyWaitAFewSecondsThenTry"), isError: true);
         }
         catch (HttpRequestException ex)
         {
             Logger.LogError(ex, "Failed to import product details from {ProductHost}", link.Host);
-            ShowMessage("We couldn't import product details. The link is still here so you can try again.", isError: true);
+            ShowMessage(UiText.Get("Web.WeCouldntImportProductDetailsTheLinkIsStillHereSoYou"), isError: true);
         }
         finally
         {

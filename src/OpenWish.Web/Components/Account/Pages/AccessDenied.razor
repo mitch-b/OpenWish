@@ -1,19 +1,19 @@
 ﻿@page "/Account/AccessDenied"
 
-<PageTitle>Access denied</PageTitle>
+<PageTitle>@UiText.Get("Web.AccessDenied")</PageTitle>
 
 <div class="auth-page auth-page-compact">
     <header class="auth-heading">
         <span class="auth-mark auth-mark-warning"><OpenWishIcon Name="lock" /></span>
         <div>
-            <h1>Access denied</h1>
-            <p>Your account doesn't have access to this page.</p>
+            <h1>@UiText.Get("Web.AccessDenied")</h1>
+            <p>@UiText.Get("Web.YourAccountDoesntHaveAccessToThisPage")</p>
         </div>
     </header>
     <section class="auth-card">
-        <p class="auth-card-text">If someone shared this link with you, ask them to check that it was shared with the account you're using.</p>
+        <p class="auth-card-text">@UiText.Get("Web.IfSomeoneSharedThisLinkWithYouAskThemToCheckThat")</p>
         <div class="auth-actions">
-            <a class="btn btn-primary" href="/"><OpenWishIcon Name="house-door" />Go to dashboard</a>
+            <a class="btn btn-primary" href="/"><OpenWishIcon Name="house-door" />@UiText.Get("Web.GoToDashboard")</a>
         </div>
     </section>
 </div>

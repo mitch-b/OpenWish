@@ -19,7 +19,7 @@
 @inject NavigationManager NavigationManager
 @inject ILogger<ConnectApp> Logger
 
-<PageTitle>@(app is null ? "Connect an app" : $"Connect {app.DisplayName}")</PageTitle>
+<PageTitle>@(app is null ? UiText.Get("Web.ConnectAnApp") : UiText.Get("Web.ConnectNamedApp", app.DisplayName))</PageTitle>
 
 <div class="consent-page">
     @if (fatalError is not null)
@@ -27,12 +27,12 @@
         <header class="consent-heading">
             <span class="consent-mark consent-mark-warning"><OpenWishIcon Name="exclamation-triangle" /></span>
             <div>
-                <h1>This connection can't continue</h1>
+                <h1>@UiText.Get("Web.ThisConnectionCantContinue")</h1>
                 <p>@fatalError</p>
             </div>
         </header>
-        <p class="consent-help">Nothing was shared. Go back to the app you came from and try again, or ask the person who runs this OpenWish to check its connected-app settings.</p>
-        <a class="btn btn-primary" href="/">Go to OpenWish</a>
+        <p class="consent-help">@UiText.Get("Web.NothingWasSharedGoBackToTheAppYouCameFromAnd")</p>
+        <a class="btn btn-primary" href="/">@UiText.Get("Web.GoToOpenWish")</a>
     }
     else if (app is not null && consent is not null)
     {
@@ -43,15 +43,15 @@
                 <span class="consent-mark consent-mark-app">@IntegrationDisplay.Monogram(app.DisplayName)</span>
             </div>
             <div>
-                <h1>@(consent.IsReconnecting ? "Reconnect" : "Connect") @app.DisplayName</h1>
+                <h1>@(consent.IsReconnecting ? UiText.Get("Web.ReconnectNamedApp", app.DisplayName) : UiText.Get("Web.ConnectNamedApp", app.DisplayName))</h1>
                 <p>
                     @if (consent.IsReconnecting)
                     {
-                        <text>@app.DisplayName is already connected. Approving again replaces its old access and keeps the ideas it added.</text>
+                        <text>@UiText.Get("Integration.AlreadyConnected", app.DisplayName)</text>
                     }
                     else
                     {
-                        <text>@app.DisplayName wants to add gift ideas to your OpenWish lists.</text>
+                        <text>@UiText.Get("Integration.ConsentDetail", app.DisplayName)</text>
                     }
                 </p>
                 @if (!string.IsNullOrWhiteSpace(app.Description))
@@ -64,8 +64,8 @@
         @if (app.IsSelfRegistered)
         {
             <div class="alert alert-warning consent-unverified" role="note" aria-labelledby="consent-unverified-title">
-                <p class="consent-unverified-title" id="consent-unverified-title"><OpenWishIcon Name="exclamation-triangle" /> Only connect if you started this</p>
-                <p class="mb-0">OpenWish can't confirm who made this assistant; "@app.DisplayName" is the name it gave itself. It will send you back to <strong>@RedirectHost</strong>. If you didn't just ask an AI assistant to connect to OpenWish, cancel.</p>
+                <p class="consent-unverified-title" id="consent-unverified-title"><OpenWishIcon Name="exclamation-triangle" /> @UiText.Get("Web.OnlyConnectIfYouStartedThis")</p>
+                <p class="mb-0">@UiText.Get("Web.UnverifiedAssistantDetail", app.DisplayName, RedirectHost)</p>
             </div>
         }
 
@@ -78,12 +78,12 @@
             }
 
             <fieldset class="consent-section" aria-describedby="consent-lists-help">
-                <legend>Lists @app.DisplayName can use</legend>
-                <p id="consent-lists-help" class="consent-help">New ideas go to the first list you check, in the order shown. You can change this anytime in Integrations.</p>
+                <legend>@UiText.Get("Integration.AllowedLists", app.DisplayName)</legend>
+                <p id="consent-lists-help" class="consent-help">@UiText.Get("Web.NewIdeasGoToTheFirstListYouCheckInTheOrder")</p>
                 <div class="form-check consent-toggle">
                     <input class="form-check-input" type="checkbox" id="consent-all-lists" name="allowAllWishlists" value="true" checked="@allowAllWishlists" aria-describedby="consent-all-lists-help" />
-                    <label class="form-check-label" for="consent-all-lists">Allow all wishlists</label>
-                    <div id="consent-all-lists-help" class="form-text">Includes every list you own now and create later, even private lists. Leave this off to allow only the lists you check below.</div>
+                    <label class="form-check-label" for="consent-all-lists">@UiText.Get("Web.AllowAllWishlists")</label>
+                    <div id="consent-all-lists-help" class="form-text">@UiText.Get("Web.IncludesEveryListYouOwnNowAndCreateLaterEvenPrivateLists")</div>
                 </div>
 
                 @if (consent.Wishlists.Count > 0)
@@ -94,47 +94,47 @@
                 <div class="consent-new-list">
                     <div class="form-check consent-toggle">
                         <input class="form-check-input" type="checkbox" id="consent-new-list" name="createList" value="true" checked="@createList" aria-controls="consent-new-list-field" />
-                        <label class="form-check-label" for="consent-new-list">Start a new list for these ideas</label>
+                        <label class="form-check-label" for="consent-new-list">@UiText.Get("Web.StartANewListForTheseIdeas")</label>
                     </div>
                     <div class="consent-new-list-field" id="consent-new-list-field">
-                        <label class="form-label" for="consent-new-list-name">New list name</label>
-                        <input class="form-control" id="consent-new-list-name" name="newListName" value="@newListName" maxlength="@IntegrationConnectionService.NewWishlistNameMaxLength" autocomplete="off" placeholder="Christmas @DateTime.UtcNow.Year" aria-describedby="consent-new-list-help" />
-                        <div id="consent-new-list-help" class="form-text">A new list starts private and becomes where new ideas go. Share it from OpenWish when you're ready.</div>
+                        <label class="form-label" for="consent-new-list-name">@UiText.Get("Web.NewListName")</label>
+                        <input class="form-control" id="consent-new-list-name" name="newListName" value="@newListName" maxlength="@IntegrationConnectionService.NewWishlistNameMaxLength" autocomplete="off" placeholder="@UiText.Get("Web.ChristmasListExample", DateTime.UtcNow.Year)" aria-describedby="consent-new-list-help" />
+                        <div id="consent-new-list-help" class="form-text">@UiText.Get("Web.ANewListStartsPrivateAndBecomesWhereNewIdeasGoShare")</div>
                     </div>
                 </div>
             </fieldset>
 
             <section class="consent-section consent-permissions" aria-labelledby="consent-permissions-title">
-                <h2 id="consent-permissions-title">What @app.DisplayName can do</h2>
+                <h2 id="consent-permissions-title">@UiText.Get("Integration.AppPermissions", app.DisplayName)</h2>
                 <ul class="consent-can" role="list">
-                    <li><OpenWishIcon Name="check-circle" Class="consent-allowed" /> <span>See the names of the lists you allow</span></li>
-                    <li><OpenWishIcon Name="check-circle" Class="consent-allowed" /> <span>Add ideas to those lists, and edit or remove the ideas it added</span></li>
+                    <li><OpenWishIcon Name="check-circle" Class="consent-allowed" /> <span>@UiText.Get("Web.SeeTheNamesOfTheListsYouAllow")</span></li>
+                    <li><OpenWishIcon Name="check-circle" Class="consent-allowed" /> <span>@UiText.Get("Web.AddIdeasToThoseListsAndEditOrRemoveTheIdeasIt")</span></li>
                 </ul>
                 <div class="form-check consent-toggle consent-optional">
                     <input class="form-check-input" type="checkbox" id="consent-existing-items" name="manageExistingItems" value="true" checked="@manageExistingItems" aria-describedby="consent-existing-items-help" />
-                    <label class="form-check-label" for="consent-existing-items">Manage existing items in allowed lists</label>
-                    <div id="consent-existing-items-help" class="form-text">See, edit, move, and remove ideas already on these lists, including ideas you or other apps added. Turn this off for more privacy: the app can only see and manage ideas it added.</div>
+                    <label class="form-check-label" for="consent-existing-items">@UiText.Get("Web.ManageExistingItemsInAllowedLists")</label>
+                    <div id="consent-existing-items-help" class="form-text">@UiText.Get("Web.SeeEditMoveAndRemoveIdeasAlreadyOnTheseListsIncludingIdeas")</div>
                 </div>
 
                 <div class="consent-never" role="group" aria-labelledby="consent-never-title">
-                    <h3 id="consent-never-title"><OpenWishIcon Name="shield-check" /> @app.DisplayName never sees</h3>
+                    <h3 id="consent-never-title"><OpenWishIcon Name="shield-check" /> @UiText.Get("Web.AppNeverSees", app.DisplayName)</h3>
                     <ul role="list">
-                        <li><OpenWishIcon Name="eye-slash" Class="consent-denied" /> <span>Reservations, purchases, or comments</span></li>
-                        <li><OpenWishIcon Name="eye-slash" Class="consent-denied" /> <span>Hidden surprises others add for you</span></li>
-                        <li><OpenWishIcon Name="eye-slash" Class="consent-denied" /> <span>Your friends, events, and email address</span></li>
-                        <li><OpenWishIcon Name="eye-slash" Class="consent-denied" /> <span>Lists you haven't allowed</span></li>
+                        <li><OpenWishIcon Name="eye-slash" Class="consent-denied" /> <span>@UiText.Get("Web.ReservationsPurchasesOrComments")</span></li>
+                        <li><OpenWishIcon Name="eye-slash" Class="consent-denied" /> <span>@UiText.Get("Web.HiddenSurprisesOthersAddForYou")</span></li>
+                        <li><OpenWishIcon Name="eye-slash" Class="consent-denied" /> <span>@UiText.Get("Web.YourFriendsEventsAndEmailAddress")</span></li>
+                        <li><OpenWishIcon Name="eye-slash" Class="consent-denied" /> <span>@UiText.Get("Web.ListsYouHaventAllowed")</span></li>
                     </ul>
                 </div>
-                <p class="consent-help mb-0">Adjust lists or disconnect anytime from <strong>Integrations</strong>. Ideas it added stay on your lists.</p>
+                <p class="consent-help mb-0">@UiText.Get("Web.AdjustListsOrDisconnectAnytimeFrom") <strong>@UiText.Get("Web.Integrations")</strong>. @UiText.Get("Web.AppIdeasStay")</p>
             </section>
 
             <div class="consent-actions">
-                <button type="submit" class="btn btn-outline-secondary" form="consent-deny-form">Cancel</button>
+                <button type="submit" class="btn btn-outline-secondary" form="consent-deny-form">@UiText.Get("Web.Cancel")</button>
                 <button type="submit" class="btn btn-primary" id="consent-approve">
-                    <OpenWishIcon Name="link-45deg" /> @(consent.IsReconnecting ? "Reconnect" : "Connect") @app.DisplayName
+                    <OpenWishIcon Name="link-45deg" /> @(consent.IsReconnecting ? UiText.Get("Web.ReconnectNamedApp", app.DisplayName) : UiText.Get("Web.ConnectNamedApp", app.DisplayName))
                 </button>
             </div>
-            <p class="consent-signed-in">Signed in as @signedInAs. You'll return to @RedirectHost when you're done.</p>
+            <p class="consent-signed-in">@UiText.Get("Integration.SignedInReturn", signedInAs, RedirectHost)</p>
         </form>
 
         @* Cancel lives in its own form so Enter in the list-name field always approves. *@
@@ -187,7 +187,7 @@
     private IntegrationAudience audience;
     private Uri baseUri = default!;
 
-    private string RedirectHost => Uri.TryCreate(RedirectUri, UriKind.Absolute, out var uri) ? uri.Authority : "the app";
+    private string RedirectHost => Uri.TryCreate(RedirectUri, UriKind.Absolute, out var uri) ? uri.Authority : UiText.Get("Web.TheApp");
 
     protected override async Task OnInitializedAsync()
     {
@@ -195,14 +195,14 @@
         app = await ClientStore.FindAsync(ClientId);
         if (app is null)
         {
-            fatalError = "The app that sent you here isn't registered with this OpenWish.";
+            fatalError = UiText.Get("Web.TheAppThatSentYouHereIsntRegisteredWithThisOpenWish");
             return;
         }
 
         if (!IntegrationAppRegistry.IsRegisteredRedirect(app, RedirectUri))
         {
             Logger.LogWarning("Rejected an authorization request for {ClientId} with an unregistered redirect URI.", app.ClientId);
-            fatalError = $"{app.DisplayName} asked to send you back to an address this OpenWish doesn't recognize.";
+            fatalError = UiText.Get("Web.AskedToSendYouBackToAnAddressThisOpenWishDoesntRecognize", app.DisplayName);
             return;
         }
 
@@ -229,7 +229,7 @@
         var user = await UserManager.GetUserAsync(HttpContext.User);
         if (user is null)
         {
-            fatalError = "Sign in again to continue.";
+            fatalError = UiText.Get("Web.SignInAgainToContinue");
             return;
         }
 
@@ -249,7 +249,7 @@
             allowAllWishlists = consent.AllowAllWishlists;
             manageExistingItems = consent.ManageExistingItems;
             createList = consent.Wishlists.Count == 0;
-            newListName = createList ? $"Ideas from {app.DisplayName}" : null;
+            newListName = createList ? UiText.Get("Web.IdeasFrom", app.DisplayName) : null;
         }
     }
 
@@ -271,7 +271,7 @@
 
         if (createList && string.IsNullOrEmpty(newListName))
         {
-            formError = "Name the new list, or clear \"Start a new list\".";
+            formError = UiText.Get("Web.NameNewList");
             return;
         }
 
@@ -300,10 +300,10 @@
 
         formError = result.Error switch
         {
-            AuthorizationApprovalError.NoWishlistSelected => "Choose at least one list, or start a new one.",
-            AuthorizationApprovalError.WishlistNotFound => "One of those lists is no longer available. Review your choices and try again.",
-            AuthorizationApprovalError.InvalidNewWishlistName => $"Use a list name of {IntegrationConnectionService.NewWishlistNameMaxLength} characters or fewer.",
-            _ => "Something went wrong. Try again."
+            AuthorizationApprovalError.NoWishlistSelected => UiText.Get("Web.ChooseAtLeastOneListOrStartANewOne"),
+            AuthorizationApprovalError.WishlistNotFound => UiText.Get("Web.OneOfThoseListsIsNoLongerAvailableReviewYourChoicesAnd"),
+            AuthorizationApprovalError.InvalidNewWishlistName => UiText.Get("Web.UseAListNameOfCharactersOrFewer", IntegrationConnectionService.NewWishlistNameMaxLength),
+            _ => UiText.Get("Web.SomethingWentWrongTryAgain")
         };
     }
 

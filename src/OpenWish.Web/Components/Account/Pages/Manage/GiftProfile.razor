@@ -11,9 +11,9 @@
 @inject IGiftProfileService GiftProfileService
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>@(ShowBirthday ? "Birthday" : "Gift hints")</PageTitle>
+<PageTitle>@(ShowBirthday ? "Birthday" : UiText.Get("Web.GiftHints"))</PageTitle>
 
-<h2>@(ShowBirthday ? "Birthday" : "Gift hints")</h2>
+<h2>@(ShowBirthday ? "Birthday" : UiText.Get("Web.GiftHints"))</h2>
 <StatusMessage Message="@_message" />
 
 @if (Input is not null && Hints is not null)
@@ -24,30 +24,30 @@
             <EditForm Model="Input" FormName="birthday" OnValidSubmit="SaveBirthdayAsync" method="post">
                 <DataAnnotationsValidator />
                 <ValidationSummary class="text-danger" role="alert" />
-                <p id="birthday-help" class="gift-profile-lead">Share just the month and day, never the year. Friends get a reminder on their dashboard in the month before.</p>
+                <p id="birthday-help" class="gift-profile-lead">@UiText.Get("Web.ShareJustTheMonthAndDayNeverTheYearFriendsGetA")</p>
                 <div class="row g-2 mb-3">
                     <div class="col-8 form-floating">
                         <InputSelect @bind-Value="Input.Month" id="birthday-month" class="form-select" aria-describedby="birthday-help">
-                            <option value="0">Not shared</option>
+                            <option value="0">@UiText.Get("Web.NotShared")</option>
                             @for (var month = 1; month <= 12; month++)
                             {
                                 <option value="@month">@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(month)</option>
                             }
                         </InputSelect>
-                        <label for="birthday-month">Month</label>
+                        <label for="birthday-month">@UiText.Get("Web.Month")</label>
                     </div>
                     <div class="col-4 form-floating">
                         <InputSelect @bind-Value="Input.Day" id="birthday-day" class="form-select" aria-describedby="birthday-help">
-                            <option value="0">Not set</option>
+                            <option value="0">@UiText.Get("Web.NotSet")</option>
                             @for (var day = 1; day <= 31; day++)
                             {
                                 <option value="@day">@day</option>
                             }
                         </InputSelect>
-                        <label for="birthday-day">Day</label>
+                        <label for="birthday-day">@UiText.Get("Web.Day")</label>
                     </div>
                 </div>
-                <button type="submit" class="btn btn-lg btn-primary gift-profile-submit" id="save-birthday">Save birthday</button>
+                <button type="submit" class="btn btn-lg btn-primary gift-profile-submit" id="save-birthday">@UiText.Get("Web.SaveBirthday")</button>
             </EditForm>
         }
         else
@@ -55,26 +55,26 @@
             <EditForm Model="Hints" FormName="gift-hints" OnValidSubmit="SaveHintsAsync" method="post">
                 <DataAnnotationsValidator />
                 <ValidationSummary class="text-danger" role="alert" />
-                <p id="hints-help" class="gift-profile-lead">Optional. Friends see these on your wishlists when they shop for you. Leave a field blank to hide it; each can be up to @GiftProfileModel.MaxLength characters.</p>
+                <p id="hints-help" class="gift-profile-lead">@UiText.Get("Profile.HintsHelp", GiftProfileModel.MaxLength)</p>
                 <div class="gift-hint-field">
-                    <label for="gift-sizes" class="form-label">Sizes</label>
-                    <InputTextArea @bind-Value="Hints.Sizes" id="gift-sizes" class="form-control" rows="3" maxlength="@GiftProfileModel.MaxLength" placeholder="e.g. Shirt M, shoe 10, ring 7" aria-describedby="gift-sizes-help hints-help" />
-                    <p id="gift-sizes-help" class="form-text">Clothing, shoes, rings, anything that needs to fit.</p>
+                    <label for="gift-sizes" class="form-label">@UiText.Get("Web.Sizes")</label>
+                    <InputTextArea @bind-Value="Hints.Sizes" id="gift-sizes" class="form-control" rows="3" maxlength="@GiftProfileModel.MaxLength" placeholder="@UiText.Get("Web.EGShirtMShoe10Ring7")" aria-describedby="gift-sizes-help hints-help" />
+                    <p id="gift-sizes-help" class="form-text">@UiText.Get("Web.ClothingShoesRingsAnythingThatNeedsToFit")</p>
                     <ValidationMessage For="() => Hints.Sizes" class="text-danger" />
                 </div>
                 <div class="gift-hint-field">
-                    <label for="gift-favorites" class="form-label">Favorites</label>
-                    <InputTextArea @bind-Value="Hints.Favorites" id="gift-favorites" class="form-control" rows="3" maxlength="@GiftProfileModel.MaxLength" placeholder="e.g. Dark roast coffee, green, local bookshops" aria-describedby="gift-favorites-help hints-help" />
-                    <p id="gift-favorites-help" class="form-text">Colors, brands, shops, or hobbies you love.</p>
+                    <label for="gift-favorites" class="form-label">@UiText.Get("Web.Favorites")</label>
+                    <InputTextArea @bind-Value="Hints.Favorites" id="gift-favorites" class="form-control" rows="3" maxlength="@GiftProfileModel.MaxLength" placeholder="@UiText.Get("Web.EGDarkRoastCoffeeGreenLocalBookshops")" aria-describedby="gift-favorites-help hints-help" />
+                    <p id="gift-favorites-help" class="form-text">@UiText.Get("Web.ColorsBrandsShopsOrHobbiesYouLove")</p>
                     <ValidationMessage For="() => Hints.Favorites" class="text-danger" />
                 </div>
                 <div class="gift-hint-field">
-                    <label for="gift-avoid" class="form-label">Please avoid</label>
-                    <InputTextArea @bind-Value="Hints.Avoid" id="gift-avoid" class="form-control" rows="3" maxlength="@GiftProfileModel.MaxLength" placeholder="e.g. Peanuts and scented candles" aria-describedby="gift-avoid-help hints-help" />
-                    <p id="gift-avoid-help" class="form-text">Allergies, dislikes, or things you already have.</p>
+                    <label for="gift-avoid" class="form-label">@UiText.Get("Web.PleaseAvoid")</label>
+                    <InputTextArea @bind-Value="Hints.Avoid" id="gift-avoid" class="form-control" rows="3" maxlength="@GiftProfileModel.MaxLength" placeholder="@UiText.Get("Web.EGPeanutsAndScentedCandles")" aria-describedby="gift-avoid-help hints-help" />
+                    <p id="gift-avoid-help" class="form-text">@UiText.Get("Web.AllergiesDislikesOrThingsYouAlreadyHave")</p>
                     <ValidationMessage For="() => Hints.Avoid" class="text-danger" />
                 </div>
-                <button type="submit" class="btn btn-lg btn-primary gift-profile-submit" id="save-gift-hints">Save gift hints</button>
+                <button type="submit" class="btn btn-lg btn-primary gift-profile-submit" id="save-gift-hints">@UiText.Get("Web.SaveGiftHints")</button>
             </EditForm>
         }
     </div>
@@ -126,7 +126,7 @@
         }
 
         RedirectManager.RedirectToWithStatus("Account/Manage/GiftProfile?section=birthday",
-            month is null ? "Your birthday is no longer shared." : "Your birthday has been saved.",
+            month is null ? UiText.Get("Web.YourBirthdayIsNoLongerShared") : UiText.Get("Web.YourBirthdayHasBeenSaved"),
             HttpContext);
     }
 
@@ -142,15 +142,17 @@
             return;
         }
 
-        RedirectManager.RedirectToCurrentPageWithStatus("Your gift hints have been saved.", HttpContext);
+        RedirectManager.RedirectToCurrentPageWithStatus(UiText.Get("Web.YourGiftHintsHaveBeenSaved"), HttpContext);
     }
 
     private sealed class BirthdayInput
     {
-        [Range(0, 12)]
+        [Range(0, 12, ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Range))]
+        [Display(Name = nameof(ValidationText.DisplayMonth), ResourceType = typeof(ValidationText))]
         public int Month { get; set; }
 
-        [Range(0, 31)]
+        [Range(0, 31, ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Range))]
+        [Display(Name = nameof(ValidationText.DisplayDay), ResourceType = typeof(ValidationText))]
         public int Day { get; set; }
     }
 }

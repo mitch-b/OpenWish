@@ -35,7 +35,7 @@ public class WhatsNewInstallMarkupTests
 
         var versionRow = markup.IndexOf("<div class=\"release-version-row\">", StringComparison.Ordinal);
         var metaDate = markup.IndexOf("class=\"release-meta-date\"", StringComparison.Ordinal);
-        var title = markup.IndexOf("<h2>@release.Title</h2>", StringComparison.Ordinal);
+        var title = markup.IndexOf("<h2 lang=\"en\">@release.Title</h2>", StringComparison.Ordinal);
         Assert.True(versionRow >= 0 && versionRow < metaDate && metaDate < title);
         Assert.Contains("@FormatShortDate(release.Date)", markup, StringComparison.Ordinal);
         Assert.Contains("placeholder=\"Version, feature, or fix\"", markup, StringComparison.Ordinal);
@@ -97,6 +97,6 @@ public class WhatsNewInstallMarkupTests
 
         var root = directory?.FullName
             ?? throw new DirectoryNotFoundException("Could not locate OpenWish.slnx.");
-        return File.ReadAllText(Path.Combine([root, .. segments])).ReplaceLineEndings("\n");
+        return MarkupSource.Read(Path.Combine([root, .. segments])).ReplaceLineEndings("\n");
     }
 }

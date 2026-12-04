@@ -9,28 +9,28 @@
 @inject IdentityUserAccessor UserAccessor
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Two-factor authentication (2FA)</PageTitle>
+<PageTitle>@UiText.Get("Web.TwoFactorAuthentication2FA")</PageTitle>
 
 <StatusMessage />
-<h2>Two-factor authentication (2FA)</h2>
+<h2>@UiText.Get("Web.TwoFactorAuthentication2FA")</h2>
 @if (canTrack)
 {
     <div class="alert @(is2faEnabled ? "alert-success" : "alert-info")" role="status">
         @if (is2faEnabled)
         {
-            <strong>Two-factor authentication is on.</strong>
-            <span>Your authenticator app adds a second check when you sign in.</span>
+            <strong>@UiText.Get("Web.TwoFactorAuthenticationIsOn")</strong>
+            <span>@UiText.Get("Web.YourAuthenticatorAppAddsASecondCheckWhenYouSignIn")</span>
         }
         else
         {
-            <strong>Two-factor authentication is off.</strong>
+            <strong>@UiText.Get("Web.TwoFactorAuthenticationIsOff")</strong>
             @if (hasAuthenticator)
             {
-                <span>An authenticator key is available. Verify a code to turn on 2FA.</span>
+                <span>@UiText.Get("Web.AnAuthenticatorKeyIsAvailableVerifyACodeToTurnOn2FA")</span>
             }
             else
             {
-                <span>Add an authenticator app to protect your account with a verification code.</span>
+                <span>@UiText.Get("Web.AddAnAuthenticatorAppToProtectYourAccountWithAVerificationCode")</span>
             }
         }
     </div>
@@ -40,22 +40,22 @@
         if (recoveryCodesLeft == 0)
         {
             <div class="alert alert-danger">
-                <strong>You have no recovery codes left.</strong>
-                <p>You must <a href="Account/Manage/GenerateRecoveryCodes">replace your recovery codes</a> before you can log in with a recovery code.</p>
+                <strong>@UiText.Get("Web.YouHaveNoRecoveryCodesLeft")</strong>
+                <p>@UiText.Get("Web.YouMust") <a href="Account/Manage/GenerateRecoveryCodes">@UiText.Get("Web.ReplaceYourRecoveryCodes")</a> @UiText.Get("Web.BeforeYouCanLogInWithARecoveryCode")</p>
             </div>
         }
         else if (recoveryCodesLeft == 1)
         {
             <div class="alert alert-danger">
-                <strong>You have 1 recovery code left.</strong>
-                <p>You can <a href="Account/Manage/GenerateRecoveryCodes">replace your recovery codes</a>.</p>
+                <strong>@UiText.Get("Web.YouHave1RecoveryCodeLeft")</strong>
+                <p>@UiText.Get("Web.YouCan") <a href="Account/Manage/GenerateRecoveryCodes">@UiText.Get("Web.ReplaceYourRecoveryCodes")</a>.</p>
             </div>
         }
         else if (recoveryCodesLeft <= 3)
         {
             <div class="alert alert-warning">
-                <strong>You have @recoveryCodesLeft recovery codes left.</strong>
-                <p>You should <a href="Account/Manage/GenerateRecoveryCodes">replace your recovery codes</a>.</p>
+                <strong>@UiText.Get("Account.RecoveryCodesRemaining", recoveryCodesLeft)</strong>
+                <p>@UiText.Get("Web.YouShould") <a href="Account/Manage/GenerateRecoveryCodes">@UiText.Get("Web.ReplaceYourRecoveryCodes")</a>.</p>
             </div>
         }
 
@@ -63,48 +63,48 @@
         {
             <form class="d-flex flex-column flex-sm-row gap-2 mb-3 account-actions" @formname="forget-browser" @onsubmit="OnSubmitForgetBrowserAsync" method="post">
                 <AntiforgeryToken />
-                <button type="submit" class="btn btn-outline-secondary">Require a code on this browser</button>
+                <button type="submit" class="btn btn-outline-secondary">@UiText.Get("Web.RequireACodeOnThisBrowser")</button>
             </form>
         }
 
         <div class="d-flex flex-column flex-sm-row gap-2 mb-4 account-actions">
-            <a href="Account/Manage/GenerateRecoveryCodes" class="btn btn-outline-secondary">Replace recovery codes</a>
-            <a href="Account/Manage/Disable2fa" class="btn btn-outline-danger">Turn off 2FA</a>
+            <a href="Account/Manage/GenerateRecoveryCodes" class="btn btn-outline-secondary">@UiText.Get("Web.ReplaceRecoveryCodes")</a>
+            <a href="Account/Manage/Disable2fa" class="btn btn-outline-danger">@UiText.Get("Web.TurnOff2FA")</a>
         </div>
     }
 
-    <h3>Authenticator app</h3>
+    <h3>@UiText.Get("Web.AuthenticatorApp")</h3>
     @if (!hasAuthenticator)
     {
-        <p>Use an app that generates time-based verification codes, even when your phone is offline.</p>
+        <p>@UiText.Get("Web.UseAnAppThatGeneratesTimeBasedVerificationCodesEvenWhenYour")</p>
         <div class="account-actions">
-            <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary">Set up authenticator app</a>
+            <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary">@UiText.Get("Web.SetUpAuthenticatorApp")</a>
         </div>
     }
     else
     {
         @if (is2faEnabled)
         {
-            <p>Your authenticator app is connected. Reset it only if you need to replace its key.</p>
+            <p>@UiText.Get("Web.YourAuthenticatorAppIsConnectedResetItOnlyIfYouNeedTo")</p>
         }
         else
         {
-            <p>Setup started but is not verified yet. Enter a code from your app to finish.</p>
+            <p>@UiText.Get("Web.SetupStartedButIsNotVerifiedYetEnterACodeFromYour")</p>
         }
         <div class="d-flex flex-column flex-sm-row gap-2 account-actions">
             @if (!is2faEnabled)
             {
-                <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary">Verify authenticator code</a>
+                <a href="Account/Manage/EnableAuthenticator" class="btn btn-primary">@UiText.Get("Web.VerifyAuthenticatorCode")</a>
             }
-            <a href="Account/Manage/ResetAuthenticator" class="btn btn-outline-danger">Reset authenticator app</a>
+            <a href="Account/Manage/ResetAuthenticator" class="btn btn-outline-danger">@UiText.Get("Web.ResetAuthenticatorApp")</a>
         </div>
     }
 }
 else
 {
     <div class="alert alert-danger">
-        <strong>Privacy and cookie policy have not been accepted.</strong>
-        <p>You must accept the policy before you can enable two-factor authentication.</p>
+        <strong>@UiText.Get("Web.PrivacyAndCookiePolicyHaveNotBeenAccepted")</strong>
+        <p>@UiText.Get("Web.YouMustAcceptThePolicyBeforeYouCanEnableTwoFactorAuthentication")</p>
     </div>
 }
 
@@ -133,7 +133,7 @@ else
         await SignInManager.ForgetTwoFactorClientAsync();
 
         RedirectManager.RedirectToCurrentPageWithStatus(
-            "This browser will require a 2FA code the next time you sign in.",
+            UiText.Get("Web.BrowserRequires2fa"),
             HttpContext);
     }
 }

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
+using OpenWish.Shared.Localization;
 using OpenWish.Shared.Models;
 using OpenWish.Shared.Services;
 
@@ -9,7 +10,7 @@ namespace OpenWish.Application.Services;
 public class GiftPlanService(IDbContextFactory<ApplicationDbContext> contextFactory, IActivityService activityService) : IGiftPlanService
 {
     private const int HistoryAfterDays = 30;
-    private const string SharedListName = "Shared event list";
+    private static string SharedListName => UiText.Get("Web.SharedEventList");
 
     private readonly IDbContextFactory<ApplicationDbContext> _contextFactory = contextFactory;
     private readonly IActivityService _activityService = activityService;

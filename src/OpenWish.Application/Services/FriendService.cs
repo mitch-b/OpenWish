@@ -6,6 +6,7 @@ using OpenWish.Application.Converters;
 using OpenWish.Application.Models.Configuration;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
+using OpenWish.Shared.Localization;
 using OpenWish.Shared.Models;
 using OpenWish.Shared.Services;
 
@@ -91,7 +92,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
                 continue;
             }
 
-            candidates.TryAdd(mate.UserId, (PublicDisplayName.From(mate.UserName, "OpenWish member"), $"Both in {mate.EventName}"));
+            candidates.TryAdd(mate.UserId, (PublicDisplayName.From(mate.UserName, "OpenWish member"), UiText.Get("Web.FriendSuggestionEvent", mate.EventName)));
         }
 
         var myWishlistIds = await context.Wishlists
@@ -122,7 +123,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
                 continue;
             }
 
-            candidates.TryAdd(mate.UserId, (PublicDisplayName.From(mate.UserName, "OpenWish member"), $"Shares {mate.WishlistName}"));
+            candidates.TryAdd(mate.UserId, (PublicDisplayName.From(mate.UserName, "OpenWish member"), UiText.Get("Web.FriendSuggestionWishlist", mate.WishlistName)));
         }
 
         return candidates
@@ -566,7 +567,8 @@ public class FriendService(IServiceScopeFactory scopeFactory,
             senderUserId,  // Target user is the sender (to track sent invites)
             "Friend Invitation Sent",
             $"You've sent a friend invitation to {emailAddress}. They'll receive an email with instructions to join OpenWish.",
-            "FriendInvite");
+            "FriendInvite",
+            text: new NotificationText("FriendInvitation", emailAddress));
 
         return true;
     }
@@ -716,7 +718,8 @@ public class FriendService(IServiceScopeFactory scopeFactory,
             inviterUserId,
             "Friend Invitation Accepted",
             $"{newUser.UserName ?? newUser.Email} has joined OpenWish and is now your friend.",
-            "FriendAccept");
+            "FriendAccept",
+            text: new NotificationText("FriendAccepted", newUser.UserName ?? newUser.Email));
         return true;
     }
 

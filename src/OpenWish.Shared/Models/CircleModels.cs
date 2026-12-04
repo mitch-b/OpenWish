@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using OpenWish.Shared.Localization;
 
 namespace OpenWish.Shared.Models;
 
@@ -27,20 +28,20 @@ public record CircleModel
 
 public sealed class CircleNameRequest
 {
-    [Required]
-    [StringLength(CircleRules.MaxNameLength)]
+    [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
+    [StringLength(CircleRules.MaxNameLength, ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Length))]
     public string Name { get; init; } = string.Empty;
 }
 
 public sealed class CircleMemberRequest
 {
-    [Required]
+    [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
     public string UserId { get; init; } = string.Empty;
 }
 
 public sealed class CircleWishlistRequest
 {
-    [Required]
+    [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
     public string WishlistPublicId { get; init; } = string.Empty;
 }
 

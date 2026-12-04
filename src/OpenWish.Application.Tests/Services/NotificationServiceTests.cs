@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenWish.Application.Models;
@@ -12,6 +13,49 @@ namespace OpenWish.Application.Tests.Services;
 
 public class NotificationServiceTests
 {
+    [Fact]
+    public async Task NotificationsUseViewerLanguageAndPreserveExistingText()
+    {
+        var factory = CreateFactory();
+        await using (var context = factory.CreateDbContext())
+        {
+            context.Users.AddRange(
+                new ApplicationUser { Id = "user1", UserName = "user1" },
+                new ApplicationUser { Id = "sender1", UserName = "sender1" });
+            await context.SaveChangesAsync();
+        }
+
+        var service = new NotificationService(factory);
+        await service.CreateNotificationAsync("user1", "Legacy notification");
+        await service.CreateNotificationAsync("sender1", "user1", "Event Invitation",
+            "You've been invited to the event: Winter", "EventInvite",
+            new NotificationActionModel
+            {
+                Type = "EventInvitation",
+                Options = [new NotificationActionOptionModel { Key = "accept", Label = "Accept" }]
+            },
+            new NotificationText("EventInvitation", "Winter"));
+
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("uk-UA");
+            var notifications = await service.GetUserNotificationsAsync("user1");
+            Assert.Contains(notifications, notification => notification.Message == "Legacy notification");
+            var invitation = Assert.Single(notifications, notification => notification.Type == "EventInvite");
+            Assert.Equal("Вас запросили на подію «Winter».", invitation.Message);
+            Assert.Equal("Прийняти", Assert.Single(invitation.Action!.Options).Label);
+
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+            notifications = await service.GetUserNotificationsAsync("user1");
+            Assert.Contains(notifications, notification => notification.Message == "You've been invited to the event: Winter");
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
+    }
+
     [Fact]
     public async Task GetUserNotificationsAsync_ExcludesDeletedNotifications()
     {

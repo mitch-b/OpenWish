@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using OpenWish.Shared.Localization;
 using OpenWish.Shared.Models;
 using OpenWish.Shared.RequestModels;
 using OpenWish.Shared.Services;
@@ -505,7 +506,7 @@ public class WishlistHttpClientService(HttpClient httpClient) : IWishlistService
             ? await response.Content.ReadAsStringAsync()
             : string.Empty;
         throw new HttpRequestException(
-            string.IsNullOrWhiteSpace(detail) ? "That change could not be saved. Refresh and try again." : detail.Trim('"'),
+            string.IsNullOrWhiteSpace(detail) ? UiText.Get("Web.ChangeNotSaved") : detail.Trim('"'),
             null,
             response.StatusCode);
     }

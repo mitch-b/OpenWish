@@ -14,22 +14,22 @@
 
 @rendermode InteractiveServer
 
-<PageTitle>@(_event?.Name ?? "Event Details")</PageTitle>
+<PageTitle>@(_event?.Name ?? UiText.Get("Web.EventDetails2"))</PageTitle>
 
 @if (_isLoading && _event == null)
 {
     <div class="event-page" aria-busy="true">
         <div class="event-header event-header-loading" role="status">
             <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
-            <span>Loading event...</span>
+            <span>@UiText.Get("Web.LoadingEvent")</span>
         </div>
     </div>
 }
 else if (_event == null)
 {
     <div class="event-page" aria-busy="@(_isLoading ? "true" : "false")">
-        <PageHeader Title="Event unavailable"
-                    Description="We couldn't load this event. It may have been removed, or you may no longer have access." />
+        <PageHeader Title="@UiText.Get("Web.EventUnavailable")"
+                    Description="@UiText.Get("Web.WeCouldntLoadThisEventItMayHaveBeenRemovedOrYou")" />
         @if (!string.IsNullOrWhiteSpace(_loadError))
         {
             <div class="alert alert-danger" role="alert">@_loadError</div>
@@ -38,10 +38,10 @@ else if (_event == null)
             @if (!_isUnavailable)
             {
                 <button class="btn btn-primary" type="button" disabled="@_isLoading" @onclick="RetryLoadAsync">
-                    @(_isLoading ? "Retrying..." : "Try again")
+                    @(_isLoading ? UiText.Get("Web.Retrying") : UiText.Get("Web.TryAgain"))
                 </button>
             }
-            <a class="btn @(_isUnavailable ? "btn-primary" : "btn-outline-secondary")" href="/events">Back to events</a>
+            <a class="btn @(_isUnavailable ? "btn-primary" : "btn-outline-secondary")" href="/events">@UiText.Get("Web.BackToEvents")</a>
         </div>
     </div>
 }
@@ -57,24 +57,24 @@ else
                 <span>@EventTypeLabel</span>
             </p>
             <h1>@_event.Name</h1>
-            <ul class="event-meta" aria-label="Event summary">
+            <ul class="event-meta" aria-label="@UiText.Get("Web.EventSummary")">
                 <li class="event-when" data-testid="event-countdown">
                     <OpenWishIcon Name="calendar-event" />
-                    <span>@_event.Date.ToString("dddd, MMM d, yyyy")</span>
+                    <span>@_event.Date.ToString(UiText.Get("Date.FullDate"))</span>
                     <strong class="event-countdown-badge @(isPast ? "is-past" : null)">@EventCountdown.Badge(_event.Date, DateTimeOffset.UtcNow)</strong>
                 </li>
                 @if (_event.Budget is { } budget)
                 {
                     <li data-testid="event-header-budget">
                         <OpenWishIcon Name="cash" />
-                        <span><strong>@budget.ToString("C")</strong> budget</span>
+                        <span><strong>@UiText.Money(budget)</strong> @UiText.Get("Web.Budget")</span>
                     </li>
                 }
                 @if (!_isOwner)
                 {
                     <li>
                         <OpenWishIcon Name="person-circle" />
-                        <span>Hosted by <strong>@GetOwnerDisplayName()</strong></span>
+                        <span>@UiText.Get("Web.HostedBy") <strong>@GetOwnerDisplayName()</strong></span>
                     </li>
                 }
             </ul>
@@ -84,7 +84,7 @@ else
             }
             @if (tags.Count > 0)
             {
-                <ul class="event-tags" aria-label="Tags">
+                <ul class="event-tags" aria-label="@UiText.Get("Web.Tags")">
                     @foreach (var tag in tags)
                     {
                         <li class="event-tag">@tag</li>
@@ -98,13 +98,15 @@ else
                 @if (!_isPendingInvitee && !isPast)
                 {
                     <a href="/api/events/@EventId/calendar.ics" class="btn btn-outline-secondary event-manage-action" data-testid="add-to-calendar" download>
-                        <OpenWishIcon Name="download" /> Add to calendar
+                        <OpenWishIcon Name="download" />
+                        <span>@UiText.Get("Web.AddToCalendar")</span>
                     </a>
                 }
                 @if (_isOwner)
                 {
                     <a href="/events/@EventId/manage" class="btn btn-outline-secondary event-manage-action">
-                        <OpenWishIcon Name="gear" /> Manage event
+                        <OpenWishIcon Name="gear" />
+                        <span>@UiText.Get("Web.ManageEvent")</span>
                     </a>
                 }
             </div>
@@ -120,7 +122,7 @@ else
                         type="button"
                         disabled="@_isLoading"
                         @onclick="RetryLoadAsync">
-                    @(_isLoading ? "Retrying..." : "Try again")
+                    @(_isLoading ? UiText.Get("Web.Retrying") : UiText.Get("Web.TryAgain"))
                 </button>
             </div>
         }
@@ -128,22 +130,22 @@ else
         @if (Rerun == 1 && _isOwner)
         {
             <div class="alert alert-success" role="status" data-testid="rerun-success">
-                Your new event is ready. Everyone from the last one has a pending invitation, and nothing has been drawn yet.
+                @UiText.Get("Web.YourNewEventIsReadyEveryoneFromTheLastOneHasA")
             </div>
         }
 
         @if (!_isPendingInvitee)
         {
-        <PageSections Label="Event sections" Items="Sections" Active="@ActiveSection">
+        <PageSections Label="@UiText.Get("Web.EventSections")" Items="Sections" Active="@ActiveSection">
         @if (ShowsExchangeSetup && !_event.NamesDrawnOn.HasValue)
         {
         <div class="page-section-panel" hidden="@(ActiveSection != "setup")">
             @if (_event.AvoidsPreviousPairings && !_event.NamesDrawnOn.HasValue)
             {
                 <p class="alert alert-info" role="status" data-testid="avoid-last-year">
-                    <strong>Fresh pairings.</strong>
-                    No one will draw the same person they had in @(_event.AvoidPairingsFromEventName ?? "the past exchange").
-                    <a href="@($"/events/{_event.PublicId}?section=gift-exchange")">Change past matches</a>
+                    <strong>@UiText.Get("Web.FreshPairings")</strong>
+                    @UiText.Get("PastMatches.NoRepeatBanner", _event.AvoidPairingsFromEventName ?? UiText.Get("PastMatches.SourceFallback"))
+                    <a href="@($"/events/{_event.PublicId}?section=gift-exchange")">@UiText.Get("PastMatches.Change")</a>
                 </p>
             }
             <div id="gift-exchange-setup">
@@ -166,29 +168,29 @@ else
         {
             @if (!_wishlistsLoaded)
             {
-                <p role="status">Checking your shared gift ideas...</p>
+                <p role="status">@UiText.Get("Web.CheckingYourSharedGiftIdeas")</p>
             }
             else if (HasSharedGiftIdeas)
             {
                 <div class="alert alert-success" role="status" data-testid="participant-wishlist-shared">
-                    <strong>Your wishlist is shared with this event.</strong>
-                    Everyone can see it below@(_event.IsGiftExchange ? ", and the organizer can draw names whenever the group is ready." : ".")
+                    <strong>@UiText.Get("Web.YourWishlistIsSharedWithThisEvent")</strong>
+                    @UiText.Get("Web.EveryoneCanSeeItBelow")@(_event.IsGiftExchange ? UiText.Get("Web.AndTheOrganizerCanDrawNamesWheneverTheGroupIsReady") : ".")
                 </div>
             }
             else
             {
                 <div class="alert alert-info d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3" role="status" data-testid="participant-add-wishlist">
                     <div>
-                        <strong>@(_event.IsGiftExchange ? "You're in this gift exchange." : "You're in this event.")</strong>
-                        Add a few gift ideas now@(_event.IsGiftExchange ? ", then you can leave the rest to the organizer." : " so friends know what to get.")
+                        <strong>@(_event.IsGiftExchange ? UiText.Get("Web.YoureInThisGiftExchange") : UiText.Get("Web.YoureInThisEvent"))</strong>
+                        @UiText.Get("Web.AddAFewGiftIdeasNow")@(_event.IsGiftExchange ? UiText.Get("Web.ThenYouCanLeaveTheRestToTheOrganizer") : UiText.Get("Web.SoFriendsKnowWhatToGet"))
                     </div>
                     @if (MySharedWishlist is { } wishlist)
                     {
-                        <a class="btn btn-primary" href="/wishlists/@wishlist.PublicId/items/new">Add gift ideas</a>
+                        <a class="btn btn-primary" href="/wishlists/@wishlist.PublicId/items/new">@UiText.Get("Web.AddGiftIdeas")</a>
                     }
                     else
                     {
-                        <a class="btn btn-primary" href="@WishlistFormLink">Add my wishlist</a>
+                        <a class="btn btn-primary" href="@WishlistFormLink">@UiText.Get("Web.AddMyWishlist")</a>
                     }
                 </div>
             }
@@ -198,16 +200,16 @@ else
         {
             <div class="alert alert-info d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3" role="status" data-testid="participant-add-wishlist-after-draw">
                 <div>
-                    <strong>Help your gift giver choose something you'll love.</strong>
-                    Add a few gift ideas so they know what you'd love.
+                    <strong>@UiText.Get("Web.HelpYourGiftGiverChooseSomethingYoullLove")</strong>
+                    @UiText.Get("Web.AddAFewGiftIdeasSoTheyKnowWhatYoudLove")
                 </div>
                 @if (MySharedWishlist is { } wishlist)
                 {
-                    <a class="btn btn-primary" href="/wishlists/@wishlist.PublicId/items/new">Add gift ideas</a>
+                    <a class="btn btn-primary" href="/wishlists/@wishlist.PublicId/items/new">@UiText.Get("Web.AddGiftIdeas")</a>
                 }
                 else
                 {
-                    <a class="btn btn-primary" href="@WishlistFormLink">Add my wishlist</a>
+                    <a class="btn btn-primary" href="@WishlistFormLink">@UiText.Get("Web.AddMyWishlist")</a>
                 }
             </div>
         }
@@ -240,36 +242,36 @@ else
         }
 
                 <div class="page-section-panel" hidden="@(ActiveSection != "overview")">
-                        <h2 class="h5 mb-3">Event overview</h2>
+                        <h2 class="h5 mb-3">@UiText.Get("Web.EventOverview")</h2>
                         <div class="event-facts">
                             <div class="event-fact">
-                                <span class="event-fact-label">Date and time</span>
-                                <strong>@_event.Date.ToString("ddd, MMM d, yyyy 'at' h:mm tt")</strong>
+                                <span class="event-fact-label">@UiText.Get("Web.DateAndTime")</span>
+                                <strong>@_event.Date.ToString(UiText.Get("Date.WeekdayDateAndTime"))</strong>
                             </div>
                             <div class="event-fact">
-                                <span class="event-fact-label">Budget</span>
-                                <strong>@(_event.Budget?.ToString("C") ?? "No budget set")</strong>
+                                <span class="event-fact-label">@UiText.Get("Web.Budget2")</span>
+                                <strong>@(UiText.Money(_event.Budget) ?? UiText.Get("Web.NoBudgetSet"))</strong>
                             </div>
                             <div class="event-fact">
-                                <span class="event-fact-label">Hosted by</span>
+                                <span class="event-fact-label">@UiText.Get("Web.HostedBy")</span>
                                 <strong>@GetOwnerDisplayName()</strong>
                             </div>
                             <div class="event-fact">
-                                <span class="event-fact-label">Event type</span>
+                                <span class="event-fact-label">@UiText.Get("Web.EventType")</span>
                                 <strong>@EventTypeLabel</strong>
                             </div>
                             @if (_isOwner && !string.IsNullOrEmpty(_event.CopiedFromEventPublicId))
                             {
                                 <div class="event-fact" data-testid="copied-from">
-                                    <span class="event-fact-label">Copied from</span>
+                                    <span class="event-fact-label">@UiText.Get("Web.CopiedFrom")</span>
                                     <strong><a href="/events/@_event.CopiedFromEventPublicId">@_event.CopiedFromEventName</a></strong>
                                 </div>
                             }
                             @if (_event.IsRecurring)
                             {
                                 <div class="event-fact">
-                                    <span class="event-fact-label">Schedule</span>
-                                    <strong>Recurring event</strong>
+                                    <span class="event-fact-label">@UiText.Get("Web.Schedule")</span>
+                                    <strong>@UiText.Get("Web.RecurringEvent")</strong>
                                 </div>
                             }
                         </div>
@@ -280,13 +282,13 @@ else
                             var participantCount = participants.Count + (hasOwner ? 1 : 0);
                         }
                         <div class="section-heading">
-                            <h3 class="h5 mb-0">People</h3>
-                            <span>@participantCount total</span>
+                            <h3 class="h5 mb-0">@UiText.Get("Web.People")</h3>
+                            <span>@UiText.Get("Event.ParticipantsTotal", participantCount)</span>
                         </div>
                         <div class="participant-grid">
                             @if (!hasOwner && participants.Count == 0)
                             {
-                                <p class="participant-empty">No participants yet.</p>
+                                <p class="participant-empty">@UiText.Get("Web.NoParticipantsYet")</p>
                             }
                             else if (hasOwner)
                             {
@@ -296,7 +298,7 @@ else
                                     {
                                         <span class="participant-contact">@ownerContact</span>
                                     }
-                                    <span class="participant-status">Organizer</span>
+                                    <span class="participant-status">@UiText.Get("Web.Organizer")</span>
                                 </div>
                             }
 
@@ -309,8 +311,8 @@ else
                                         <span class="participant-contact">@contact</span>
                                     }
                                     <div class="d-flex flex-wrap gap-2">
-                                        <span class="participant-status">@participant.Role</span>
-                                        <span class="participant-status @GetStatusClass(participant)">@GetNormalizedStatus(participant)</span>
+                                        <span class="participant-status">@UiText.EventParticipantRole(participant.Role)</span>
+                                        <span class="participant-status @GetStatusClass(participant)">@UiText.EventParticipantStatus(GetNormalizedStatus(participant))</span>
                                     </div>
                                 </div>
                             }
@@ -351,16 +353,16 @@ else
             <section class="event-invite-callout" aria-labelledby="event-invite-title">
                 <OpenWishIcon Name="envelope" Class="event-invite-icon" />
                 <div class="event-invite-copy">
-                    <h2 class="h5" id="event-invite-title">Accept your invitation to join</h2>
-                    <p>Accept before the organizer draws names so you can be included and add gift ideas for your match.</p>
+                    <h2 class="h5" id="event-invite-title">@UiText.Get("Web.AcceptYourInvitationToJoin")</h2>
+                    <p>@UiText.Get("Web.AcceptBeforeTheOrganizerDrawsNamesSoYouCanBeIncludedAnd")</p>
                 </div>
                 @if (!string.IsNullOrWhiteSpace(PendingInvitationEmail))
                 {
-                    <a class="btn btn-primary" href="@PendingInvitationLink">Review invitation</a>
+                    <a class="btn btn-primary" href="@PendingInvitationLink">@UiText.Get("Web.ReviewInvitation")</a>
                 }
                 else
                 {
-                    <a class="btn btn-primary" href="/events">Open my invitations</a>
+                    <a class="btn btn-primary" href="/events">@UiText.Get("Web.OpenMyInvitations")</a>
                 }
             </section>
         }
@@ -382,17 +384,17 @@ else
     private IReadOnlyList<PageSection> Sections =>
     [
         .. (_event?.IsGiftExchange == true && _event.NamesDrawnOn.HasValue
-            ? new PageSection[] { new("match", "My match", "gift") } : []),
+            ? new PageSection[] { new("match", UiText.Get("Web.MyMatch"), "gift") } : []),
         .. (ShowsExchangeSetup && !_event!.NamesDrawnOn.HasValue
-            ? new PageSection[] { new("setup", "Exchange setup", "clipboard") } : []),
-        .. (_isOwner ? new PageSection[] { new("event-invitations", "Invitations", "envelope") } : []),
-        new("event-wishlists", "Wishlists", "list-ul"),
-        new("overview", "Event details", "calendar-event"),
-        new("reserved", "My reservations", "box-seam"),
+            ? new PageSection[] { new("setup", UiText.Get("Web.ExchangeSetup"), "clipboard") } : []),
+        .. (_isOwner ? new PageSection[] { new("event-invitations", UiText.Get("Web.Invitations"), "envelope") } : []),
+        new("event-wishlists", UiText.Get("Web.Wishlists"), "list-ul"),
+        new("overview", UiText.Get("Web.EventDetails"), "calendar-event"),
+        new("reserved", UiText.Get("Web.MyReservations"), "box-seam"),
         .. (_event?.IsGiftExchange == true && _isOwner
-            ? new PageSection[] { new("gift-exchange", "Manage draw", "gear") } : []),
+            ? new PageSection[] { new("gift-exchange", UiText.Get("Web.ManageDraw"), "gear") } : []),
         .. (_isOwner && HasEventElapsed
-            ? new PageSection[] { new("run-again", "Run again", "arrow-clockwise") } : []),
+            ? new PageSection[] { new("run-again", UiText.Get("Web.RunAgain"), "arrow-clockwise") } : []),
     ];
     // Wishlist steps follow the draw, so the checklist stays available until assignments are revealed.
     private bool ShowsExchangeSetup =>
@@ -413,9 +415,9 @@ else
 
     private string EventTypeLabel => _event?.IsGiftExchange == true
         ? string.Equals(_event.GiftExchangeStyle, "SecretSanta", StringComparison.Ordinal)
-            ? "Gift exchange · Secret Santa style"
-            : "Gift exchange"
-        : "Celebration";
+            ? UiText.Get("Web.GiftExchangeSecretSantaStyle")
+            : UiText.Get("Web.GiftExchange")
+        : UiText.Get("Web.Celebration");
 
     protected override async Task OnInitializedAsync()
     {
@@ -494,7 +496,7 @@ else
             if (loadVersion == _loadVersion && string.Equals(EventId, eventId, StringComparison.Ordinal))
             {
                 _isUnavailable = _event is null && IsUnavailable(ex);
-                _loadError = _isUnavailable ? null : "We couldn't load this event. Check your connection and try again.";
+                _loadError = _isUnavailable ? null : UiText.Get("Web.WeCouldntLoadThisEventCheckYourConnectionAndTryAgain");
             }
             return false;
         }
@@ -574,7 +576,7 @@ else
             return eventUser.InviteeEmail!;
         }
 
-        return "Pending Invitation";
+        return UiText.Get("Web.PendingInvitation");
     }
 
     private static string? GetParticipantContactDetail(EventUserModel eventUser)
@@ -604,7 +606,7 @@ else
             return _event!.CreatedBy!.Email!;
         }
 
-        return "Event Owner";
+        return UiText.Get("Web.EventOwner");
     }
 
     private string? GetOwnerContactDetail()

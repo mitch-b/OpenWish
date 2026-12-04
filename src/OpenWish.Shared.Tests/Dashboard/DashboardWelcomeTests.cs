@@ -196,8 +196,7 @@ public class DashboardWelcomeTests
 
         var welcome = DashboardWelcome.Create(UserId, [Wishlist(1)], [evt], [], [], _now);
 
-        var budget = 75m.ToString("C", CultureInfo.CurrentCulture);
-        Assert.Equal($"Names have been drawn and the budget is {budget}. Open the event to see who you're shopping for.", welcome.Message);
+        Assert.Equal("Names have been drawn and the budget is $75.00. Open the event to see who you're shopping for.", welcome.Message);
         Assert.DoesNotContain("Jordan", welcome.Headline + welcome.Message);
     }
 

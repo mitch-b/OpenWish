@@ -17,6 +17,8 @@ document.addEventListener("submit", async event => {
         }
         location.reload();
     } catch {
+        // A native post would redirect without the private invitation fragment, so a guest stays here to retry.
+        if (pendingGuestAccessFragment && location.pathname === "/guest") return;
         HTMLFormElement.prototype.submit.call(form);
     }
 });

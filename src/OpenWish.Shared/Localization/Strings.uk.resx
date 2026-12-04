@@ -2799,9 +2799,6 @@
   <data name="Web.FinishSigningIn" xml:space="preserve">
     <value>Завершити вхід</value>
   </data>
-  <data name="Web.First" xml:space="preserve">
-    <value>Перше.</value>
-  </data>
   <data name="Web.FlexibleForAnyOccasion" xml:space="preserve">
     <value>Флексибильна для будь-якої нагоди.</value>
   </data>
@@ -3093,9 +3090,6 @@
   <data name="Web.IfAnEligibleAccountMatchesWeWillEmailAPasswordResetLink" xml:space="preserve">
     <value>Якщо знайдемо відповідний обліковий запис, надішлемо посилання для скидання пароля.</value>
   </data>
-  <data name="Web.IfShownThenTap" xml:space="preserve">
-    <value>якщо показано, то натисніть</value>
-  </data>
   <data name="Web.IfSomeoneSharedThisLinkWithYouAskThemToCheckThat" xml:space="preserve">
     <value>Якщо хтось надіслав вам це посилання, попросіть перевірити, чи відкрито доступ для вашого облікового запису.</value>
   </data>
@@ -3119,9 +3113,6 @@
   </data>
   <data name="Web.InDays" xml:space="preserve">
     <value>через {0} дн.</value>
-  </data>
-  <data name="Web.InSafariOpenThe" xml:space="preserve">
-    <value>У Safari відкрийте меню</value>
   </data>
   <data name="Web.InYourAssistantAddARemoteMCPServerUsingThisAddress" xml:space="preserve">
     <value>Додайте віддалений сервер MCP у налаштуваннях помічника за цією адресою.</value>
@@ -3684,17 +3675,11 @@
   <data name="Web.MediumPriority2" xml:space="preserve">
     <value>Середній пріоритет</value>
   </data>
-  <data name="Web.MenuIfYouDontSeeShareTap" xml:space="preserve">
-    <value>Якщо кнопки «Поділитися» немає, натисніть</value>
-  </data>
   <data name="Web.MinimumPrice" xml:space="preserve">
     <value>Мінімальна ціна</value>
   </data>
   <data name="Web.Month" xml:space="preserve">
     <value>Місяць</value>
-  </data>
-  <data name="Web.More" xml:space="preserve">
-    <value>Більше</value>
   </data>
   <data name="Web.MoreActions" xml:space="preserve">
     <value>Більше дій</value>
@@ -4238,9 +4223,6 @@
   </data>
   <data name="Web.OptionalYourPhoneNumberIsNotShownOnWishlistsOrEvents" xml:space="preserve">
     <value>Необов’язково. Ваш номер телефону не показується у списках бажань і подіях.</value>
-  </data>
-  <data name="Web.Or" xml:space="preserve">
-    <value>або</value>
   </data>
   <data name="Web.OrGoogleAuthenticatorFor" xml:space="preserve">
     <value>або Google Authenticator для</value>
@@ -5834,9 +5816,6 @@
   </data>
   <data name="Web.TurnOffTwoFactorAuthentication2FA" xml:space="preserve">
     <value>Вимкнути двофакторну автентифікацію (2FA)</value>
-  </data>
-  <data name="Web.TurnOn" xml:space="preserve">
-    <value>Увімкнути</value>
   </data>
   <data name="Web.TwoFactorAuthentication" xml:space="preserve">
     <value>Двофакторна автентифікація</value>
@@ -7547,5 +7526,20 @@
   </data>
   <data name="PastMatches.Unavailable" xml:space="preserve">
     <value>Обмін «{0}» скинуто або видалено, тому його пари недоступні. До жеребкування виберіть інший обмін або дозвольте повторення пар.</value>
+  </data>
+  <data name="Install.IosShare" xml:space="preserve">
+    <value>У Safari відкрийте меню {0}. Якщо кнопки «Поділитися» немає, спершу натисніть {1}.</value>
+  </data>
+  <data name="Install.IosAdd" xml:space="preserve">
+    <value>Виберіть {0}.</value>
+  </data>
+  <data name="Install.IosOpen" xml:space="preserve">
+    <value>Увімкніть {0}, якщо цей параметр є, а потім натисніть {1}.</value>
+  </data>
+  <data name="Install.BrowserChoose" xml:space="preserve">
+    <value>Виберіть {0} або {1}.</value>
+  </data>
+  <data name="Web.More" xml:space="preserve">
+    <value>Більше</value>
   </data>
 </root>

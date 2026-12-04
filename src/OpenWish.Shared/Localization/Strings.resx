@@ -2799,9 +2799,6 @@
   <data name="Web.FinishSigningIn" xml:space="preserve">
     <value>Finish signing in</value>
   </data>
-  <data name="Web.First" xml:space="preserve">
-    <value>first.</value>
-  </data>
   <data name="Web.FlexibleForAnyOccasion" xml:space="preserve">
     <value>Flexible for any occasion.</value>
   </data>
@@ -3093,9 +3090,6 @@
   <data name="Web.IfAnEligibleAccountMatchesWeWillEmailAPasswordResetLink" xml:space="preserve">
     <value>If an eligible account matches, we will email a password reset link.</value>
   </data>
-  <data name="Web.IfShownThenTap" xml:space="preserve">
-    <value>if shown, then tap</value>
-  </data>
   <data name="Web.IfSomeoneSharedThisLinkWithYouAskThemToCheckThat" xml:space="preserve">
     <value>If someone shared this link with you, ask them to check that it was shared with the account you're using.</value>
   </data>
@@ -3119,9 +3113,6 @@
   </data>
   <data name="Web.InDays" xml:space="preserve">
     <value>in {0} days</value>
-  </data>
-  <data name="Web.InSafariOpenThe" xml:space="preserve">
-    <value>In Safari, open the</value>
   </data>
   <data name="Web.InYourAssistantAddARemoteMCPServerUsingThisAddress" xml:space="preserve">
     <value>In your assistant, add a remote MCP server using this address.</value>
@@ -3684,17 +3675,11 @@
   <data name="Web.MediumPriority2" xml:space="preserve">
     <value>Medium Priority</value>
   </data>
-  <data name="Web.MenuIfYouDontSeeShareTap" xml:space="preserve">
-    <value>menu. If you don't see Share, tap</value>
-  </data>
   <data name="Web.MinimumPrice" xml:space="preserve">
     <value>Minimum price</value>
   </data>
   <data name="Web.Month" xml:space="preserve">
     <value>Month</value>
-  </data>
-  <data name="Web.More" xml:space="preserve">
-    <value>More</value>
   </data>
   <data name="Web.MoreActions" xml:space="preserve">
     <value>More actions</value>
@@ -4238,9 +4223,6 @@
   </data>
   <data name="Web.OptionalYourPhoneNumberIsNotShownOnWishlistsOrEvents" xml:space="preserve">
     <value>Optional. Your phone number is not shown on wishlists or events.</value>
-  </data>
-  <data name="Web.Or" xml:space="preserve">
-    <value>or</value>
   </data>
   <data name="Web.OrGoogleAuthenticatorFor" xml:space="preserve">
     <value>or Google Authenticator for</value>
@@ -5834,9 +5816,6 @@
   </data>
   <data name="Web.TurnOffTwoFactorAuthentication2FA" xml:space="preserve">
     <value>Turn off two-factor authentication (2FA)</value>
-  </data>
-  <data name="Web.TurnOn" xml:space="preserve">
-    <value>Turn on</value>
   </data>
   <data name="Web.TwoFactorAuthentication" xml:space="preserve">
     <value>Two-factor authentication</value>
@@ -7547,5 +7526,20 @@
   </data>
   <data name="PastMatches.Unavailable" xml:space="preserve">
     <value>{0} was reset or deleted, so its matches can't be checked. Choose another exchange or allow repeat matches before you draw.</value>
+  </data>
+  <data name="Install.IosShare" xml:space="preserve">
+    <value>In Safari, open the {0} menu. If you don't see Share, tap {1} first.</value>
+  </data>
+  <data name="Install.IosAdd" xml:space="preserve">
+    <value>Choose {0}.</value>
+  </data>
+  <data name="Install.IosOpen" xml:space="preserve">
+    <value>Turn on {0} if shown, then tap {1}.</value>
+  </data>
+  <data name="Install.BrowserChoose" xml:space="preserve">
+    <value>Choose {0} or {1}.</value>
+  </data>
+  <data name="Web.More" xml:space="preserve">
+    <value>More</value>
   </data>
 </root>

@@ -1,3 +1,6 @@
+@using System.Globalization
+@using System.Net
+
 <section class="app-install @(Banner ? "app-install-banner" : "app-install-account")"
          data-app-install="@(Banner ? "banner" : "account")"
          aria-labelledby="@HeadingId" hidden="@Banner">
@@ -52,17 +55,24 @@
 
     private string HeadingId => Banner ? "app-install-banner-heading" : "app-install-account-heading";
 
+    // Whole translated sentences keep word order correct; menu labels are emphasized inside them.
+    private static MarkupString Step(string key, params string[] labelKeys) =>
+        new(string.Format(
+            CultureInfo.CurrentCulture,
+            WebUtility.HtmlEncode(UiText.Get(key)),
+            labelKeys.Select(label => (object)$"<strong>{WebUtility.HtmlEncode(UiText.Get(label))}</strong>").ToArray()));
+
     private static readonly RenderFragment InstallSteps =
         @<text>
             <ol data-install-ios hidden>
-                <li>@UiText.Get("Web.InSafariOpenThe") <strong>@UiText.Get("Web.Share")</strong> @UiText.Get("Web.MenuIfYouDontSeeShareTap") <strong>@UiText.Get("Web.More")</strong> @UiText.Get("Web.First")</li>
-                <li>@UiText.Get("Web.Choose") <strong>@UiText.Get("Web.AddToHomeScreen")</strong>.</li>
-                <li>@UiText.Get("Web.TurnOn") <strong>@UiText.Get("Web.OpenAsWebApp")</strong> @UiText.Get("Web.IfShownThenTap") <strong>@UiText.Get("Web.Add")</strong>.</li>
+                <li>@Step("Install.IosShare", "Web.Share", "Web.More")</li>
+                <li>@Step("Install.IosAdd", "Web.AddToHomeScreen")</li>
+                <li>@Step("Install.IosOpen", "Web.OpenAsWebApp", "Web.Add")</li>
             </ol>
             <div data-install-browser>
                 <ol>
                     <li>@UiText.Get("Web.OpenYourBrowsersMenu")</li>
-                    <li>@UiText.Get("Web.Choose") <strong>@UiText.Get("Web.InstallApp")</strong> @UiText.Get("Web.Or") <strong>@UiText.Get("Web.AddToHomeScreen2")</strong>.</li>
+                    <li>@Step("Install.BrowserChoose", "Web.InstallApp", "Web.AddToHomeScreen2")</li>
                 </ol>
                 <p class="app-install-note">@UiText.Get("Web.DontSeeEitherOptionTryABrowserThatSupportsInstallingWebApps")</p>
             </div>

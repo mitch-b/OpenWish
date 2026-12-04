@@ -1117,6 +1117,7 @@ public class EventService(
             .AsNoTracking()
             .Include(e => e.CreatedBy)
             .Include(e => e.CopiedFromEvent)
+            .Include(e => e.AvoidPairingsFromEvent)
             .Include(e => e.EventUsers)
                 .ThenInclude(eu => eu.User)
             .Include(e => e.EventWishlists
@@ -1139,14 +1140,17 @@ public class EventService(
         }
 
         var eventModel = eventEntity.ToModel();
-        if (!IsEventOwner(eventEntity, requestingUserId) || eventEntity.CopiedFromEvent?.Deleted == true)
+        var isOwner = IsEventOwner(eventEntity, requestingUserId);
+        if (!isOwner || eventEntity.CopiedFromEvent?.Deleted == true)
         {
             eventModel.CopiedFromEventPublicId = null;
             eventModel.CopiedFromEventName = null;
         }
-        else if (eventEntity.IsGiftExchange && eventEntity.CopiedFromEvent is { IsGiftExchange: true })
+        if (isOwner && eventEntity.IsGiftExchange && eventEntity.AvoidPairingsFromEvent is { Deleted: false } avoided)
         {
             eventModel.AvoidsPreviousPairings = true;
+            eventModel.AvoidPairingsFromEventPublicId = avoided.PublicId;
+            eventModel.AvoidPairingsFromEventName = avoided.Name;
         }
         if (isPendingInvitee)
         {
@@ -1197,6 +1201,7 @@ public class EventService(
             Date = request.Date.ToUniversalTime(),
             CreatedBy = source.CreatedBy,
             CopiedFromEvent = source,
+            AvoidPairingsFromEvent = request.AvoidPreviousPairings && source.IsGiftExchange && source.NamesDrawnOn.HasValue ? source : null,
             IsRecurring = true,
             Budget = source.Budget,
             IsGiftExchange = source.IsGiftExchange,
@@ -1724,12 +1729,16 @@ public class EventService(
                 NormalizeEmail(pr.TargetInviteeEmail)))
             .ToList();
 
-        // A copied event avoids last year's pairings when the group is large enough to allow it.
+        // When the organizer chose a past exchange, none of its matches may repeat.
         var previousPairings = await LoadPreviousPairingsAsync(context, eventId);
         var assignments = previousPairings.Count > 0
             ? FindCompleteMatching(participants, [.. exclusions, .. previousPairings])
-              ?? DrawNamesWithExclusions(participants, exclusions)
             : DrawNamesWithExclusions(participants, exclusions);
+
+        if (assignments == null && previousPairings.Count > 0 && FindCompleteMatching(participants, exclusions) is not null)
+        {
+            throw new InvalidOperationException("This group can't avoid every match from the past exchange. Choose \"Allow repeat matches\" under Past matches, or invite more people, then try again.");
+        }
 
         if (assignments == null)
         {
@@ -1838,7 +1847,7 @@ public class EventService(
     {
         var previousEventId = await context.Events
             .Where(e => e.Id == eventId)
-            .Select(e => EF.Property<int?>(e, "CopiedFromEventId"))
+            .Select(e => EF.Property<int?>(e, "AvoidPairingsFromEventId"))
             .FirstOrDefaultAsync();
         if (previousEventId is null)
         {
@@ -1847,11 +1856,97 @@ public class EventService(
 
         var previous = await context.GiftExchanges
             .AsNoTracking()
-            .Where(ge => ge.EventId == previousEventId && !ge.Deleted)
+            .Where(ge => ge.EventId == previousEventId && !ge.Deleted && !ge.Event!.Deleted)
             .ToListAsync();
         return previous
             .Select(ge => new PairingExclusion(ge.GiverId, NormalizeEmail(ge.GiverEmail), ge.ReceiverId, NormalizeEmail(ge.ReceiverEmail)))
             .ToList();
+    }
+
+    public async Task<IReadOnlyList<PastExchangeOptionModel>> GetPastExchangeOptionsByPublicIdAsync(string eventPublicId, string ownerId)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var eventEntity = await LoadOwnedEventForPastPairingsAsync(context, eventPublicId, ownerId);
+        return await PastExchangeCandidates(context, eventEntity)
+            .OrderByDescending(e => e.Date)
+            .Take(20)
+            .Select(e => new PastExchangeOptionModel { PublicId = e.PublicId, Name = e.Name, Date = e.Date })
+            .ToListAsync();
+    }
+
+    public async Task<PastExchangeOptionModel?> SetAvoidedPastExchangeByPublicIdAsync(string eventPublicId, string? previousEventPublicId, string ownerId)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await using var transaction = await LockEventRowAsync(context, await context.Events
+            .Where(e => e.PublicId == eventPublicId && !e.Deleted)
+            .Select(e => e.Id)
+            .FirstOrDefaultAsync());
+        var eventEntity = await LoadOwnedEventForPastPairingsAsync(context, eventPublicId, ownerId);
+        if (!eventEntity.IsGiftExchange)
+        {
+            throw new InvalidOperationException("This event is not configured as a gift exchange.");
+        }
+
+        if (eventEntity.NamesDrawnOn.HasValue)
+        {
+            throw new InvalidOperationException("Names are already drawn. Reset the exchange to change past matches.");
+        }
+
+        Event? previous = null;
+        if (!string.IsNullOrWhiteSpace(previousEventPublicId))
+        {
+            previous = await PastExchangeCandidates(context, eventEntity)
+                .FirstOrDefaultAsync(e => e.PublicId == previousEventPublicId)
+                ?? throw new InvalidOperationException("Choose one of your past gift exchanges that already had names drawn.");
+        }
+
+        eventEntity.AvoidPairingsFromEvent = previous;
+        eventEntity.UpdatedOn = DateTimeOffset.UtcNow;
+        await context.SaveChangesAsync();
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync();
+        }
+
+        return previous is null
+            ? null
+            : new PastExchangeOptionModel { PublicId = previous.PublicId, Name = previous.Name, Date = previous.Date };
+    }
+
+    private async Task<Event> LoadOwnedEventForPastPairingsAsync(ApplicationDbContext context, string eventPublicId, string ownerId)
+    {
+        var eventEntity = await context.Events
+            .Include(e => e.CreatedBy)
+            .Include(e => e.EventUsers)
+            .Include(e => e.AvoidPairingsFromEvent)
+            .FirstOrDefaultAsync(e => e.PublicId == eventPublicId && !e.Deleted)
+            ?? throw new KeyNotFoundException($"Event with publicId {eventPublicId} not found");
+
+        if (!IsEventOwner(eventEntity, ownerId))
+        {
+            if (!IsEventMember(eventEntity, ownerId) && !IsPendingInvitee(eventEntity, ownerId))
+            {
+                throw new KeyNotFoundException($"Event with publicId {eventPublicId} not found");
+            }
+
+            throw new UnauthorizedAccessException("Only the event creator can perform this action");
+        }
+
+        return eventEntity;
+    }
+
+    private static IQueryable<Event> PastExchangeCandidates(ApplicationDbContext context, Event eventEntity)
+    {
+        var eventId = eventEntity.Id;
+        var organizerId = eventEntity.CreatedBy.Id;
+        return context.Events.Where(e =>
+            e.Id != eventId &&
+            !e.Deleted &&
+            e.IsGiftExchange &&
+            e.NamesDrawnOn != null &&
+            e.CreatedBy.Id == organizerId);
     }
 
     public async Task<EventModel> DrawNamesByPublicIdAsync(string eventPublicId, string ownerId)

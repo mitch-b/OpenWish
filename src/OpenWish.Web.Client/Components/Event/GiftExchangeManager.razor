@@ -25,6 +25,13 @@
                     </div>
                 </div>
 
+                @if (Event.AvoidsPreviousPairings)
+                {
+                    <div class="mt-4">
+                        <PastMatchesSetting Event="@Event" CurrentUserId="@CurrentUserId" />
+                    </div>
+                }
+
                 @if (Event.AssignmentsRevealedOn.HasValue)
                 {
                     <p class="text-muted mt-4 mb-0">Assignments were revealed to the group on @Event.AssignmentsRevealedOn.Value.ToLocalTime().ToString("MMMM d, yyyy"), so the exchange can no longer be reset.</p>
@@ -210,6 +217,10 @@
                         }
                     </div>
                 }
+
+                <hr />
+
+                <PastMatchesSetting Event="@Event" CurrentUserId="@CurrentUserId" />
 
                 <hr />
 

@@ -10,6 +10,16 @@
     padding-inline-end: .75rem;
 }
 
+/* Keep the section menu in reach while a long section scrolls. */
+@media (min-width: 900.02px) {
+    .page-sections-menu {
+        position: sticky;
+        top: 1rem;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+    }
+}
+
 .page-sections-menu ul {
     display: grid;
     gap: .25rem;

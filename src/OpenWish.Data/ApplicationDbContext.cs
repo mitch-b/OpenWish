@@ -59,6 +59,11 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .OnDelete(DeleteBehavior.NoAction);
 
         modelBuilder.Entity<Event>()
+            .HasOne(e => e.AvoidPairingsFromEvent)
+            .WithMany()
+            .OnDelete(DeleteBehavior.NoAction);
+
+        modelBuilder.Entity<Event>()
             .Property(e => e.Budget)
             .HasColumnType("decimal(11,2)");
 

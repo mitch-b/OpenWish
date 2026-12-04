@@ -11,7 +11,9 @@ public class EventModel : BaseEntityModel
     public ApplicationUserModel? CreatedBy { get; set; }
     public string? CopiedFromEventPublicId { get; set; } // Only populated for the organizer
     public string? CopiedFromEventName { get; set; } // Only populated for the organizer
-    public bool AvoidsPreviousPairings { get; set; } // Only populated for the organizer of a copied gift exchange
+    public bool AvoidsPreviousPairings { get; set; } // Only populated for the organizer
+    public string? AvoidPairingsFromEventPublicId { get; set; } // Only populated for the organizer
+    public string? AvoidPairingsFromEventName { get; set; } // Only populated for the organizer
     public bool IsRecurring { get; set; } // Indicates if the event is recurring
     [Range(typeof(decimal), "0", "999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true, ErrorMessage = "Enter a budget of $0 or more, or leave it blank.")]
     public decimal? Budget { get; set; } // Budget for the event

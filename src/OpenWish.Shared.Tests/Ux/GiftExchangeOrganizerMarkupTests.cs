@@ -17,6 +17,29 @@ public class GiftExchangeOrganizerMarkupTests
     }
 
     [Fact]
+    public void SetupSteps_CompleteInvitesOnceAnyoneIsInvitedAndPutWishlistsAfterTheDraw()
+    {
+        var setup = ReadEventComponent("SecretSantaSetup.razor");
+
+        Assert.Contains("IsComplete=\"@(InvitedCount > 0)\"", setup, StringComparison.Ordinal);
+        var draw = setup.IndexOf("Title=\"@DrawStepTitle\"", StringComparison.Ordinal);
+        var ownWishlist = setup.IndexOf("Title=\"Add your wishlist\"", StringComparison.Ordinal);
+        var everyone = setup.IndexOf("Title=\"Check everyone's wishlists\"", StringComparison.Ordinal);
+        Assert.True(draw > 0 && draw < ownWishlist && ownWishlist < everyone);
+    }
+
+    [Fact]
+    public void PastMatches_SaveBehindAHydratedButtonWithABusyLabel()
+    {
+        var markup = ReadEventComponent("PastMatchesSetting.razor");
+
+        Assert.Contains("disabled=\"@(!HasChanges || _saving || !RendererInfo.IsInteractive)\"", markup, StringComparison.Ordinal);
+        Assert.Contains("<span class=\"spinner-border spinner-border-sm\" aria-hidden=\"true\"></span>\n                    <span>Saving...</span>", markup.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("<label for=\"past-matches-select\"", markup, StringComparison.Ordinal);
+        Assert.Contains("<PastMatchesSetting", ReadEventComponent("GiftExchangeManager.razor"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SetupStep_QuietActionsKeepMobileTouchTargets()
     {
         var styles = ReadEventComponent("SetupStep.razor.css");

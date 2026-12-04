@@ -1,10 +1,10 @@
 name: Validate
 
 # Required checks must report for every PR, including documentation-only changes.
+# Pushes to main are not revalidated: the ruleset requires an up-to-date branch
+# and squash merges, so the PR run already tested the merged tree.
 on:
   pull_request:
-    branches: ["main"]
-  push:
     branches: ["main"]
   merge_group:
   workflow_dispatch:

@@ -240,14 +240,17 @@ per-journey durations to help identify future bottlenecks.
 See [SCREENSHOTS.md](SCREENSHOTS.md) for where permanent documentation,
 pull-request evidence, and release assets belong.
 
-Every pull request targeting `main` and every push to `main` runs the gate in
+Every pull request targeting `main` runs the gate in
 `.github/workflows/validate.yml`, including documentation-only changes. Do not
 add workflow-level `paths` filters: skipped required workflows leave checks
-pending and prevent merging.
+pending and prevent merging. Pushes to `main` are not revalidated because the
+ruleset requires an up-to-date branch and squash merges, so the PR run already
+tested the merged tree. The `screenshots` workflow skips pushes to `main` for
+the same reason. Re-enable those push triggers if either rule changes.
 
 Validation also supports merge-group events and manual dispatch. New pushes
-cancel obsolete runs for the same PR, but do not cancel validation of `main`
-or image publication. Both jobs have bounded timeouts and retain diagnostic
+cancel obsolete runs for the same PR, but do not cancel image publication.
+Both jobs have bounded timeouts and retain diagnostic
 artifacts for 14 days. The browser script saves web logs even on failure
 before removing its temporary containers.
 
@@ -267,9 +270,12 @@ bypass protection, or repeatedly retry an unexplained failure until it passes.
 The Copilot setup workflow installs the same .NET channel as validation,
 checks Docker/Compose availability, and restores the complete solution.
 
-The Docker image workflow in `.github/workflows/docker-image.yml` remains
-path-filtered because it is not a required merge check. Add new image-build
-inputs to that workflow's filter when needed.
+The Docker image workflow in `.github/workflows/docker-image.yml` is not a
+required merge check. Pushes to `main` that touch `src/` build and publish both
+platforms. Pull requests rebuild both platforms only when an image input
+changes (Dockerfiles, project files, `src/*.props`, `nuget.config`, or the
+workflow). Browser validation already builds the amd64 image for every PR.
+Add new image-build inputs to the PR filter when needed.
 PR image builds do not log into the registry; only pushes to `main` authenticate
 and publish, so fork PRs do not require package-write credentials.
 

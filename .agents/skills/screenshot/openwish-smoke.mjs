@@ -1858,14 +1858,9 @@ async function verifyOwnerJourney(browser, manifest, results) {
   await assertVisible(page, "Add your wishlist");
   await assertVisible(page, "Make assignments");
   await page.getByRole("link", { name: "Manage draw", exact: true }).click();
-  const pairingRules = page.locator(".pairing-rules");
-  await page.waitForFunction(() =>
-    document.querySelector(".pairing-rules")?.getAttribute("aria-busy") === "false"
-  );
-  if (await pairingRules.getAttribute("aria-busy") !== "false") {
-    throw new Error("Loaded pairing rules remained marked as busy.");
-  }
-  await page.getByRole("button", { name: "Add exclusion rule" }).waitFor({ state: "visible" });
+  await page.locator('.pairing-rules[aria-busy="false"]').getByRole("button", {
+    name: "Add exclusion rule"
+  }).and(page.locator("button:enabled")).waitFor({ state: "visible" });
   await page.getByRole("link", { name: "Exchange setup", exact: true }).click();
   await page.locator(".gift-exchange-setup").waitFor({ state: "visible" });
   await screenshot(page, "secret-santa-setup.png");

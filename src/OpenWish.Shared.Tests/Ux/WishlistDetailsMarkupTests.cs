@@ -21,6 +21,18 @@ public class WishlistDetailsMarkupTests
     }
 
     [Fact]
+    public void ItemDelete_TreatsAnItemThatBecameUnavailableAsGoneInsteadOfCrashing()
+    {
+        var page = ReadPage("WishlistDetails.razor");
+        var handler = page[page.IndexOf("private async Task ConfirmItemDeleteAsync()", StringComparison.Ordinal)..];
+        handler = handler[..handler.IndexOf("private async Task RemoveDeletedItemAsync", StringComparison.Ordinal)];
+
+        // Interactive Server throws KeyNotFoundException; the HTTP client surfaces the API's 404.
+        Assert.Contains("ex is KeyNotFoundException or HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound }", handler, StringComparison.Ordinal);
+        Assert.Contains("is no longer available, so it was removed from the list.", handler, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ItemActions_AreQuietNamedIconButtonsGuardedUntilInteractive()
     {
         var list = ReadWishlistComponent("WishlistItemList.razor");

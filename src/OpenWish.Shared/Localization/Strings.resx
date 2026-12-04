@@ -7542,4 +7542,7 @@
   <data name="Web.More" xml:space="preserve">
     <value>More</value>
   </data>
+  <data name="Wishlist.ItemNoLongerAvailable" xml:space="preserve">
+    <value>"{0}" is no longer available, so it was removed from the list.</value>
+  </data>
 </root>

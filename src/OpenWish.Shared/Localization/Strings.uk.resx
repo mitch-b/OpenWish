@@ -7542,4 +7542,7 @@
   <data name="Web.More" xml:space="preserve">
     <value>Більше</value>
   </data>
+  <data name="Wishlist.ItemNoLongerAvailable" xml:space="preserve">
+    <value>Ідея «{0}» більше недоступна, тому її прибрано зі списку.</value>
+  </data>
 </root>

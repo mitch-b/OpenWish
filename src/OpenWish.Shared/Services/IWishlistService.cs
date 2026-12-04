@@ -207,8 +207,9 @@ public interface IWishlistService
     /// <summary>Removes an item from a wishlist by its public ID.</summary>
     /// <param name="wishlistPublicId">The public wishlist identifier.</param>
     /// <param name="itemId">The internal item ID to remove.</param>
+    /// <param name="userId">The user requesting the change.</param>
     /// <returns>True if the item was successfully removed.</returns>
-    Task<bool> RemoveItemFromWishlistByPublicIdAsync(string wishlistPublicId, int itemId);
+    Task<bool> RemoveItemFromWishlistByPublicIdAsync(string wishlistPublicId, int itemId, string userId);
 
     /// <summary>Updates an item in a wishlist by internal IDs.</summary>
     /// <param name="wishlistId">The internal wishlist ID.</param>
@@ -221,11 +222,12 @@ public interface IWishlistService
     /// <param name="wishlistPublicId">The public wishlist identifier.</param>
     /// <param name="itemId">The internal item ID to update.</param>
     /// <param name="item">The updated item model.</param>
+    /// <param name="userId">The user requesting the change.</param>
     /// <returns>The updated item model.</returns>
-    Task<WishlistItemModel> UpdateWishlistItemByPublicIdAsync(string wishlistPublicId, int itemId, WishlistItemModel item);
+    Task<WishlistItemModel> UpdateWishlistItemByPublicIdAsync(string wishlistPublicId, int itemId, WishlistItemModel item, string userId);
 
     /// <summary>Updates an item using only the public wishlist and item identifiers.</summary>
-    Task<WishlistItemModel> UpdateWishlistItemByPublicIdAsync(string wishlistPublicId, string itemPublicId, WishlistItemModel item);
+    Task<WishlistItemModel> UpdateWishlistItemByPublicIdAsync(string wishlistPublicId, string itemPublicId, WishlistItemModel item, string userId);
 
     /// <summary>Sets whether an item is highlighted as one of the wishlist owner's most wanted ideas.</summary>
     /// <summary>
@@ -293,14 +295,16 @@ public interface IWishlistService
     /// <summary>Lists all comments on a wishlist item by internal IDs.</summary>
     /// <param name="wishlistId">The internal wishlist ID.</param>
     /// <param name="itemId">The internal item ID.</param>
+    /// <param name="requestingUserId">The user requesting the comments.</param>
     /// <returns>Collection of comment models.</returns>
-    Task<IEnumerable<ItemCommentModel>> GetItemCommentsAsync(int wishlistId, int itemId);
+    Task<IEnumerable<ItemCommentModel>> GetItemCommentsAsync(int wishlistId, int itemId, string requestingUserId);
 
     /// <summary>Lists all comments on a wishlist item by public IDs.</summary>
     /// <param name="wishlistPublicId">The public wishlist identifier.</param>
     /// <param name="itemId">The internal item ID.</param>
+    /// <param name="requestingUserId">The user requesting the comments.</param>
     /// <returns>Collection of comment models.</returns>
-    Task<IEnumerable<ItemCommentModel>> GetItemCommentsByPublicIdAsync(string wishlistPublicId, int itemId);
+    Task<IEnumerable<ItemCommentModel>> GetItemCommentsByPublicIdAsync(string wishlistPublicId, int itemId, string requestingUserId);
 
     /// <summary>Removes a comment from an item, verifying the user is the comment author.</summary>
     /// <param name="commentId">The internal comment ID.</param>

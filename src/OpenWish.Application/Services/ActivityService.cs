@@ -39,14 +39,25 @@ public class ActivityService(IDbContextFactory<ApplicationDbContext> contextFact
     public async Task<IEnumerable<ActivityLogModel>> GetUserActivityFeedAsync(string userId, int count = 20, int skip = 0)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
+        var friendIds = await context.Friends
+            .Where(f => f.UserId == userId && !f.Deleted)
+            .Select(f => f.FriendUserId)
+            .ToListAsync();
+        var accessibleWishlistIds = AccessibleWishlistIds(context, userId, friendIds);
         var activities = await context.ActivityLogs
             .Where(a => a.UserId == userId && !a.Deleted &&
                 (!a.WishlistId.HasValue ||
                  (a.Wishlist != null && !a.Wishlist.Deleted) ||
                  a.ActivityType == "WishlistDeleted") &&
                 (!a.WishlistItemId.HasValue ||
-                 (a.WishlistItem != null && !a.WishlistItem.Deleted) ||
-                 a.ActivityType == "ItemRemoved"))
+                 (a.WishlistItem != null &&
+                  (!a.WishlistItem.Deleted || a.ActivityType == "ItemRemoved") &&
+                  a.WishlistItem.Wishlist != null &&
+                  accessibleWishlistIds.Contains(a.WishlistItem.WishlistId) &&
+                  (!a.WishlistItem.IsPrivate || a.WishlistItem.Wishlist.OwnerId == userId) &&
+                  (a.WishlistItem.ReceivedOn == null && a.WishlistItem.ArchivedOn == null ||
+                   a.WishlistItem.Wishlist.OwnerId == userId) &&
+                  (!a.WishlistItem.IsHiddenFromOwner || a.WishlistItem.Wishlist.OwnerId != userId))))
             .OrderByDescending(a => a.CreatedOn)
             .Skip(skip)
             .Take(count)
@@ -67,25 +78,7 @@ public class ActivityService(IDbContextFactory<ApplicationDbContext> contextFact
             .Select(f => f.FriendUserId)
             .ToListAsync();
 
-        var accessibleWishlistIds = context.Wishlists
-            .Where(w => !w.Deleted && (!w.IsArchived || w.OwnerId == userId) &&
-                (w.OwnerId == userId ||
-                 context.WishlistPermissions.Any(permission =>
-                     permission.WishlistId == w.Id &&
-                     permission.UserId == userId &&
-                     !permission.Deleted) ||
-                 (!w.IsPrivate &&
-                  !w.IsFriendsOnly &&
-                  friendIds.Contains(w.OwnerId)) ||
-                 (!w.IsPrivate &&
-                  w.EventId.HasValue &&
-                  !w.Event.Deleted &&
-                  (w.Event.CreatedBy.Id == userId ||
-                   w.Event.EventUsers.Any(eventUser =>
-                       eventUser.UserId == userId &&
-                       eventUser.Status == "Accepted" &&
-                       !eventUser.Deleted)))))
-            .Select(w => w.Id);
+        var accessibleWishlistIds = AccessibleWishlistIds(context, userId, friendIds);
 
         var activities = await context.ActivityLogs
             .Where(a =>
@@ -116,6 +109,28 @@ public class ActivityService(IDbContextFactory<ApplicationDbContext> contextFact
 
         return RemoveUserEmails(activities.Select(entity => entity.ToModel()).ToList());
     }
+
+    // Mirrors WishlistService access rules so activity never reveals lists the viewer can no longer open.
+    private static IQueryable<int> AccessibleWishlistIds(ApplicationDbContext context, string userId, List<string> friendIds) =>
+        context.Wishlists
+            .Where(w => !w.Deleted && (!w.IsArchived || w.OwnerId == userId) &&
+                (w.OwnerId == userId ||
+                 context.WishlistPermissions.Any(permission =>
+                     permission.WishlistId == w.Id &&
+                     permission.UserId == userId &&
+                     !permission.Deleted) ||
+                 (!w.IsPrivate &&
+                  !w.IsFriendsOnly &&
+                  friendIds.Contains(w.OwnerId)) ||
+                 (!w.IsPrivate &&
+                  w.EventId.HasValue &&
+                  !w.Event.Deleted &&
+                  (w.Event.CreatedBy.Id == userId ||
+                   w.Event.EventUsers.Any(eventUser =>
+                       eventUser.UserId == userId &&
+                       eventUser.Status == "Accepted" &&
+                       !eventUser.Deleted)))))
+            .Select(w => w.Id);
 
     public async Task<IEnumerable<ActivityLogModel>> GetWishlistActivityAsync(
         int wishlistId,

@@ -22,14 +22,14 @@
 @inject IBaseUriService BaseUriService
 @inject IHttpContextAccessor HttpContextAccessor
 
-<PageTitle>Finish signing in</PageTitle>
+<PageTitle>@UiText.Get("Web.FinishSigningIn")</PageTitle>
 
 <div class="auth-page auth-page-compact">
     <header class="auth-heading">
         <span class="auth-mark"><OpenWishIcon Name="person-check" /></span>
         <div>
-            <h1>@(currentStep == ExternalLoginStep.LinkExisting ? "Link your account" : "Finish creating your account")</h1>
-            <p>You signed in with @ProviderDisplayName. One more step and you're in.</p>
+            <h1>@(currentStep == ExternalLoginStep.LinkExisting ? UiText.Get("Web.LinkYourAccount") : UiText.Get("Web.FinishCreatingYourAccount"))</h1>
+            <p>@UiText.Get("Account.ExternalSignedIn", ProviderDisplayName)</p>
         </div>
     </header>
     <section class="auth-card">
@@ -37,36 +37,36 @@
         @if (currentStep == ExternalLoginStep.LinkExisting)
         {
             <p class="auth-card-text">
-                We found an OpenWish account that uses <strong>@LinkExisting.Email</strong>.
-                Link it to <strong>@ProviderDisplayName</strong> so you can sign in with that provider next time.
+                @UiText.Get("Web.WeFoundAnOpenWishAccountThatUses") <strong>@LinkExisting.Email</strong>.
+                @UiText.Get("Web.LinkExternalProvider", ProviderDisplayName)
             </p>
             <EditForm Model="LinkExisting" OnValidSubmit="OnLinkExistingAsync" FormName="linkExisting" method="post">
                 <DataAnnotationsValidator />
                 <ValidationSummary class="text-danger" role="alert" />
                 <div class="mb-3">
-                    <label for="LinkExisting.Email" class="form-label">Email</label>
+                    <label for="LinkExisting.Email" class="form-label">@UiText.Get("Web.Email")</label>
                     <InputText @bind-Value="LinkExisting.Email" id="LinkExisting.Email" class="form-control" readonly aria-readonly="true" />
                 </div>
-                <button type="submit" class="w-100 btn btn-lg btn-primary">Link account and sign in</button>
+                <button type="submit" class="w-100 btn btn-lg btn-primary">@UiText.Get("Web.LinkAccountAndSignIn")</button>
             </EditForm>
             <div class="auth-actions">
-                <a class="btn btn-outline-secondary w-100" href="Account/Login">Use a different account</a>
+                <a class="btn btn-outline-secondary w-100" href="Account/Login">@UiText.Get("Web.UseADifferentAccount")</a>
             </div>
         }
         else
         {
             <p class="auth-card-text">
-                We'll create your OpenWish account with <strong>@Input.Email</strong>.
+                @UiText.Get("Web.WellCreateYourOpenWishAccountWith") <strong>@Input.Email</strong>.
             </p>
             <EditForm Model="Input" OnValidSubmit="OnValidSubmitAsync" FormName="confirmation" method="post">
                 <DataAnnotationsValidator />
                 <ValidationSummary class="text-danger" role="alert" />
                 <InputHidden @bind-Value="Input.Email" />
-                <button type="submit" class="w-100 btn btn-lg btn-primary">Create account</button>
+                <button type="submit" class="w-100 btn btn-lg btn-primary">@UiText.Get("Web.CreateAccount")</button>
             </EditForm>
             <p class="auth-switch">
-                Already have an account?
-                <a href="Account/Login">Sign in</a>
+                @UiText.Get("Web.AlreadyHaveAnAccount")
+                <a href="Account/Login">@UiText.Get("Web.SignIn")</a>
             </p>
         }
     </section>
@@ -121,13 +121,13 @@
     {
         if (RemoteError is not null)
         {
-            RedirectManager.RedirectToWithStatus("Account/Login", $"Error from external provider: {RemoteError}", HttpContext);
+            RedirectManager.RedirectToWithStatus("Account/Login", "Error: " + UiText.Get("Web.ExternalProviderError", RemoteError), HttpContext);
         }
 
         var info = await SignInManager.GetExternalLoginInfoAsync();
         if (info is null)
         {
-            RedirectManager.RedirectToWithStatus("Account/Login", "Error loading external login information.", HttpContext);
+            RedirectManager.RedirectToWithStatus("Account/Login", "Error: " + UiText.Get("Web.ExternalLoginInfoError"), HttpContext);
         }
 
         externalLoginInfo = info;
@@ -138,7 +138,7 @@
             Logger.LogWarning("External provider {Provider} did not supply an email address.", externalLoginInfo.ProviderDisplayName);
             RedirectManager.RedirectToWithStatus(
                 "Account/Login",
-                $"Error: {externalLoginInfo.ProviderDisplayName ?? "The external provider"} did not supply an email address. Please update your provider account and try again.",
+                "Error: " + UiText.Get("Web.ExternalProviderAddEmail", externalLoginInfo.ProviderDisplayName ?? UiText.Get("Web.ExternalProvider")),
                 HttpContext);
             return;
         }
@@ -168,14 +168,14 @@
     {
         if (externalLoginInfo is null)
         {
-            RedirectManager.RedirectToWithStatus("Account/Login", "Error loading external login information.", HttpContext);
+            RedirectManager.RedirectToWithStatus("Account/Login", "Error: " + UiText.Get("Web.ExternalLoginInfoError"), HttpContext);
         }
 
         if (string.IsNullOrWhiteSpace(providerEmail))
         {
             RedirectManager.RedirectToWithStatus(
                 "Account/Login",
-                $"Error: {externalLoginInfo.ProviderDisplayName ?? "The external provider"} did not supply an email address.",
+                "Error: " + UiText.Get("Web.ExternalProviderMissingEmail", externalLoginInfo.ProviderDisplayName ?? UiText.Get("Web.ExternalProvider")),
                 HttpContext);
             return;
         }
@@ -211,7 +211,7 @@
 
             RedirectManager.RedirectToWithStatus(
                 "Account/Login",
-                "This account is not allowed to sign in.",
+                "Error: " + UiText.Get("Web.ExternalSignInNotAllowed"),
                 HttpContext);
         }
 
@@ -234,14 +234,14 @@
     {
         if (externalLoginInfo is null)
         {
-            RedirectManager.RedirectToWithStatus("Account/Login", "Error loading external login information during confirmation.", HttpContext);
+            RedirectManager.RedirectToWithStatus("Account/Login", "Error: " + UiText.Get("Web.ExternalLoginConfirmationError"), HttpContext);
         }
 
         if (string.IsNullOrWhiteSpace(providerEmail))
         {
             RedirectManager.RedirectToWithStatus(
                 "Account/Login",
-                $"Error: {externalLoginInfo.ProviderDisplayName ?? "The external provider"} did not supply an email address.",
+                "Error: " + UiText.Get("Web.ExternalProviderMissingEmail", externalLoginInfo.ProviderDisplayName ?? UiText.Get("Web.ExternalProvider")),
                 HttpContext);
             return;
         }
@@ -283,14 +283,14 @@
     {
         if (externalLoginInfo is null)
         {
-            RedirectManager.RedirectToWithStatus("Account/Login", "Error loading external login information during confirmation.", HttpContext);
+            RedirectManager.RedirectToWithStatus("Account/Login", "Error: " + UiText.Get("Web.ExternalLoginConfirmationError"), HttpContext);
         }
 
         var email = LinkExisting.Email;
         var user = await UserManager.FindByEmailAsync(email);
         if (user is null)
         {
-            message = "Error: We couldn't find the existing account that matches this email. Please try registering instead.";
+            message = "Error: " + UiText.Get("Web.WeCouldntFindTheExistingAccountThatMatchesThisEmailPleaseTry");
             currentStep = ExternalLoginStep.RegisterNew;
             return;
         }
@@ -298,14 +298,14 @@
         var externalEmail = externalLoginInfo.Principal.FindFirstValue(ClaimTypes.Email);
         if (string.IsNullOrEmpty(externalEmail))
         {
-            message = "Error: The external provider did not supply an email address.";
+            message = "Error: " + UiText.Get("Web.TheExternalProviderDidNotSupplyAnEmailAddress");
             currentStep = ExternalLoginStep.LinkExisting;
             return;
         }
 
         if (!string.Equals(email, externalEmail, System.StringComparison.OrdinalIgnoreCase))
         {
-            message = "Error: The email used for linking no longer matches the external provider.";
+            message = "Error: " + UiText.Get("Web.TheEmailUsedForLinkingNoLongerMatchesTheExternalProvider");
             currentStep = ExternalLoginStep.LinkExisting;
             return;
         }
@@ -352,7 +352,7 @@
 
             RedirectManager.RedirectToWithStatus(
                 "Account/Login",
-                "This account is not allowed to sign in.",
+                "Error: " + UiText.Get("Web.ExternalSignInNotAllowed"),
                 HttpContext);
         }
 
@@ -402,15 +402,17 @@
 
     private sealed class InputModel
     {
-        [Required]
-        [EmailAddress]
+        [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
+        [EmailAddress(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.EmailAddress))]
+        [Display(Name = nameof(ValidationText.DisplayEmail), ResourceType = typeof(ValidationText))]
         public string Email { get; set; } = "";
     }
 
     private sealed class LinkExistingModel
     {
-        [Required]
-        [EmailAddress]
+        [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
+        [EmailAddress(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.EmailAddress))]
+        [Display(Name = nameof(ValidationText.DisplayEmail), ResourceType = typeof(ValidationText))]
         public string Email { get; set; } = "";
     }
 

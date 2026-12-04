@@ -1,3 +1,5 @@
+using OpenWish.Shared.Localization;
+
 namespace OpenWish.Shared.Dashboard;
 
 public sealed record FirstRunChecklistStep(string Key, string Title, string Description, string Href, string ActionText, bool IsDone);
@@ -9,10 +11,10 @@ public sealed record FirstRunChecklist(bool HasWishlist, bool HasIdea, bool HasF
 
     public IReadOnlyList<FirstRunChecklistStep> Steps =>
     [
-        new("wishlist", "Create a wishlist", "A home for the gifts you'd love to get.", "/wishlists/new", "Create wishlist", HasWishlist),
-        new("idea", "Add your first idea", "Paste a store link or type a note.", "/add", "Add idea", HasIdea),
-        new("friend", "Add a friend", "Invite someone you already know.", "/friends?section=invite", "Find friends", HasFriend),
-        new("event", "Join or create an event", "Plan a gift exchange or an occasion.", "/events/new", "Create event", HasEvent)
+        new("wishlist", UiText.Get("Web.CreateAWishlist"), UiText.Get("Checklist.CreateWishlistHint"), "/wishlists/new", UiText.Get("Web.CreateWishlist"), HasWishlist),
+        new("idea", UiText.Get("Checklist.FirstIdea"), UiText.Get("Checklist.FirstIdeaHint"), "/add", UiText.Get("Checklist.AddIdea"), HasIdea),
+        new("friend", UiText.Get("Web.AddAFriend"), UiText.Get("Checklist.AddFriendHint"), "/friends?section=invite", UiText.Get("Web.FindFriends"), HasFriend),
+        new("event", UiText.Get("Checklist.JoinEvent"), UiText.Get("Checklist.JoinEventHint"), "/events/new", UiText.Get("Checklist.CreateEvent"), HasEvent)
     ];
 
     public int CompletedCount => Steps.Count(step => step.IsDone);

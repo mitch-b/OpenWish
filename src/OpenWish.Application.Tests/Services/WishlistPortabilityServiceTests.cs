@@ -154,7 +154,7 @@ public class WishlistPortabilityServiceTests
     [Theory]
     [InlineData("not json")]
     [InlineData("{\"format\":\"something-else\",\"version\":1}")]
-    [InlineData("{\"format\":\"openwish-wishlists\",\"version\":2}")]
+    [InlineData("{\"format\":\"openwish-wishlists\",\"version\":3}")]
     [InlineData("null")]
     public async Task Read_RejectsFilesThatAreNotUsableExports(string json) =>
         await Assert.ThrowsAsync<InvalidDataException>(() =>

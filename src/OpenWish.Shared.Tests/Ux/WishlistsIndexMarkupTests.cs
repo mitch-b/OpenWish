@@ -69,7 +69,7 @@ public class WishlistsIndexMarkupTests
     private static string ReadComponent(params string[] pathParts)
     {
         var solutionDirectory = FindSolutionDirectory();
-        return File.ReadAllText(Path.Combine([solutionDirectory, .. pathParts])).ReplaceLineEndings("\n");
+        return MarkupSource.Read(Path.Combine([solutionDirectory, .. pathParts])).ReplaceLineEndings("\n");
     }
 
     private static string FindSolutionDirectory()

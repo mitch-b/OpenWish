@@ -10,18 +10,18 @@
     <div class="social-heading">
         <span class="social-heading-icon" aria-hidden="true"><OpenWishIcon Name="people-fill" /></span>
         <div>
-            <h2 id="circles-heading">Circles</h2>
-            <p>Group friends, like Family or Book club, to share a list or invite them to an event in one step. Only you see your circles.</p>
+            <h2 id="circles-heading">@UiText.Get("Web.Circles")</h2>
+            <p>@UiText.Get("Web.GroupFriendsLikeFamilyOrBookClubToShareAListOr")</p>
         </div>
     </div>
 
     <form class="circle-create" @onsubmit="CreateAsync" @onsubmit:preventDefault="true">
-        <label class="form-label" for="new-circle-name">New circle name</label>
+        <label class="form-label" for="new-circle-name">@UiText.Get("Web.NewCircleName")</label>
         <div class="circle-create__row">
             <input id="new-circle-name" class="form-control" maxlength="@CircleRules.MaxNameLength"
-                   autocomplete="off" placeholder="e.g. Family" @bind="_newName" @bind:event="oninput" />
+                   autocomplete="off" placeholder="@UiText.Get("Web.EGFamily")" @bind="_newName" @bind:event="oninput" />
             <button type="submit" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_newName) || !RendererInfo.IsInteractive)">
-                <OpenWishIcon Name="plus-lg" /> Create circle
+                <OpenWishIcon Name="plus-lg" /> @UiText.Get("Web.CreateCircle")
             </button>
         </div>
     </form>
@@ -32,7 +32,7 @@
             <p class="mb-0">@_errorMessage</p>
             @if (_circles is null)
             {
-                <button class="btn btn-outline-danger btn-sm mt-2" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => LoadAsync()">Try again</button>
+                <button class="btn btn-outline-danger btn-sm mt-2" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => LoadAsync()">@UiText.Get("Web.TryAgain")</button>
             }
         </div>
     }
@@ -48,14 +48,14 @@
     {
         <div class="circle-loading" role="status">
             <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-            <span>Loading circles...</span>
+            <span>@UiText.Get("Web.LoadingCircles")</span>
         </div>
     }
     else if (_circles is { Count: 0 })
     {
         <div class="circle-empty" data-testid="circles-empty">
-            <p class="circle-empty__title">No circles yet</p>
-            <p class="circle-empty__copy">Name one above, then add the friends who belong in it. You can share a list or invite a whole circle to an event at once.</p>
+            <p class="circle-empty__title">@UiText.Get("Web.NoCirclesYet")</p>
+            <p class="circle-empty__copy">@UiText.Get("Web.NameOneAboveThenAddTheFriendsWhoBelongInItYou")</p>
         </div>
     }
     else if (_circles is not null)
@@ -68,13 +68,13 @@
                     @if (_renamingId == circle.PublicId)
                     {
                         <form class="circle-rename" @onsubmit="() => RenameAsync(circle)" @onsubmit:preventDefault="true">
-                            <label class="form-label" for="rename-@circle.PublicId">Rename @circle.Name</label>
+                            <label class="form-label" for="rename-@circle.PublicId">@UiText.Get("Web.Rename") @circle.Name</label>
                             <div class="circle-rename__row">
                                 <input id="rename-@circle.PublicId" class="form-control" maxlength="@CircleRules.MaxNameLength"
                                        autocomplete="off" @ref="_renameInput" @bind="_renameValue" @bind:event="oninput" />
                                 <div class="circle-rename__actions">
-                                    <button type="button" class="btn btn-outline-secondary" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => _renamingId = null">Cancel</button>
-                                    <button type="submit" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_renameValue) || !RendererInfo.IsInteractive)">Save</button>
+                                    <button type="button" class="btn btn-outline-secondary" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => _renamingId = null">@UiText.Get("Web.Cancel")</button>
+                                    <button type="submit" class="btn btn-primary" disabled="@(_busy || string.IsNullOrWhiteSpace(_renameValue) || !RendererInfo.IsInteractive)">@UiText.Get("Web.Save")</button>
                                 </div>
                             </div>
                         </form>
@@ -84,32 +84,32 @@
                         <div class="circle-card__header">
                             <div class="circle-card__title">
                                 <h3>@circle.Name</h3>
-                                <span class="circle-card__count">@circle.Members.Count @(circle.Members.Count == 1 ? "friend" : "friends")</span>
+                                <span class="circle-card__count">@UiText.Plural("Circle.FriendCount", circle.Members.Count)</span>
                             </div>
                             @if (_deletingId != circle.PublicId)
                             {
                                 <div class="circle-card__actions">
                                     <button type="button" class="btn btn-outline-secondary btn-sm"
-                                            aria-label="Rename @circle.Name" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => StartRename(circle)">
-                                        <OpenWishIcon Name="pencil" /> Rename
+                                            aria-label="@UiText.Get("Circle.Rename", circle.Name)" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => StartRename(circle)">
+                                        <OpenWishIcon Name="pencil" /> @UiText.Get("Web.Rename")
                                     </button>
                                     <button type="button" class="btn btn-outline-danger btn-sm"
-                                            aria-label="Delete @circle.Name" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => StartDelete(circle)">
-                                        <OpenWishIcon Name="trash" /> Delete
+                                            aria-label="@UiText.Get("Circle.Delete", circle.Name)" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => StartDelete(circle)">
+                                        <OpenWishIcon Name="trash" /> @UiText.Get("Web.Delete")
                                     </button>
                                 </div>
                             }
                         </div>
                         @if (_deletingId == circle.PublicId)
                         {
-                            <div class="circle-confirm" role="group" aria-label="Delete @circle.Name?" data-testid="circle-delete-confirm">
-                                <p class="circle-confirm__title">Delete @circle.Name?</p>
-                                <p class="circle-confirm__copy">Lists shared with this circle stop being shared through it. Your friends stay your friends.</p>
+                            <div class="circle-confirm" role="group" aria-label="@UiText.Get("Web.DeleteNamedCircle", circle.Name)" data-testid="circle-delete-confirm">
+                                <p class="circle-confirm__title">@UiText.Get("Web.Delete") @circle.Name?</p>
+                                <p class="circle-confirm__copy">@UiText.Get("Web.ListsSharedWithThisCircleStopBeingSharedThroughItYourFriends")</p>
                                 <div class="circle-confirm__actions">
-                                    <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => _deletingId = null">Keep circle</button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@(!RendererInfo.IsInteractive)" @onclick="() => _deletingId = null">@UiText.Get("Web.KeepCircle")</button>
                                     <button type="button" class="btn btn-danger btn-sm" disabled="@(_busy || !RendererInfo.IsInteractive)"
-                                            aria-label="Confirm deleting @circle.Name" @onclick="() => DeleteAsync(circle)">
-                                        <OpenWishIcon Name="trash" /> @(_busy ? "Deleting..." : "Delete circle")
+                                            aria-label="@UiText.Get("Circle.ConfirmDelete", circle.Name)" @onclick="() => DeleteAsync(circle)">
+                                        <OpenWishIcon Name="trash" /> @(_busy ? UiText.Get("Web.Deleting2") : UiText.Get("Web.DeleteCircle"))
                                     </button>
                                 </div>
                             </div>
@@ -118,13 +118,13 @@
 
                     @if (circle.Members.Count > 0)
                     {
-                        <ul class="circle-members list-unstyled" aria-label="Friends in @circle.Name">
+                        <ul class="circle-members list-unstyled" aria-label="@UiText.Get("Circle.Members", circle.Name)">
                             @foreach (var member in circle.Members)
                             {
                                 <li class="circle-member">
                                     <span class="circle-member__name">@member.UserName</span>
                                     <button type="button" class="circle-member__remove" disabled="@(_busy || !RendererInfo.IsInteractive)"
-                                            aria-label="Remove @member.UserName from @circle.Name"
+                                            aria-label="@UiText.Get("Circle.RemoveFriend", member.UserName, circle.Name)"
                                             @onclick="() => RemoveMemberAsync(circle, member)">
                                         <OpenWishIcon Name="x" />
                                     </button>
@@ -134,16 +134,16 @@
                     }
                     else
                     {
-                        <p class="circle-card__note">Nobody is in this circle yet.</p>
+                        <p class="circle-card__note">@UiText.Get("Web.NobodyIsInThisCircleYet")</p>
                     }
 
                     @if (available.Count > 0)
                     {
                         <div class="circle-add">
-                            <label class="form-label" for="add-@circle.PublicId">Add a friend<span class="visually-hidden"> to @circle.Name</span></label>
+                            <label class="form-label" for="add-@circle.PublicId">@UiText.Get("Web.AddAFriend")</label>
                             <div class="circle-add__row">
-                                <select id="add-@circle.PublicId" class="form-select" @onchange="args => _selectedFriend[circle.PublicId] = args.Value?.ToString() ?? string.Empty">
-                                    <option value="">Choose a friend...</option>
+                                <select id="add-@circle.PublicId" class="form-select" aria-label="@UiText.Get("Circle.AddFriendTo", circle.Name)" @onchange="args => _selectedFriend[circle.PublicId] = args.Value?.ToString() ?? string.Empty">
+                                    <option value="">@UiText.Get("Web.ChooseAFriend")</option>
                                     @foreach (var friend in available)
                                     {
                                         <option value="@friend.Id" selected="@(_selectedFriend.GetValueOrDefault(circle.PublicId) == friend.Id)">@friend.UserName</option>
@@ -151,16 +151,16 @@
                                 </select>
                                 <button type="button" class="btn btn-outline-primary"
                                         disabled="@(_busy || string.IsNullOrEmpty(_selectedFriend.GetValueOrDefault(circle.PublicId)) || !RendererInfo.IsInteractive)"
-                                        aria-label="Add selected friend to @circle.Name"
+                                        aria-label="@UiText.Get("Circle.AddSelectedFriend", circle.Name)"
                                         @onclick="() => AddMemberAsync(circle)">
-                                    <OpenWishIcon Name="person-plus" /> Add
+                                    <OpenWishIcon Name="person-plus" /> @UiText.Get("Web.Add")
                                 </button>
                             </div>
                         </div>
                     }
                     else if (_friends is { Count: 0 })
                     {
-                        <p class="circle-card__note">Connect with friends first, then add them here. <a href="/friends?section=invite">Invite friends</a></p>
+                        <p class="circle-card__note">@UiText.Get("Web.ConnectWithFriendsFirstThenAddThemHere") <a href="/friends?section=invite">@UiText.Get("Web.InviteFriends")</a></p>
                     }
 
                     @if (circle.Wishlists.Count > 0)
@@ -168,11 +168,11 @@
                         <p class="circle-card__note" data-testid="circle-shared-lists">
                             <OpenWishIcon Name="share" />
                             <span>
-                                Shared with this circle:
+                                @UiText.Get("Web.SharedWithThisCircle")
                                 @for (var index = 0; index < circle.Wishlists.Count; index++)
                                 {
                                     var list = circle.Wishlists[index];
-                                    <a href="@($"/wishlists/{Uri.EscapeDataString(list.PublicId)}/manage?section=sharing")" aria-label="Manage sharing for @list.Name">@list.Name</a>@(index < circle.Wishlists.Count - 1 ? ", " : "")
+                                    <a href="@($"/wishlists/{Uri.EscapeDataString(list.PublicId)}/manage?section=sharing")" aria-label="@UiText.Get("Circle.ManageSharing", list.Name)">@list.Name</a>@(index < circle.Wishlists.Count - 1 ? ", " : "")
                                 }
                             </span>
                         </p>
@@ -182,8 +182,8 @@
                     {
                         <div class="circle-card__footer">
                             <a class="btn btn-outline-primary btn-sm" href="/wishlists?tab=friends&circle=@Uri.EscapeDataString(circle.PublicId)"
-                               aria-label="View lists from @circle.Name">
-                                View their lists <OpenWishIcon Name="arrow-right" />
+                               aria-label="@UiText.Get("Circle.ViewLists", circle.Name)">
+                                @UiText.Get("Web.ViewTheirLists") <OpenWishIcon Name="arrow-right" />
                             </a>
                         </div>
                     }
@@ -223,7 +223,7 @@
         }
     }
 
-    /// <summary>Reloads circles and friends after friendships change elsewhere on the page.</summary>
+    /// <summary>@UiText.Get("Web.ReloadsCirclesAndFriendsAfterFriendshipsChangeElsewhereOnThePage")</summary>
     public Task ReloadAsync() => LoadAsync(silent: true);
 
     private async Task LoadAsync(bool silent = false)
@@ -235,7 +235,7 @@
             _userId ??= await UserContextService.GetUserIdAsync();
             if (_userId is null)
             {
-                _errorMessage = "Sign in again to see your circles.";
+                _errorMessage = UiText.Get("Web.SignInAgainToSeeYourCircles");
                 return;
             }
 
@@ -245,7 +245,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load circles.");
-            _errorMessage = "Your circles could not be loaded. Try again.";
+            _errorMessage = UiText.Get("Web.YourCirclesCouldNotBeLoadedTryAgain");
         }
         finally
         {
@@ -265,7 +265,7 @@
             var circle = await CircleService.CreateCircleAsync(_userId!, name);
             _circles = [.. _circles ?? [], circle];
             _newName = string.Empty;
-            return $"{circle.Name} created. Add the friends who belong in it.";
+            return UiText.Get("Web.CreatedAddTheFriendsWhoBelongInIt", circle.Name);
         });
         if (created)
         {
@@ -292,7 +292,7 @@
         {
             var updated = await CircleService.RenameCircleAsync(_userId!, circle.PublicId, _renameValue);
             _renamingId = null;
-            return (updated, $"Renamed to {updated.Name}.");
+            return (updated, UiText.Get("Web.RenamedTo", updated.Name));
         });
 
     private Task AddMemberAsync(CircleModel circle)
@@ -304,8 +304,8 @@
             _selectedFriend.Remove(circle.PublicId);
             var name = updated.Members.FirstOrDefault(member => member.UserId == friendId)?.UserName ?? "Friend";
             return (updated, circle.Wishlists.Count > 0
-                ? $"{name} added to {updated.Name} and can now see its shared lists."
-                : $"{name} added to {updated.Name}.");
+                ? UiText.Get("Web.AddedToAndCanNowSeeItsSharedLists", name, updated.Name)
+                : UiText.Get("Web.AddedTo", name, updated.Name));
         });
     }
 
@@ -313,7 +313,7 @@
         ChangeAsync(circle, async () =>
         {
             var updated = await CircleService.RemoveMemberAsync(_userId!, circle.PublicId, member.UserId);
-            return (updated, $"{member.UserName} removed from {updated.Name}.");
+            return (updated, UiText.Get("Web.RemovedFrom", member.UserName, updated.Name));
         });
 
     private async Task DeleteAsync(CircleModel circle)
@@ -371,13 +371,13 @@
         }
         catch (KeyNotFoundException)
         {
-            _errorMessage = "That circle no longer exists. Refreshing your circles.";
+            _errorMessage = UiText.Get("Web.ThatCircleNoLongerExistsRefreshingYourCircles");
             await LoadAsync(silent: true);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "A circle change failed.");
-            _errorMessage = "That change could not be saved. Try again.";
+            _errorMessage = UiText.Get("Web.ThatChangeCouldNotBeSavedTryAgain");
         }
         finally
         {

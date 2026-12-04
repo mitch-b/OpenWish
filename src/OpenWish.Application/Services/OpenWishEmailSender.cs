@@ -1,9 +1,11 @@
 using System.Net.Mail;
 using System.Text.Encodings.Web;
+using System.Text.Unicode;
 using FluentEmail.Core;
 using FluentEmail.Core.Interfaces;
 using FluentEmail.Core.Models;
 using Microsoft.Extensions.Logging;
+using OpenWish.Shared.Localization;
 
 namespace OpenWish.Application.Services;
 
@@ -14,34 +16,35 @@ public class OpenWishEmailSender(ILogger<OpenWishEmailSender> logger, IFluentEma
 {
     private readonly ILogger _logger = logger;
     private readonly IFluentEmailFactory _emailFactory = emailFactory;
+    private static readonly HtmlEncoder _htmlEncoder = HtmlEncoder.Create(UnicodeRanges.BasicLatin, UnicodeRanges.Cyrillic, UnicodeRanges.GeneralPunctuation);
 
     public Task SendConfirmationLinkAsync(string toEmail, string confirmationLink) =>
-        SendEmailAsync(toEmail, "Confirm your email",
+        SendEmailAsync(toEmail, UiText.Get("Email.ConfirmSubject"),
             BuildEmail(
-                preheader: "Confirm your email to finish setting up OpenWish.",
-                title: "Confirm your email",
-                bodyHtml: Paragraph("Confirm this address to finish setting up your OpenWish account."),
-                actionText: "Confirm my email",
+                preheader: UiText.Get("Email.ConfirmPreview"),
+                title: UiText.Get("Email.ConfirmSubject"),
+                bodyHtml: Paragraph(UiText.Get("Email.ConfirmBody")),
+                actionText: UiText.Get("Email.ConfirmAction"),
                 actionUrl: confirmationLink,
-                footnoteHtml: "If you didn't create an OpenWish account, you can ignore this email."));
+                footnoteHtml: UiText.Get("Email.ConfirmFootnote")));
 
     public Task SendPasswordResetCodeAsync(string toEmail, string resetCode) =>
-        SendEmailAsync(toEmail, "Reset your password",
+        SendEmailAsync(toEmail, UiText.Get("Email.PasswordResetSubject"),
             BuildEmail(
-                preheader: "Your OpenWish password reset code.",
-                title: "Reset your password",
-                bodyHtml: Paragraph("Use this code to reset your password:") + Highlight("Reset code", Encode(resetCode)),
-                footnoteHtml: "If you didn't ask to reset your password, you can ignore this email."));
+                preheader: UiText.Get("Email.PasswordResetCodePreview"),
+                title: UiText.Get("Email.PasswordResetSubject"),
+                bodyHtml: Paragraph(UiText.Get("Email.PasswordResetCodeBody")) + Highlight(UiText.Get("Email.PasswordResetCodeLabel"), Encode(resetCode)),
+                footnoteHtml: UiText.Get("Email.PasswordResetFootnote")));
 
     public Task SendPasswordResetLinkAsync(string toEmail, string resetLink) =>
-        SendEmailAsync(toEmail, "Reset your password",
+        SendEmailAsync(toEmail, UiText.Get("Email.PasswordResetSubject"),
             BuildEmail(
-                preheader: "Choose a new password for OpenWish.",
-                title: "Reset your password",
-                bodyHtml: Paragraph("Someone asked to reset the password for this OpenWish account. Choose a new password to continue."),
-                actionText: "Choose a new password",
+                preheader: UiText.Get("Email.PasswordResetPreview"),
+                title: UiText.Get("Email.PasswordResetSubject"),
+                bodyHtml: Paragraph(UiText.Get("Email.PasswordResetBody")),
+                actionText: UiText.Get("Email.PasswordResetAction"),
                 actionUrl: resetLink,
-                footnoteHtml: "If you didn't ask to reset your password, you can ignore this email."));
+                footnoteHtml: UiText.Get("Email.PasswordResetFootnote")));
 
     /// <summary>
     /// Sends a friend invitation email to a non-registered user.
@@ -54,14 +57,14 @@ public class OpenWishEmailSender(ILogger<OpenWishEmailSender> logger, IFluentEma
     {
         _logger.LogInformation("Sending friend invite email.");
         var safeInviterName = Encode(inviterName);
-        var subject = $"{SanitizeSubject(inviterName)} invited you to join OpenWish";
+        var subject = UiText.Get("Email.FriendInviteSubject", SanitizeSubject(inviterName));
         var body = BuildEmail(
-            preheader: $"{inviterName} wants to share wishlists with you on OpenWish.",
-            title: $"{safeInviterName} invited you to OpenWish",
-            bodyHtml: Paragraph($"{safeInviterName} has invited you to join OpenWish to connect and share wishlists."),
-            actionText: "Join and connect",
+            preheader: UiText.Get("Email.FriendInvitePreview", inviterName),
+            title: UiText.Get("Email.FriendInviteTitle", safeInviterName),
+            bodyHtml: Paragraph(UiText.Get("Email.FriendInviteBody", safeInviterName)),
+            actionText: UiText.Get("Email.FriendInviteAction"),
             actionUrl: inviteLink,
-            footnoteHtml: "OpenWish keeps gift ideas, reservations, and surprises in one place.");
+            footnoteHtml: UiText.Get("Email.FriendInviteFootnote"));
         try
         {
             if (!await TrySendEmailAsync(toEmail, subject, body))
@@ -86,15 +89,15 @@ public class OpenWishEmailSender(ILogger<OpenWishEmailSender> logger, IFluentEma
     public Task SendEventInviteEmailAsync(string toEmail, string inviterName, string eventName, string inviteLink)
     {
         _logger.LogInformation("Sending event invite email for event {EventName}", eventName);
-        var subject = $"{SanitizeSubject(inviterName)} invited you to {SanitizeSubject(eventName)}";
+        var subject = UiText.Get("Email.EventInviteSubject", SanitizeSubject(inviterName), SanitizeSubject(eventName));
         var body = BuildEmail(
-            preheader: $"{inviterName} invited you to {eventName}.",
-            eyebrow: "Event invitation",
+            preheader: UiText.Get("Email.EventInvitePreview", inviterName, eventName),
+            eyebrow: UiText.Get("Email.EventInviteLabel"),
             title: Encode(eventName),
-            bodyHtml: Paragraph($"<strong>{Encode(inviterName)}</strong> has invited you to join <strong>{Encode(eventName)}</strong> on OpenWish."),
-            actionText: "View and accept the invitation",
+            bodyHtml: Paragraph(UiText.Get("Email.EventInviteBody", Encode(inviterName), Encode(eventName))),
+            actionText: UiText.Get("Email.EventInviteAction"),
             actionUrl: inviteLink,
-            footnoteHtml: "Sign in or create an account with this email address and we'll bring you straight back to the invitation.");
+            footnoteHtml: UiText.Get("Email.EventInviteFootnote"));
         return SendEmailAsync(toEmail, subject, body);
     }
 
@@ -111,29 +114,29 @@ public class OpenWishEmailSender(ILogger<OpenWishEmailSender> logger, IFluentEma
         _logger.LogInformation("Sending gift exchange drawn email for event {EventName}", eventName);
         if (recipientName is null)
         {
-            return SendEmailAsync(toEmail, $"Your gift exchange match is ready - {SanitizeSubject(eventName)}",
+            return SendEmailAsync(toEmail, UiText.Get("Email.DrawRevealSubject", SanitizeSubject(eventName)),
                 BuildEmail(
-                    preheader: $"Names have been drawn for {eventName}.",
-                    eyebrow: "Names drawn",
-                    title: "Your match is ready",
-                    bodyHtml: Paragraph($"The names have been drawn for <strong>{Encode(eventName)}</strong>.") +
-                        Paragraph("Open your gift to see who you're shopping for."),
-                    actionText: "Open your gift",
+                    preheader: UiText.Get("Email.DrawPreview", eventName),
+                    eyebrow: UiText.Get("Email.DrawLabel"),
+                    title: UiText.Get("Email.DrawTitle"),
+                    bodyHtml: Paragraph(UiText.Get("Email.DrawBody", Encode(eventName))) +
+                        Paragraph(UiText.Get("Email.DrawRevealBody")),
+                    actionText: UiText.Get("Email.DrawRevealAction"),
                     actionUrl: eventLink,
-                    footnoteHtml: "Your match is private. Only you can see who you're shopping for."));
+                    footnoteHtml: UiText.Get("Email.DrawRevealFootnote")));
         }
 
-        var subject = $"Gift exchange names drawn - {SanitizeSubject(eventName)}";
+        var subject = UiText.Get("Email.DrawSubject", SanitizeSubject(eventName));
         var safeRecipientName = Encode(recipientName);
         var body = BuildEmail(
-            preheader: $"Names have been drawn for {eventName}.",
-            eyebrow: "Names drawn",
-            title: "Your match is ready",
-            bodyHtml: Paragraph($"The names have been drawn for <strong>{Encode(eventName)}</strong>.") +
-                Highlight("Your gift recipient", safeRecipientName),
-            actionText: "View event and wishlist",
+            preheader: UiText.Get("Email.DrawPreview", eventName),
+            eyebrow: UiText.Get("Email.DrawLabel"),
+            title: UiText.Get("Email.DrawTitle"),
+            bodyHtml: Paragraph(UiText.Get("Email.DrawBody", Encode(eventName))) +
+                Highlight(UiText.Get("Email.DrawRecipientLabel"), safeRecipientName),
+            actionText: UiText.Get("Email.DrawAction"),
             actionUrl: eventLink,
-            footnoteHtml: $"Visit the event to see {safeRecipientName}'s wishlist and start planning the perfect gift.");
+            footnoteHtml: UiText.Get("Email.DrawFootnote", safeRecipientName));
         return SendEmailAsync(toEmail, subject, body);
     }
 
@@ -142,41 +145,39 @@ public class OpenWishEmailSender(ILogger<OpenWishEmailSender> logger, IFluentEma
     {
         var offersChoice = !matchReady && accountLink is not null;
         var subject = matchReady
-            ? $"Your private match is ready - {SanitizeSubject(eventName)}"
+            ? UiText.Get("Email.GuestDrawSubject", SanitizeSubject(eventName))
             : inviterName is null
-                ? $"Your private invitation - {SanitizeSubject(eventName)}"
-                : $"{SanitizeSubject(inviterName)} invited you to {SanitizeSubject(eventName)}";
+                ? UiText.Get("Email.GuestInviteSubject", SanitizeSubject(eventName))
+                : UiText.Get("Email.EventInviteSubject", SanitizeSubject(inviterName), SanitizeSubject(eventName));
         var introduction = matchReady
-            ? Paragraph($"The names have been drawn for <strong>{Encode(eventName)}</strong>. Your own match is ready.")
+            ? Paragraph(UiText.Get("Email.GuestDrawBody", Encode(eventName)))
             : offersChoice
                 ? Paragraph(inviterName is null
-                      ? $"You're invited to <strong>{Encode(eventName)}</strong>."
-                      : $"<strong>{Encode(inviterName)}</strong> invited you to <strong>{Encode(eventName)}</strong>.") +
-                  Paragraph("Join with an OpenWish account to share your own wishlist and keep everything in one place, or continue without an account. Either way works.")
-                : Paragraph($"You're invited to <strong>{Encode(eventName)}</strong>. No account is needed.");
-        const string privacyNote = "Keep this email private: anyone you forward it to can use its links. " +
-            "The links expire in 30 days. Ask the organizer for a fresh email if they expire or stop working.";
+                      ? UiText.Get("Email.GuestInviteBody", Encode(eventName))
+                      : UiText.Get("Email.GuestNamedInviteBody", Encode(inviterName), Encode(eventName))) +
+                  Paragraph(UiText.Get("Email.GuestChoiceBody"))
+                : Paragraph(UiText.Get("Email.GuestOnlyBody", Encode(eventName)));
+        var privacyNote = UiText.Get("Email.GuestLinksPrivacy");
         var body = offersChoice
             ? BuildEmail(
-                preheader: $"You're invited to {eventName}. Join with an account or continue without one.",
-                eyebrow: "Event invitation",
+                preheader: UiText.Get("Email.GuestChoicePreview", eventName),
+                eyebrow: UiText.Get("Email.EventInviteLabel"),
                 title: Encode(eventName),
                 bodyHtml: introduction,
-                actionText: "Join with an OpenWish account",
+                actionText: UiText.Get("Email.GuestJoinAction"),
                 actionUrl: accountLink,
-                secondaryLeadHtml: "Rather not make an account? You can still accept and see your match.",
-                secondaryActionText: "Continue without an account",
+                secondaryLeadHtml: UiText.Get("Email.GuestChoiceLead"),
+                secondaryActionText: UiText.Get("Email.GuestContinueAction"),
                 secondaryActionUrl: accessLink,
                 footnoteHtml: privacyNote)
             : BuildEmail(
-                preheader: matchReady ? $"Your private match for {eventName} is ready." : $"You're invited to {eventName}.",
-                eyebrow: matchReady ? "Names drawn" : "Private invitation",
+                preheader: matchReady ? UiText.Get("Email.GuestDrawPreview", eventName) : UiText.Get("Email.GuestInvitePreview", eventName),
+                eyebrow: matchReady ? UiText.Get("Email.DrawLabel") : UiText.Get("Email.GuestInviteLabel"),
                 title: Encode(eventName),
                 bodyHtml: introduction,
-                actionText: matchReady ? "View my private match" : "Open my private invitation",
+                actionText: matchReady ? UiText.Get("Email.GuestDrawAction") : UiText.Get("Email.GuestInviteAction"),
                 actionUrl: accessLink,
-                footnoteHtml: "This link gives access to your invitation and your own match. Keep it private: anyone you forward it to can use it. " +
-                    "The link expires in 30 days. Ask the organizer for a fresh email if it expires or stops working.");
+                footnoteHtml: UiText.Get("Email.GuestLinkPrivacy"));
         try
         {
             if (!await TrySendEmailAsync(toEmail, subject, body))
@@ -200,14 +201,14 @@ public class OpenWishEmailSender(ILogger<OpenWishEmailSender> logger, IFluentEma
     public Task SendGiftExchangeResetEmailAsync(string toEmail, string eventName, string eventLink)
     {
         _logger.LogInformation("Sending gift exchange reset email for event {EventName}", eventName);
-        var subject = $"Gift exchange reset - {SanitizeSubject(eventName)}";
+        var subject = UiText.Get("Email.ResetDrawSubject", SanitizeSubject(eventName));
         var body = BuildEmail(
-            preheader: $"The gift exchange for {eventName} was reset.",
-            eyebrow: "Gift exchange reset",
+            preheader: UiText.Get("Email.ResetDrawPreview", eventName),
+            eyebrow: UiText.Get("Email.ResetDrawLabel"),
             title: Encode(eventName),
-            bodyHtml: Paragraph($"The organizer reset the gift exchange for <strong>{Encode(eventName)}</strong>.") +
-                Paragraph("All previous matches have been cancelled. If names are drawn again, you'll get a new match."),
-            actionText: "View event",
+            bodyHtml: Paragraph(UiText.Get("Email.ResetDrawBody", Encode(eventName))) +
+                Paragraph(UiText.Get("Email.ResetDrawExplanation")),
+            actionText: UiText.Get("Email.ViewEventAction"),
             actionUrl: eventLink);
         return SendEmailAsync(toEmail, subject, body);
     }
@@ -284,7 +285,7 @@ public class OpenWishEmailSender(ILogger<OpenWishEmailSender> logger, IFluentEma
               "<td align=\"center\" style=\"border-radius:12px;background-color:#5b4dcc;\">" +
               $"<a href=\"{Encode(actionUrl)}\" style=\"display:inline-block;padding:14px 24px;font-family:{FontStack};font-size:16px;font-weight:700;line-height:1.2;color:#ffffff;text-decoration:none;border-radius:12px;\">{Encode(actionText)}</a>" +
               "</td></tr></table>" +
-              $"<p style=\"margin:12px 0 0;font-size:13px;line-height:1.5;color:#5c6475;word-break:break-all;\">Button not working? Paste this link into your browser:<br><a href=\"{Encode(actionUrl)}\" style=\"color:#5749c5;\">{Encode(actionUrl)}</a></p>";
+              $"<p style=\"margin:12px 0 0;font-size:13px;line-height:1.5;color:#5c6475;word-break:break-all;\">{Encode(UiText.Get("Email.ButtonFallback"))}<br><a href=\"{Encode(actionUrl)}\" style=\"color:#5749c5;\">{Encode(actionUrl)}</a></p>";
         var secondaryHtml = secondaryActionText is null || secondaryActionUrl is null
             ? string.Empty
             : (secondaryLeadHtml is null
@@ -298,7 +299,7 @@ public class OpenWishEmailSender(ILogger<OpenWishEmailSender> logger, IFluentEma
             ? string.Empty
             : $"<p style=\"margin:20px 0 0;padding-top:16px;border-top:1px solid #e1e3eb;font-size:14px;line-height:1.55;color:#5c6475;\">{footnoteHtml}</p>";
 
-        return "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">" +
+        return $"<!DOCTYPE html><html lang=\"{UiText.Language}\"><head><meta charset=\"utf-8\">" +
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
             "<meta name=\"color-scheme\" content=\"light\"><meta name=\"supported-color-schemes\" content=\"light\">" +
             $"<title>{title}</title>" +
@@ -321,11 +322,11 @@ public class OpenWishEmailSender(ILogger<OpenWishEmailSender> logger, IFluentEma
             secondaryHtml +
             footnote +
             "</td></tr>" +
-            "<tr><td align=\"center\" style=\"padding:16px 8px 0;font-size:12px;line-height:1.5;color:#5c6475;\">Sent by OpenWish, your self-hosted wishlist and gift exchange.</td></tr>" +
+            $"<tr><td align=\"center\" style=\"padding:16px 8px 0;font-size:12px;line-height:1.5;color:#5c6475;\">{Encode(UiText.Get("Email.Footer"))}</td></tr>" +
             "</table></td></tr></table></body></html>";
     }
 
-    private static string Encode(string value) => HtmlEncoder.Default.Encode(value);
+    private static string Encode(string value) => _htmlEncoder.Encode(value);
 
     private static string SanitizeSubject(string value) =>
         value.Replace("\r", string.Empty, StringComparison.Ordinal)

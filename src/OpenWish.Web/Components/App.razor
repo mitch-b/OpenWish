@@ -1,5 +1,5 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="@UiText.Language">
 
 <head>
     <meta charset="utf-8" />
@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="@Assets["OpenWish.Web.styles.css"]" />
     <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48 96x96 192x192" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="192x192" href="@Assets["icons/app/openwish-192.png"]" />
-    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="manifest" href="@(UiText.Language == "uk" ? "manifest.uk.webmanifest" : "manifest.webmanifest")" />
     <link rel="apple-touch-icon" sizes="180x180" href="@Assets["icons/app/apple-touch-icon.png"]" />
     <meta name="application-name" content="OpenWish" />
     <meta name="apple-mobile-web-app-title" content="OpenWish" />

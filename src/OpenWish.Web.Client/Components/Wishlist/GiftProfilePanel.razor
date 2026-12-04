@@ -10,23 +10,23 @@
         <header class="gift-profile-header">
             <span class="gift-profile-icon"><OpenWishIcon Name="gift" /></span>
             <div>
-                <h2 id="gift-profile-title">Gift hints</h2>
-                <p class="gift-profile-intro">Shared by the list owner to help friends choose.</p>
+                <h2 id="gift-profile-title">@UiText.Get("Web.GiftHints")</h2>
+                <p class="gift-profile-intro">@UiText.Get("Web.SharedByTheListOwnerToHelpFriendsChoose")</p>
             </div>
         </header>
         <dl class="gift-profile-hints">
             @if (!string.IsNullOrWhiteSpace(_profile.Sizes))
             {
-                <div class="gift-profile-hint"><dt>Sizes</dt><dd>@_profile.Sizes</dd></div>
+                <div class="gift-profile-hint"><dt>@UiText.Get("Web.Sizes")</dt><dd>@_profile.Sizes</dd></div>
             }
             @if (!string.IsNullOrWhiteSpace(_profile.Favorites))
             {
-                <div class="gift-profile-hint"><dt>Favorites</dt><dd>@_profile.Favorites</dd></div>
+                <div class="gift-profile-hint"><dt>@UiText.Get("Web.Favorites")</dt><dd>@_profile.Favorites</dd></div>
             }
             @if (!string.IsNullOrWhiteSpace(_profile.Avoid))
             {
                 <div class="gift-profile-hint gift-profile-hint--avoid">
-                    <dt><OpenWishIcon Name="exclamation-circle" />Please avoid</dt>
+                    <dt><OpenWishIcon Name="exclamation-circle" />@UiText.Get("Web.PleaseAvoid")</dt>
                     <dd>@_profile.Avoid</dd>
                 </div>
             }

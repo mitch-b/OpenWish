@@ -9,7 +9,7 @@
 <div class="item-comments" aria-busy="@(_loading || _isAdding || _deletingCommentId is not null)">
     <div class="item-comments-header">
         <h6 class="item-comments-title" id="comments-title-@ItemPublicId">
-            <OpenWishIcon Name="chat" /> Comments
+            <OpenWishIcon Name="chat" /> @UiText.Get("Web.Comments")
             @if (_hasLoaded && _comments.Count > 0)
             {
                 <span class="item-comments-count">@_comments.Count</span>
@@ -18,8 +18,8 @@
         <p class="item-comments-privacy" data-testid="comments-visibility-note">
             <OpenWishIcon Name="eye" />
             @(IsWishlistOwner
-                ? "Everyone who can view this list can read these."
-                : "Everyone who can view this list can read these, including the list owner.")
+                ? UiText.Get("Web.EveryoneWhoCanViewThisListCanReadThese")
+                : UiText.Get("Web.EveryoneWhoCanViewThisListCanReadTheseIncludingTheList"))
         </p>
     </div>
 
@@ -27,7 +27,7 @@
     {
         <div class="item-comments-loading" role="status">
             <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-            <span>Loading comments…</span>
+            <span>@UiText.Get("Web.LoadingComments")</span>
         </div>
     }
     else if (!string.IsNullOrWhiteSpace(_loadErrorMessage))
@@ -38,7 +38,7 @@
                     type="button"
                     disabled="@(_loading || !RendererInfo.IsInteractive)"
                     @onclick="RetryLoadComments">
-                <OpenWishIcon Name="arrow-clockwise" /> Try again
+                <OpenWishIcon Name="arrow-clockwise" /> @UiText.Get("Web.TryAgain")
             </button>
         </div>
     }
@@ -46,7 +46,7 @@
     {
         @if (!_comments.Any())
         {
-            <p class="item-comments-empty">No comments yet. Ask a question or share a size, color, or timing tip.</p>
+            <p class="item-comments-empty">@UiText.Get("Web.NoCommentsYetAskAQuestionOrShareASizeColorOr")</p>
         }
         else
         {
@@ -60,14 +60,14 @@
                                 <div class="comment-byline">
                                     <span class="comment-author">
                                         <OpenWishIcon Name="person-circle" />
-                                        <span class="comment-author-name">@(comment.User?.UserName ?? "Unknown User")</span>
+                                        <span class="comment-author-name">@(comment.User?.UserName ?? UiText.Get("Web.UnknownUser"))</span>
                                         @if (isSelf)
                                         {
-                                            <span class="comment-author-you">You</span>
+                                            <span class="comment-author-you">@UiText.Get("Web.You")</span>
                                         }
                                     </span>
                                     <time class="comment-time" datetime="@comment.CreatedOn.ToString("o")">
-                                        @comment.CreatedOn.ToLocalTime().ToString("MMM d, yyyy h:mm tt")
+                                        @comment.CreatedOn.ToLocalTime().ToString(UiText.Get("Date.ShortDateAndTime"))
                                     </time>
                                 </div>
                                 @if (isSelf || _isWishlistOwner)
@@ -76,8 +76,8 @@
                                             id="delete-comment-@comment.PublicId"
                                             type="button"
                                             disabled="@(_loading || _pendingDeleteComment is not null || _deletingCommentId is not null || !RendererInfo.IsInteractive)"
-                                            aria-label="Delete comment by @GetCommentAuthor(comment)"
-                                            title="Delete comment"
+                                            aria-label="@UiText.Get("Web.DeleteAuthorComment", GetCommentAuthor(comment))"
+                                            title="@UiText.Get("Web.DeleteComment")"
                                             @onclick="() => ShowDeleteConfirmation(comment)">
                                         <OpenWishIcon Name="trash" />
                                     </button>
@@ -91,9 +91,9 @@
                                  role="alertdialog"
                                  aria-labelledby="delete-comment-title-@comment.PublicId"
                                  aria-describedby="delete-comment-description-@comment.PublicId">
-                                <div id="delete-comment-title-@comment.PublicId" class="fw-semibold">Delete this comment?</div>
+                                <div id="delete-comment-title-@comment.PublicId" class="fw-semibold">@UiText.Get("Web.DeleteThisComment")</div>
                                 <p id="delete-comment-description-@comment.PublicId" class="mb-2">
-                                    The comment by @GetCommentAuthor(comment) will be permanently removed.
+                                    @UiText.Get("Web.TheCommentBy") @GetCommentAuthor(comment) will be permanently removed.
                                 </p>
                                 <div class="comment-confirm-actions">
                                     <button @ref="_keepCommentButton"
@@ -101,13 +101,13 @@
                                             class="btn btn-sm btn-secondary"
                                             disabled="@(_loading || _deletingCommentId is not null || !RendererInfo.IsInteractive)"
                                             @onclick="CancelDelete">
-                                        Keep comment
+                                        @UiText.Get("Web.KeepComment")
                                     </button>
                                     <button type="button"
                                             class="btn btn-sm btn-danger"
                                             disabled="@(_loading || _deletingCommentId is not null || !RendererInfo.IsInteractive)"
                                             @onclick="ConfirmDeleteComment">
-                                        @(_deletingCommentId == comment.PublicId ? "Deleting…" : "Delete comment")
+                                        @(_deletingCommentId == comment.PublicId ? "Deleting…" : UiText.Get("Web.DeleteComment"))
                                     </button>
                                 </div>
                             </div>
@@ -118,9 +118,9 @@
         }
 
         <div class="comment-form">
-            <label class="form-label comment-label" for="commentText-@ItemPublicId">Add a comment</label>
+            <label class="form-label comment-label" for="commentText-@ItemPublicId">@UiText.Get("Web.AddAComment")</label>
             <textarea class="form-control comment-composer"
-                      placeholder="Ask a question or share a tip"
+                      placeholder="@UiText.Get("Web.AskAQuestionOrShareATip")"
                       id="commentText-@ItemPublicId"
                       rows="3"
                       @ref="_commentComposer"
@@ -130,13 +130,13 @@
                       @bind:event="oninput"
                       @onkeydown="HandleComposerKeyDown"></textarea>
             <div class="comment-form-footer">
-                <div id="commentHint-@ItemPublicId" class="comment-hint">Press Ctrl+Enter to send.</div>
+                <div id="commentHint-@ItemPublicId" class="comment-hint">@UiText.Get("Web.PressCtrlEnterToSend")</div>
                 <button class="btn btn-primary comment-submit"
                         type="button"
                         aria-busy="@_isAdding"
                         @onclick="AddComment"
                         disabled="@(string.IsNullOrWhiteSpace(commentText) || _loading || _isAdding || _deletingCommentId is not null || !RendererInfo.IsInteractive)">
-                    <OpenWishIcon Name="send" /> @(_isAdding ? "Adding…" : "Add comment")
+                    <OpenWishIcon Name="send" /> @(_isAdding ? UiText.Get("Web.AddingComment") : UiText.Get("Web.AddComment"))
                 </button>
             </div>
         </div>
@@ -177,7 +177,7 @@
     private bool _loading = true;
     private bool _hasLoaded;
     private bool _error = false;
-    private string _errorMessage = "An error occurred. Please try again.";
+    private string _errorMessage = UiText.Get("Web.AnErrorOccurredPleaseTryAgain");
     private string? _loadErrorMessage;
     private string? _statusMessage;
     private string? _currentUserId;
@@ -262,7 +262,7 @@
         }
         catch (Exception ex)
         {
-            _loadErrorMessage = "Comments could not be loaded. Try again.";
+            _loadErrorMessage = UiText.Get("Web.CommentsCouldNotBeLoadedTryAgain");
             Logger.LogError(ex, "Failed to load comments for wishlist {WishlistPublicId}, item {WishlistItemId}", WishlistId, ItemPublicId);
             return false;
         }
@@ -318,20 +318,20 @@
                 if (await LoadComments())
                 {
                     await NotifyCommentsChangedAsync();
-                    _statusMessage = "Comment added.";
+                    _statusMessage = UiText.Get("Web.CommentAdded");
                     _focusCommentComposer = true;
                 }
             }
             else
             {
                 _error = true;
-                _errorMessage = "Please log in to add comments.";
+                _errorMessage = UiText.Get("Web.PleaseLogInToAddComments");
             }
         }
         catch (Exception ex)
         {
             _error = true;
-            _errorMessage = "Failed to add comment. Please try again.";
+            _errorMessage = UiText.Get("Web.FailedToAddCommentPleaseTryAgain");
             Logger.LogError(ex, "Failed to add comment to wishlist {WishlistPublicId}, item {WishlistItemId}", WishlistId, ItemPublicId);
         }
         finally
@@ -380,26 +380,26 @@
                 }
                 if (removed && refreshed)
                 {
-                    _statusMessage = "Comment deleted.";
+                    _statusMessage = UiText.Get("Web.CommentDeleted");
                     _focusCommentComposer = true;
                 }
                 else if (!removed)
                 {
                     _error = true;
-                    _errorMessage = "The comment could not be deleted. It may have already been removed.";
+                    _errorMessage = UiText.Get("Web.TheCommentCouldNotBeDeletedItMayHaveAlreadyBeenRemoved");
                     _focusErrorAlert = true;
                 }
             }
             else
             {
                 _error = true;
-                _errorMessage = "Please log in to delete comments.";
+                _errorMessage = UiText.Get("Web.PleaseLogInToDeleteComments");
             }
         }
         catch (Exception ex)
         {
             _error = true;
-            _errorMessage = "Failed to delete comment. Please try again.";
+            _errorMessage = UiText.Get("Web.FailedToDeleteCommentPleaseTryAgain");
             Logger.LogError(ex, "Failed to delete comment {CommentId}", commentId);
         }
         finally
@@ -409,5 +409,5 @@
     }
 
     private static string GetCommentAuthor(ItemCommentModel comment) =>
-        comment.User?.UserName ?? "an OpenWish member";
+        comment.User?.UserName ?? UiText.Get("Web.AnOpenWishMember");
 }

@@ -3,45 +3,45 @@
          aria-labelledby="@HeadingId" hidden="@Banner">
     <img src="@Assets["icons/app/apple-touch-icon.png"]" width="48" height="48" alt="" class="app-install-icon" />
     <div class="app-install-content">
-        <h2 id="@HeadingId">@(Banner ? "Install OpenWish" : "Install as app")</h2>
+        <h2 id="@HeadingId">@(Banner ? UiText.Get("Web.InstallOpenWish") : UiText.Get("Web.InstallAsApp"))</h2>
         <div data-install-copy>
-            <p>Open your wishlists and gift exchanges straight from your Home Screen.</p>
+            <p>@UiText.Get("Web.OpenYourWishlistsAndGiftExchangesStraightFromYourHomeScreen")</p>
             @if (!Banner)
             {
                 <ul class="app-install-benefits">
-                    <li><OpenWishIcon Name="phone" /> Opens in its own window, like any other app.</li>
-                    <li><OpenWishIcon Name="shield-check" /> No app store or download needed.</li>
-                    <li><OpenWishIcon Name="arrow-repeat" /> Stays up to date and can be removed anytime.</li>
+                    <li><OpenWishIcon Name="phone" /> @UiText.Get("Web.OpensInItsOwnWindowLikeAnyOtherApp")</li>
+                    <li><OpenWishIcon Name="shield-check" /> @UiText.Get("Web.NoAppStoreOrDownloadNeeded")</li>
+                    <li><OpenWishIcon Name="arrow-repeat" /> @UiText.Get("Web.StaysUpToDateAndCanBeRemovedAnytime")</li>
                 </ul>
             }
         </div>
         <p class="app-install-installed" data-install-installed role="status" hidden>
             <OpenWishIcon Name="check-circle" />
-            OpenWish is installed.
+            @UiText.Get("Web.OpenWishIsInstalled")
         </p>
         <p class="app-install-error" data-install-error role="status" hidden>
             <OpenWishIcon Name="exclamation-circle" />
-            The install prompt didn't open. Use the browser steps instead.
+            @UiText.Get("Web.TheInstallPromptDidntOpenUseTheBrowserStepsInstead")
         </p>
         @if (Banner)
         {
             <details class="app-install-steps" data-install-manual>
-                <summary>How to install</summary>
+                <summary>@UiText.Get("Web.HowToInstall")</summary>
                 @InstallSteps
             </details>
         }
         else
         {
             <div class="app-install-steps" data-install-manual>
-                <h3>How to install</h3>
+                <h3>@UiText.Get("Web.HowToInstall")</h3>
                 @InstallSteps
             </div>
         }
         <div class="app-install-actions">
-            <button type="button" class="btn btn-primary" data-install-native hidden>Install as app</button>
+            <button type="button" class="btn btn-primary" data-install-native hidden>@UiText.Get("Web.InstallAsApp")</button>
             @if (Banner)
             {
-                <button type="button" class="btn btn-outline-secondary" data-install-dismiss>Not now</button>
+                <button type="button" class="btn btn-outline-secondary" data-install-dismiss>@UiText.Get("Web.NotNow")</button>
             }
         </div>
     </div>
@@ -55,16 +55,16 @@
     private static readonly RenderFragment InstallSteps =
         @<text>
             <ol data-install-ios hidden>
-                <li>In Safari, open the <strong>Share</strong> menu. If you don't see Share, tap <strong>More</strong> first.</li>
-                <li>Choose <strong>Add to Home Screen</strong>.</li>
-                <li>Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</li>
+                <li>@UiText.Get("Web.InSafariOpenThe") <strong>@UiText.Get("Web.Share")</strong> @UiText.Get("Web.MenuIfYouDontSeeShareTap") <strong>@UiText.Get("Web.More")</strong> @UiText.Get("Web.First")</li>
+                <li>@UiText.Get("Web.Choose") <strong>@UiText.Get("Web.AddToHomeScreen")</strong>.</li>
+                <li>@UiText.Get("Web.TurnOn") <strong>@UiText.Get("Web.OpenAsWebApp")</strong> @UiText.Get("Web.IfShownThenTap") <strong>@UiText.Get("Web.Add")</strong>.</li>
             </ol>
             <div data-install-browser>
                 <ol>
-                    <li>Open your browser's menu.</li>
-                    <li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+                    <li>@UiText.Get("Web.OpenYourBrowsersMenu")</li>
+                    <li>@UiText.Get("Web.Choose") <strong>@UiText.Get("Web.InstallApp")</strong> @UiText.Get("Web.Or") <strong>@UiText.Get("Web.AddToHomeScreen2")</strong>.</li>
                 </ol>
-                <p class="app-install-note">Don't see either option? Try a browser that supports installing web apps, such as Chrome or Edge.</p>
+                <p class="app-install-note">@UiText.Get("Web.DontSeeEitherOptionTryABrowserThatSupportsInstallingWebApps")</p>
             </div>
         </text>;
 }

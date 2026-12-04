@@ -10,12 +10,12 @@
     <div class="social-heading">
         <span class="social-heading-icon" aria-hidden="true"><OpenWishIcon Name="people" /></span>
         <div>
-            <h2>Connect in person</h2>
-            <p>Show a code to someone next to you. It works once and expires in 15 minutes.</p>
+            <h2>@UiText.Get("Web.ConnectInPerson")</h2>
+            <p>@UiText.Get("Web.ShowACodeToSomeoneNextToYouItWorksOnceAnd")</p>
         </div>
     </div>
 
-    <section class="connect-share" aria-label="Your code">
+    <section class="connect-share" aria-label="@UiText.Get("Web.YourCode")">
         @if (_code is null)
         {
             <button class="btn btn-primary connect-generate" type="button" data-testid="connect-generate"
@@ -23,11 +23,11 @@
                 @if (_busy)
                 {
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                    <span>Creating code...</span>
+                    <span>@UiText.Get("Web.CreatingCode")</span>
                 }
                 else
                 {
-                    <span>Show my code</span>
+                    <span>@UiText.Get("Web.ShowMyCode")</span>
                 }
             </button>
         }
@@ -35,25 +35,25 @@
         {
             <div class="connect-code-panel" data-testid="connect-code-panel">
                 <div class="connect-qr" data-testid="connect-qr" role="img"
-                     aria-label="QR code that opens your OpenWish connection link. The code is @SpokenCode.">
+                     aria-label="@UiText.Get("Web.ConnectQrLabel", SpokenCode)">
                     @((MarkupString)_code.QrSvg)
                 </div>
                 <div class="connect-code-details">
-                    <p class="connect-code-label" id="connectCodeLabel">Your code</p>
+                    <p class="connect-code-label" id="connectCodeLabel">@UiText.Get("Web.YourCode")</p>
                     <p class="connect-code" data-testid="connect-code" aria-labelledby="connectCodeLabel">@FormattedCode</p>
                     <p class="connect-expiry" data-testid="connect-expiry">
                         <OpenWishIcon Name="clock-history" />
-                        <span>Expires at @_code.ExpiresOn.ToLocalTime().ToString("t")</span>
+                        <span>@UiText.Get("Web.ExpiresAt") @_code.ExpiresOn.ToLocalTime().ToString("t")</span>
                     </p>
-                    <p class="connect-link-hint">They can scan the QR code with their phone camera, or type the code under "Have a code?" on their Friends page.</p>
+                    <p class="connect-link-hint">@UiText.Get("Web.ConnectQrHint")</p>
                     <div class="connect-code-actions">
                         <button class="btn btn-outline-primary" type="button" data-testid="connect-regenerate"
                                 disabled="@(_busy || !RendererInfo.IsInteractive)" @onclick="GenerateAsync">
-                            <OpenWishIcon Name="arrow-clockwise" /> New code
+                            <OpenWishIcon Name="arrow-clockwise" /> @UiText.Get("Web.NewCode")
                         </button>
                         <button class="btn btn-outline-secondary" type="button" data-testid="connect-cancel"
                                 disabled="@(_busy || !RendererInfo.IsInteractive)" @onclick="CancelAsync">
-                            <OpenWishIcon Name="x-lg" /> Stop sharing
+                            <OpenWishIcon Name="x-lg" /> @UiText.Get("Web.StopSharing")
                         </button>
                     </div>
                 </div>
@@ -73,15 +73,15 @@
     </section>
 
     <form class="connect-redeem" @onsubmit="OpenCode" @onsubmit:preventDefault="true">
-        <label for="joinCodeInput" class="connect-redeem-label">Have a code?</label>
-        <div class="form-text mt-0" id="joinCodeHelp">Type the 8-character code from your friend's screen.</div>
+        <label for="joinCodeInput" class="connect-redeem-label">@UiText.Get("Web.HaveACode")</label>
+        <div class="form-text mt-0" id="joinCodeHelp">@UiText.Get("Web.TypeThe8CharacterCodeFromYourFriendsScreen")</div>
         <div class="connect-redeem-row">
             <input id="joinCodeInput" class="form-control connect-code-input" data-testid="join-code-input"
                    autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12"
-                   placeholder="ABCD 1234" aria-describedby="joinCodeHelp" @bind="_enteredCode" @bind:event="oninput" />
+                   placeholder="@UiText.Get("Web.ABCD1234")" aria-describedby="joinCodeHelp" @bind="_enteredCode" @bind:event="oninput" />
             <button class="btn btn-primary" type="submit" data-testid="join-code-submit"
                     disabled="@(string.IsNullOrWhiteSpace(_enteredCode) || !RendererInfo.IsInteractive)">
-                Continue <OpenWishIcon Name="arrow-right" />
+                @UiText.Get("Web.Continue") <OpenWishIcon Name="arrow-right" />
             </button>
         </div>
     </form>
@@ -116,7 +116,7 @@
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Connection code could not be created.");
-            _errorMessage = "We couldn't create a code. Try again in a moment.";
+            _errorMessage = UiText.Get("Web.WeCouldntCreateACodeTryAgainInAMoment");
         }
         finally
         {
@@ -138,12 +138,12 @@
             _userId ??= await UserContextService.GetUserIdAsync();
             await FriendJoinService.CancelJoinCodeAsync(_userId ?? string.Empty);
             _code = null;
-            _statusMessage = "Your code no longer works.";
+            _statusMessage = UiText.Get("Web.YourCodeNoLongerWorks");
         }
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Connection code could not be cancelled.");
-            _errorMessage = "We couldn't stop sharing the code. Try again.";
+            _errorMessage = UiText.Get("Web.WeCouldntStopSharingTheCodeTryAgain");
         }
         finally
         {

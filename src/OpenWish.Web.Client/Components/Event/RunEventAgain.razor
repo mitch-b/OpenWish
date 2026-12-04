@@ -10,18 +10,18 @@
 
 <section class="@(IsPast ? "run-again run-again-emphasis" : "run-again") card shadow-sm mb-4" aria-labelledby="run-again-title" aria-busy="@(_busy ? "true" : "false")" data-testid="run-again">
     <div class="card-body">
-        <h2 id="run-again-title" class="h4 run-again-title"><OpenWishIcon Name="arrow-repeat" /> Run it again</h2>
+        <h2 id="run-again-title" class="h4 run-again-title"><OpenWishIcon Name="arrow-repeat" /> @UiText.Get("Web.RunItAgain")</h2>
         @if (!_open)
         {
             <p class="text-muted run-again-lead">
                 @(IsPast
-                    ? "This event has passed. Start next year's version with the same details, people, and pairing rules."
-                    : "Plan another round with the same details, people, and pairing rules. Everyone gets a fresh invitation.")
+                    ? UiText.Get("Web.ThisEventHasPassedStartNextYearsVersionWithTheSameDetails")
+                    : UiText.Get("Web.PlanAnotherRoundWithTheSameDetailsPeopleAndPairingRulesEveryone"))
             </p>
             <button type="button" class="btn @(IsPast ? "btn-primary" : "btn-outline-primary") run-again-button" data-testid="run-again-open"
                     disabled="@(!RendererInfo.IsInteractive)" @ref="_openButton" @onclick="Open">
                 <OpenWishIcon Name="arrow-repeat" />
-                <span>Run it again</span>
+                <span>@UiText.Get("Web.RunItAgain")</span>
             </button>
         }
         else
@@ -29,7 +29,7 @@
             <EditForm Model="_form" OnValidSubmit="Submit" FormName="run-event-again">
                 <div class="run-again-fields">
                     <div class="run-again-name-field">
-                        <label for="run-again-name" class="form-label">New event name</label>
+                        <label for="run-again-name" class="form-label">@UiText.Get("Web.NewEventName")</label>
                         <input id="run-again-name" class="form-control run-again-field @(_nameError ? "is-invalid" : null)"
                                data-testid="run-again-name" maxlength="200" autocomplete="off"
                                @ref="_nameInput" @bind="_form.Name" @bind:event="oninput" disabled="@_busy" required
@@ -41,26 +41,26 @@
                         }
                     </div>
                     <div>
-                        <label for="run-again-date" class="form-label">New date</label>
+                        <label for="run-again-date" class="form-label">@UiText.Get("Web.NewDate")</label>
                         <input id="run-again-date" type="date" class="form-control run-again-field" data-testid="run-again-date"
                                @bind="_form.Date" disabled="@_busy" required aria-describedby="run-again-date-help" />
-                        <p id="run-again-date-help" class="form-text">Same time of day as before, @EventDate.ToLocalTime().ToString("t", CultureInfo.CurrentCulture).</p>
+                        <p id="run-again-date-help" class="form-text">@UiText.Get("Web.SameTimeOfDayAsBefore") @EventDate.ToLocalTime().ToString("t", CultureInfo.CurrentCulture).</p>
                     </div>
                 </div>
                 <div class="run-again-summary">
                     <div>
-                        <h3 class="run-again-summary-title">Carries over</h3>
+                        <h3 class="run-again-summary-title">@UiText.Get("Web.CarriesOver")</h3>
                         <ul>
-                            <li><OpenWishIcon Name="check" /><span>Description, budget, and exchange settings</span></li>
-                            <li><OpenWishIcon Name="check" /><span>Everyone who didn't decline, as fresh pending invitations</span></li>
-                            <li><OpenWishIcon Name="check" /><span>Pairing rules</span></li>
+                            <li><OpenWishIcon Name="check" /><span>@UiText.Get("Web.DescriptionBudgetAndExchangeSettings")</span></li>
+                            <li><OpenWishIcon Name="check" /><span>@UiText.Get("Web.EveryoneWhoDidntDeclineAsFreshPendingInvitations")</span></li>
+                            <li><OpenWishIcon Name="check" /><span>@UiText.Get("Web.PairingRules")</span></li>
                         </ul>
                     </div>
                     <div>
-                        <h3 class="run-again-summary-title">Starts fresh</h3>
+                        <h3 class="run-again-summary-title">@UiText.Get("Web.StartsFresh")</h3>
                         <ul>
-                            <li><OpenWishIcon Name="arrow-clockwise" /><span>Names aren't drawn yet</span></li>
-                            <li><OpenWishIcon Name="arrow-clockwise" /><span>No wishlists are attached, including yours</span></li>
+                            <li><OpenWishIcon Name="arrow-clockwise" /><span>@UiText.Get("Web.NamesArentDrawnYet")</span></li>
+                            <li><OpenWishIcon Name="arrow-clockwise" /><span>@UiText.Get("Web.NoWishlistsAreAttachedIncludingYours")</span></li>
                         </ul>
                     </div>
                 </div>
@@ -69,8 +69,8 @@
                     <div class="form-check run-again-avoid">
                         <input id="run-again-avoid" type="checkbox" class="form-check-input" data-testid="run-again-avoid"
                                @bind="_form.AvoidPreviousPairings" disabled="@_busy" aria-describedby="run-again-avoid-help" />
-                        <label for="run-again-avoid" class="form-check-label">Don't let anyone draw the same person as this time</label>
-                        <p id="run-again-avoid-help" class="form-text mb-0">You can change this any time before the draw under Manage draw.</p>
+                        <label for="run-again-avoid" class="form-check-label">@UiText.Get("PastMatches.RerunAvoid")</label>
+                        <p id="run-again-avoid-help" class="form-text mb-0">@UiText.Get("PastMatches.RerunHelp")</p>
                     </div>
                 }
                 @if (_errorMessage is not null && !_nameError)
@@ -82,16 +82,16 @@
                         @if (_busy)
                         {
                             <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                            <span>Creating the new event...</span>
+                            <span>@UiText.Get("Web.CreatingTheNewEvent")</span>
                         }
                         else
                         {
-                            <span>Create the new event</span>
+                            <span>@UiText.Get("Web.CreateTheNewEvent")</span>
                         }
                     </button>
                     <button type="button" class="btn btn-outline-secondary run-again-button" data-testid="run-again-cancel"
                             disabled="@(_busy || !RendererInfo.IsInteractive)" @onclick="Close">
-                        Cancel
+                        @UiText.Get("Web.Cancel")
                     </button>
                 </div>
             </EditForm>
@@ -170,7 +170,7 @@
 
         if (string.IsNullOrWhiteSpace(_form.Name))
         {
-            _errorMessage = "Give the new event a name.";
+            _errorMessage = UiText.Get("Web.GiveTheNewEventAName");
             _nameError = true;
             _focusName = true;
             return;
@@ -203,7 +203,7 @@
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Failed to run event {EventPublicId} again", EventId);
-            _errorMessage = "We couldn't create the new event. Try again.";
+            _errorMessage = UiText.Get("Web.WeCouldntCreateTheNewEventTryAgain");
             _busy = false;
         }
     }

@@ -15,64 +15,65 @@
 @inject IIntegrationClientStore ClientStore
 @inject IOptions<OpenWishSettings> Settings
 
-<PageTitle>Integrations</PageTitle>
+<PageTitle>@UiText.Get("Web.Integrations")</PageTitle>
 
 <div class="container page-shell">
-<PageHeader Title="Integrations" Description="Send gift ideas from apps and AI assistants straight to the lists you choose." />
+<PageHeader Title="@UiText.Get("Web.Integrations")" Description="@UiText.Get("Web.SendGiftIdeasFromAppsAndAIAssistantsStraightToTheLists")" />
 <StatusMessage Message="@errorMessage" />
 
-<PageSections Label="Integration sections" Items="@Sections" Active="@ActiveSection">
+<PageSections Label="@UiText.Get("Web.IntegrationSections")" Items="@Sections" Active="@ActiveSection">
 @if (IsMcpSection)
 {
 @if (mcpUrl is not null)
 {
     <section class="connected-apps-mcp" aria-labelledby="mcp-title">
-        <h2 id="mcp-title"><OpenWishIcon Name="stars" /> Connect an AI assistant</h2>
-        <p id="mcp-help">In your assistant, add a remote MCP server using this address.</p>
+        <h2 id="mcp-title"><OpenWishIcon Name="stars" /> @UiText.Get("Web.ConnectAnAIAssistant")</h2>
+        <p id="mcp-help">@UiText.Get("Web.InYourAssistantAddARemoteMCPServerUsingThisAddress")</p>
         <div class="connected-apps-mcp-url">
-            <label class="visually-hidden" for="mcp-url">OpenWish MCP server address</label>
+            <label class="visually-hidden" for="mcp-url">@UiText.Get("Web.OpenWishMCPServerAddress")</label>
             <input class="form-control" id="mcp-url" value="@mcpUrl" readonly aria-describedby="mcp-help" />
-            <button type="button" class="btn btn-primary" data-copy-text="@mcpUrl" data-copy-feedback="mcp-copy-status"><OpenWishIcon Name="copy" /> Copy address</button>
+            <button type="button" class="btn btn-primary" data-copy-text="@mcpUrl" data-copy-feedback="mcp-copy-status"
+                    data-copy-success="@UiText.Get("JavaScript.AddressCopied")" data-copy-error="@UiText.Get("JavaScript.CopyFailed")"><OpenWishIcon Name="copy" /> @UiText.Get("Web.CopyAddress")</button>
         </div>
         <p id="mcp-copy-status" class="connected-apps-copy-status" role="status" aria-live="polite"></p>
-        <p class="connected-apps-next-step">Then sign in to OpenWish and choose its lists. No password or token to paste.</p>
+        <p class="connected-apps-next-step">@UiText.Get("Web.ThenSignInToOpenWishAndChooseItsListsNoPasswordOr")</p>
         <details class="connected-apps-help">
-            <summary>Setup help for Claude, ChatGPT, and Copilot</summary>
-            <p>Use a custom connector or remote HTTP MCP server with OAuth. Hosted assistants need an HTTPS address they can reach; a local assistant can use your home network.</p>
-            <a href="https://github.com/mitch-b/OpenWish/blob/main/.docs/INTEGRATIONS.md#ai-assistants-mcp">MCP setup and supported assistants</a>
+            <summary>@UiText.Get("Web.SetupHelpForClaudeChatGPTAndCopilot")</summary>
+            <p>@UiText.Get("Web.UseACustomConnectorOrRemoteHTTPMCPServerWithOAuthHosted")</p>
+            <a href="https://github.com/mitch-b/OpenWish/blob/main/.docs/INTEGRATIONS.md#ai-assistants-mcp">@UiText.Get("Web.MCPSetupAndSupportedAssistants")</a>
         </details>
     </section>
 }
 else
 {
     <section class="connected-apps-mcp" aria-labelledby="mcp-title">
-        <h2 id="mcp-title"><OpenWishIcon Name="stars" /> AI assistants and MCP</h2>
-        <p>AI connections are turned off on this OpenWish.</p>
+        <h2 id="mcp-title"><OpenWishIcon Name="stars" /> @UiText.Get("Web.AIAssistantsAndMCP")</h2>
+        <p>@UiText.Get("Web.AIConnectionsAreTurnedOffOnThisOpenWish")</p>
         <details class="connected-apps-help">
-            <summary>How to enable AI connections</summary>
-            <p>Ask the person who runs OpenWish to set <code>OpenWishSettings__Integrations__Mcp__Enabled=true</code> and restart OpenWish. Then return here for the connection address.</p>
-            <a href="https://github.com/mitch-b/OpenWish/blob/main/.docs/INTEGRATIONS.md#ai-assistants-mcp">MCP setup and supported assistants</a>
+            <summary>@UiText.Get("Web.HowToEnableAIConnections")</summary>
+            <p>@UiText.Get("Web.AskThePersonWhoRunsOpenWishToSet") <code>OpenWishSettings__Integrations__Mcp__Enabled=true</code> @UiText.Get("Web.AndRestartOpenWishThenReturnHereForTheConnectionAddress")</p>
+            <a href="https://github.com/mitch-b/OpenWish/blob/main/.docs/INTEGRATIONS.md#ai-assistants-mcp">@UiText.Get("Web.MCPSetupAndSupportedAssistants")</a>
         </details>
     </section>
 }
 }
 
-<h2 class="connected-apps-section-title">@(IsMcpSection ? "Connected assistants" : "Connected apps") <span>@visibleConnections.Count</span></h2>
-<p class="connected-apps-privacy"><OpenWishIcon Name="shield-check" /> Choose which lists and ideas each app can use. Reservations, purchases, comments, friends, and hidden surprises stay private.</p>
+<h2 class="connected-apps-section-title">@(IsMcpSection ? UiText.Get("Web.ConnectedAssistants") : UiText.Get("Web.ConnectedApps")) <span>@visibleConnections.Count</span></h2>
+<p class="connected-apps-privacy"><OpenWishIcon Name="shield-check" /> @UiText.Get("Web.ChooseWhichListsAndIdeasEachAppCanUseReservationsPurchasesComments")</p>
 @if (visibleConnections.Count == 0)
 {
     <section class="connected-apps-empty" aria-labelledby="connected-apps-empty-title">
         <span class="connected-apps-empty-mark" aria-hidden="true"><OpenWishIcon Name="link-45deg" /></span>
         <div>
-            <h3 id="connected-apps-empty-title">@(IsMcpSection ? "No assistants are connected" : "No apps are connected")</h3>
+            <h3 id="connected-apps-empty-title">@(IsMcpSection ? UiText.Get("Web.NoAssistantsAreConnected") : UiText.Get("Web.NoAppsAreConnected"))</h3>
             @if (IsMcpSection)
             {
-                <p>@(mcpUrl is not null ? "Copy the address above to connect an assistant." : "Enable MCP to connect an assistant.")</p>
+                <p>@(mcpUrl is not null ? UiText.Get("Web.CopyTheAddressAboveToConnectAnAssistant") : UiText.Get("Web.EnableMCPToConnectAnAssistant"))</p>
             }
             else
             {
-                <p>@(Registry.IsEnabled ? "Start in one of the apps below to connect it." : "No apps are set up on this OpenWish yet.")</p>
-                <a href="@McpPath">@(mcpUrl is not null ? "Connect an AI assistant with MCP" : "See how to enable MCP")</a>
+                <p>@(Registry.IsEnabled ? UiText.Get("Web.StartInOneOfTheAppsBelowToConnectIt") : UiText.Get("Web.NoAppsAreSetUpOnThisOpenWishYet"))</p>
+                <a href="@McpPath">@(mcpUrl is not null ? UiText.Get("Web.ConnectAnAIAssistantWithMCP") : UiText.Get("Web.SeeHowToEnableMCP"))</a>
             }
         </div>
     </section>
@@ -93,12 +94,12 @@ else
                             @connection.AppName
                             @if (connection.Audience == IntegrationAudience.Mcp)
                             {
-                                <span class="connected-app-kind">AI assistant</span>
+                                <span class="connected-app-kind">@UiText.Get("Web.AIAssistant")</span>
                             }
                         </h3>
                         <p>
-                            Connected @connection.ConnectedOn.ToLocalHumanizedString().
-                            @(connection.LastUsedOn is { } lastUsed ? $"Last used {lastUsed.ToLocalHumanizedString()}." : "Not used yet.")
+                            @UiText.Get("Web.Connected") @connection.ConnectedOn.ToLocalHumanizedString().
+                            @(connection.LastUsedOn is { } lastUsed ? UiText.Get("Web.LastUsed", lastUsed.ToLocalHumanizedString()) : UiText.Get("Web.NotUsedYet"))
                         </p>
                     </div>
                 </header>
@@ -106,12 +107,12 @@ else
                 @if (!connection.IsAvailable)
                 {
                     <div class="alert alert-warning connected-app-alert" role="status">
-                        This app is no longer set up on this OpenWish, so it can't make changes. Disconnect it to tidy up.
+                        @UiText.Get("Web.ThisAppIsNoLongerSetUpOnThisOpenWishSoIt")
                     </div>
                 }
                 else if (connection.IsSelfRegistered)
                 {
-                    <p class="connected-app-description connected-app-unverified"><OpenWishIcon Name="exclamation-triangle" /> <span>This assistant named itself; OpenWish can't verify who made it. Disconnect it if you don't recognize it.</span></p>
+                    <p class="connected-app-description connected-app-unverified"><OpenWishIcon Name="exclamation-triangle" /> <span>@UiText.Get("Web.ThisAssistantNamedItselfOpenWishCantVerifyWhoMadeItDisconnectIt")</span></p>
                 }
                 else if (!string.IsNullOrWhiteSpace(connection.Description))
                 {
@@ -120,7 +121,7 @@ else
 
                 <dl class="connected-app-routing">
                     <div>
-                        <dt>New ideas go to</dt>
+                        <dt>@UiText.Get("Web.NewIdeasGoTo")</dt>
                         <dd>
                             @if (defaultList is not null)
                             {
@@ -128,20 +129,20 @@ else
                             }
                             else
                             {
-                                <strong>No default list available</strong>
+                                <strong>@UiText.Get("Web.NoDefaultListAvailable")</strong>
                             }
                         </dd>
                     </div>
                     <div>
-                        <dt>Ideas added</dt>
+                        <dt>@UiText.Get("Web.IdeasAdded")</dt>
                         <dd class="connected-app-count">@connection.IdeasAdded</dd>
                     </div>
                     <div class="connected-app-access-fact">
-                        <dt>Access</dt>
+                        <dt>@UiText.Get("Web.Access")</dt>
                         <dd>
                             <details class="connected-app-access">
-                                <summary>@(connection.AllowAllWishlists ? "All your wishlists" : connection.Wishlists.Count == 1 ? "1 allowed list" : $"{connection.Wishlists.Count} allowed lists")</summary>
-                                <p>@(connection.ManageExistingItems ? "Can manage existing ideas in allowed lists." : "Can only see and manage ideas it added.")</p>
+                                <summary>@(connection.AllowAllWishlists ? UiText.Get("Web.AllYourWishlists") : connection.Wishlists.Count == 1 ? UiText.Get("Web.1AllowedList") : UiText.Get("Web.AllowedLists", connection.Wishlists.Count))</summary>
+                                <p>@(connection.ManageExistingItems ? UiText.Get("Web.CanManageExistingIdeasInAllowedLists") : UiText.Get("Web.CanOnlySeeAndManageIdeasItAdded"))</p>
                                 <ul>
                                     @foreach (var wishlist in connection.Wishlists)
                                     {
@@ -157,11 +158,11 @@ else
                 {
                     <form method="post" @formname="@($"disconnect-{connection.ConnectionId}")" @onsubmit="() => DisconnectAsync(connection)" class="connected-app-confirm" aria-labelledby="disconnect-title-@connection.ConnectionId">
                         <AntiforgeryToken />
-                        <h4 id="disconnect-title-@connection.ConnectionId">Disconnect @connection.AppName?</h4>
-                        <p>@connection.AppName will stop adding or changing ideas right away. The @(connection.IdeasAdded == 1 ? "idea" : "ideas") it added stay on your lists, and you can reconnect from the app later.</p>
+                        <h4 id="disconnect-title-@connection.ConnectionId">@UiText.Get("Web.DisconnectAppPrompt", connection.AppName)</h4>
+                        <p>@(connection.IdeasAdded == 1 ? UiText.Get("Integration.DisconnectWarning.One", connection.AppName) : UiText.Get("Integration.DisconnectWarning.Other", connection.AppName))</p>
                         <div class="connected-app-actions">
-                            <a class="btn btn-outline-secondary" href="@SectionPath(connection)">Keep connected</a>
-                            <button type="submit" class="btn btn-danger" autofocus>Disconnect @connection.AppName</button>
+                            <a class="btn btn-outline-secondary" href="@SectionPath(connection)">@UiText.Get("Web.KeepConnected")</a>
+                            <button type="submit" class="btn btn-danger" autofocus>@UiText.Get("Web.DisconnectNamedApp", connection.AppName)</button>
                         </div>
                     </form>
                 }
@@ -171,47 +172,47 @@ else
                     <form method="post" @formname="@($"lists-{connection.ConnectionId}")" @onsubmit="() => SaveListsAsync(connection)" class="connected-app-lists">
                         <AntiforgeryToken />
                         <fieldset>
-                            <legend>Lists it can use</legend>
+                            <legend>@UiText.Get("Web.ListsItCanUse")</legend>
                             <div class="form-check connected-app-toggle">
                                 <input class="form-check-input" type="checkbox" name="allowAllWishlists" value="true" id="all-lists-@connection.ConnectionId" checked="@connection.AllowAllWishlists" aria-describedby="all-lists-help-@connection.ConnectionId" />
-                                <label class="form-check-label" for="all-lists-@connection.ConnectionId">Allow all wishlists</label>
-                                <div class="form-text" id="all-lists-help-@connection.ConnectionId">Includes all lists you own now and create later, even private lists. Leave this off to allow only the checked lists.</div>
+                                <label class="form-check-label" for="all-lists-@connection.ConnectionId">@UiText.Get("Web.AllowAllWishlists")</label>
+                                <div class="form-text" id="all-lists-help-@connection.ConnectionId">@UiText.Get("Web.IncludesAllListsYouOwnNowAndCreateLaterEvenPrivateLists")</div>
                             </div>
                             <IntegrationWishlistPicker Id="@($"allow-{connection.ConnectionId}")" Options="@options" SelectedIds="@editSelectedIds" />
                         </fieldset>
                         <div class="connected-app-default">
-                            <label class="form-label" for="default-@connection.ConnectionId">New ideas go to</label>
+                            <label class="form-label" for="default-@connection.ConnectionId">@UiText.Get("Web.NewIdeasGoTo")</label>
                             <select class="form-select" name="defaultWishlist" id="default-@connection.ConnectionId" aria-describedby="default-help-@connection.ConnectionId">
                                 @foreach (var wishlist in options)
                                 {
                                     <option value="@wishlist.PublicId" selected="@(wishlist.PublicId == editDefaultId)">@wishlist.Name</option>
                                 }
                             </select>
-                            <div id="default-help-@connection.ConnectionId" class="form-text">Choose one of the checked lists, or any list when all wishlists are allowed.</div>
+                            <div id="default-help-@connection.ConnectionId" class="form-text">@UiText.Get("Web.ChooseOneOfTheCheckedListsOrAnyListWhenAllWishlists")</div>
                         </div>
                         <fieldset class="connected-app-permissions">
-                            <legend>What it can do</legend>
+                            <legend>@UiText.Get("Web.WhatItCanDo")</legend>
                             <div class="form-check connected-app-toggle">
                                 <input class="form-check-input" type="checkbox" name="manageExistingItems" value="true" id="existing-items-@connection.ConnectionId" checked="@connection.ManageExistingItems" aria-describedby="existing-items-help-@connection.ConnectionId" />
-                                <label class="form-check-label" for="existing-items-@connection.ConnectionId">Manage existing items in allowed lists</label>
-                                <div class="form-text" id="existing-items-help-@connection.ConnectionId">See, edit, move, and remove ideas you or other apps added. Turn this off for more privacy: only ideas this app added are accessible.</div>
+                                <label class="form-check-label" for="existing-items-@connection.ConnectionId">@UiText.Get("Web.ManageExistingItemsInAllowedLists")</label>
+                                <div class="form-text" id="existing-items-help-@connection.ConnectionId">@UiText.Get("Web.SeeEditMoveAndRemoveIdeasYouOrOtherAppsAddedTurn")</div>
                             </div>
-                            <p class="connected-app-never"><OpenWishIcon Name="shield-check" /> <span>@connection.AppName never sees reservations, purchases, comments, hidden surprises, or lists you haven't allowed.</span></p>
+                            <p class="connected-app-never"><OpenWishIcon Name="shield-check" /> <span>@UiText.Get("Web.AppPrivacySummary", connection.AppName)</span></p>
                         </fieldset>
                         <div class="connected-app-actions">
-                            <a class="btn btn-outline-secondary" href="@($"{SectionPath(connection)}#connection-{connection.ConnectionId}")">Cancel</a>
+                            <a class="btn btn-outline-secondary" href="@($"{SectionPath(connection)}#connection-{connection.ConnectionId}")">@UiText.Get("Web.Cancel")</a>
                             <a class="btn btn-outline-danger" href="@($"Account/Manage/ConnectedApps?disconnect={Uri.EscapeDataString(connection.ConnectionId)}#connection-{connection.ConnectionId}")">
-                                <OpenWishIcon Name="x-circle" /> Disconnect
+                                <OpenWishIcon Name="x-circle" /> @UiText.Get("Web.Disconnect")
                             </a>
-                            <button type="submit" class="btn btn-primary">Save permissions</button>
+                            <button type="submit" class="btn btn-primary">@UiText.Get("Web.SavePermissions")</button>
                         </div>
                     </form>
                 }
                 else
                 {
                     <div class="connected-app-row-actions">
-                        <a class="btn btn-outline-secondary connected-app-adjust" href="@($"Account/Manage/ConnectedApps?edit={Uri.EscapeDataString(connection.ConnectionId)}#connection-{connection.ConnectionId}")" aria-label="Adjust lists for @connection.AppName"><OpenWishIcon Name="gear" /> Adjust lists</a>
-                        <a class="btn btn-link connected-app-disconnect" href="@($"Account/Manage/ConnectedApps?disconnect={Uri.EscapeDataString(connection.ConnectionId)}#connection-{connection.ConnectionId}")" aria-label="Disconnect @connection.AppName">Disconnect</a>
+                        <a class="btn btn-outline-secondary connected-app-adjust" href="@($"Account/Manage/ConnectedApps?edit={Uri.EscapeDataString(connection.ConnectionId)}#connection-{connection.ConnectionId}")" aria-label="@UiText.Get("Web.AdjustListsForApp", connection.AppName)"><OpenWishIcon Name="gear" /> @UiText.Get("Web.AdjustLists")</a>
+                        <a class="btn btn-link connected-app-disconnect" href="@($"Account/Manage/ConnectedApps?disconnect={Uri.EscapeDataString(connection.ConnectionId)}#connection-{connection.ConnectionId}")" aria-label="@UiText.Get("Web.DisconnectNamedApp", connection.AppName)">@UiText.Get("Web.Disconnect")</a>
                     </div>
                 }
             </li>
@@ -224,8 +225,8 @@ else
 @if (availableApps.Count > 0)
 {
     <section class="connected-apps-available" aria-labelledby="available-apps-title">
-        <h2 id="available-apps-title">Apps you can connect</h2>
-        <p class="text-muted">Open an app, choose <strong>Connect OpenWish</strong>, then approve its lists here.</p>
+        <h2 id="available-apps-title">@UiText.Get("Web.AppsYouCanConnect")</h2>
+        <p class="text-muted">@UiText.Get("Web.OpenAnAppChoose") <strong>@UiText.Get("Web.ConnectOpenWish")</strong>, then approve its lists here.</p>
         <ul role="list">
             @foreach (var app in availableApps)
             {
@@ -241,13 +242,13 @@ else
                     @if (app.HomepageUrl is not null)
                     {
                         <a class="btn btn-outline-secondary btn-sm" href="@app.HomepageUrl" target="_blank" rel="noopener noreferrer">
-                            Open @app.DisplayName <OpenWishIcon Name="box-arrow-up-right" />
-                            <span class="visually-hidden">(opens in a new tab)</span>
+                            @UiText.Get("Web.Open") @app.DisplayName <OpenWishIcon Name="box-arrow-up-right" />
+                            <span class="visually-hidden">@UiText.Get("Web.OpensInANewTab")</span>
                         </a>
                     }
                     else
                     {
-                        <span class="connected-app-start-hint">Start in the app</span>
+                        <span class="connected-app-start-hint">@UiText.Get("Web.StartInTheApp")</span>
                     }
                 </li>
             }
@@ -256,16 +257,16 @@ else
 }
 else
 {
-    <h2 class="connected-apps-section-title">Apps you can connect</h2>
-    <p class="text-muted">There are no additional apps to connect here.</p>
+    <h2 class="connected-apps-section-title">@UiText.Get("Web.AppsYouCanConnect")</h2>
+    <p class="text-muted">@UiText.Get("Web.ThereAreNoAdditionalAppsToConnectHere")</p>
 }
 
 <details class="connected-apps-guide">
-    <summary>Build or register an app</summary>
-    <p>OpenWish supports server-side apps that use OAuth and a private client secret. The person who runs this OpenWish must register the app before it can connect.</p>
+    <summary>@UiText.Get("Web.BuildOrRegisterAnApp")</summary>
+    <p>@UiText.Get("Web.OpenWishSupportsServerSideAppsThatUseOAuthAndAPrivateClient")</p>
     <div class="connected-apps-guide-links">
-        <a href="https://github.com/mitch-b/OpenWish/blob/main/.docs/INTEGRATIONS.md#for-app-developers">Read the app developer guide</a>
-        <a href="/llms.txt">Read llms.txt</a>
+        <a href="https://github.com/mitch-b/OpenWish/blob/main/.docs/INTEGRATIONS.md#for-app-developers">@UiText.Get("Web.ReadTheAppDeveloperGuide")</a>
+        <a href="/llms.txt">@UiText.Get("Web.ReadLlmsTxt")</a>
     </div>
 </details>
 }
@@ -275,9 +276,9 @@ else
 @code {
     private const string PagePath = "/Account/Manage/ConnectedApps";
     private const string McpPath = $"{PagePath}?section=mcp";
-    private static readonly PageSection[] Sections =
+    private static PageSection[] Sections =>
     [
-        new("connections", "Connected apps", "link-45deg", PagePath),
+        new("connections", UiText.Get("Web.ConnectedApps"), "link-45deg", PagePath),
         new("mcp", "MCP", "stars", McpPath)
     ];
 
@@ -350,13 +351,13 @@ else
 
         if (!allowAllWishlists && chosen.Count == 0)
         {
-            errorMessage = $"Error: Choose at least one list for {connection.AppName}, or disconnect it.";
+            errorMessage = "Error: " + UiText.Get("Web.ChooseAtLeastOneListForOrDisconnectIt", connection.AppName);
             return;
         }
 
         if (!allowAllWishlists && !chosen.Contains(defaultWishlist, StringComparer.Ordinal))
         {
-            errorMessage = "Error: Where new ideas go must be one of the checked lists.";
+            errorMessage = "Error: " + UiText.Get("Web.WhereNewIdeasGoMustBeOneOfTheCheckedLists");
             return;
         }
 
@@ -364,16 +365,16 @@ else
             allowAllWishlists, manageExistingItems);
         if (!saved)
         {
-            errorMessage = "Error: Those lists could not be saved. Refresh the page and try again.";
+            errorMessage = "Error: " + UiText.Get("Web.ThoseListsCouldNotBeSavedRefreshThePageAndTryAgain");
             return;
         }
 
-        RedirectManager.RedirectToWithStatus(SectionPath(connection), $"Saved permissions for {connection.AppName}.", HttpContext);
+        RedirectManager.RedirectToWithStatus(SectionPath(connection), UiText.Get("Web.AppPermissionsSaved", connection.AppName), HttpContext);
     }
 
     private async Task DisconnectAsync(ConnectedAppSummary connection)
     {
         await ConnectionService.DisconnectAsync(userId, connection.ConnectionId);
-        RedirectManager.RedirectToWithStatus(SectionPath(connection), $"Disconnected {connection.AppName}. Ideas it added are still on your lists.", HttpContext);
+        RedirectManager.RedirectToWithStatus(SectionPath(connection), UiText.Get("Web.AppDisconnected", connection.AppName), HttpContext);
     }
 }

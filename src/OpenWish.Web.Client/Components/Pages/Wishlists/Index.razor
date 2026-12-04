@@ -15,17 +15,17 @@
 @rendermode InteractiveServer
 
 <div class="container page-shell">
-    <PageHeader Title="@(IsArchive ? "Archived wishlists" : "Wishlists")"
-                Description="@(IsArchive ? "Only you can see these lists. Restoring a list brings back its previous sharing permissions." : "Keep your ideas handy and browse lists friends shared.")">
+    <PageHeader Title="@(IsArchive ? UiText.Get("Web.ArchivedWishlists") : UiText.Get("Web.Wishlists"))"
+                Description="@(IsArchive ? UiText.Get("Web.OnlyYouCanSeeTheseListsRestoringAListBringsBackIts") : UiText.Get("Web.KeepYourIdeasHandyAndBrowseListsFriendsShared"))">
         <Actions>
             @if (IsArchive)
             {
-                <a href="/wishlists" class="btn btn-outline-secondary"><OpenWishIcon Name="list-ul" /> Back to wishlists</a>
+                <a href="/wishlists" class="btn btn-outline-secondary"><OpenWishIcon Name="list-ul" /> @UiText.Get("Web.BackToWishlists")</a>
             }
             else
             {
-                <a href="/wishlists?tab=archive" class="btn btn-outline-secondary"><OpenWishIcon Name="box-seam" /> Archive</a>
-                <a href="/wishlists/new" class="btn btn-primary"><OpenWishIcon Name="plus-lg" /> New wishlist</a>
+                <a href="/wishlists?tab=archive" class="btn btn-outline-secondary"><OpenWishIcon Name="box-seam" /> @UiText.Get("Web.Archive")</a>
+                <a href="/wishlists/new" class="btn btn-primary"><OpenWishIcon Name="plus-lg" /> @UiText.Get("Web.NewWishlist")</a>
             }
         </Actions>
     </PageHeader>
@@ -42,7 +42,7 @@
                     tabindex="@(activeTab == "my-wishlists" ? 0 : -1)"
                     aria-selected="@(activeTab == "my-wishlists" ? "true" : "false")"
                     aria-controls="my-wishlists-panel">
-                <OpenWishIcon Name="list-ul" Class="me-2" />My wishlists
+                <OpenWishIcon Name="list-ul" Class="me-2" />@UiText.Get("Web.MyWishlists")
             </button>
         </li>
         <li class="nav-item" role="presentation">
@@ -54,7 +54,7 @@
                     tabindex="@(activeTab == "friends-wishlists" ? 0 : -1)"
                     aria-selected="@(activeTab == "friends-wishlists" ? "true" : "false")"
                     aria-controls="friends-wishlists-panel">
-                <OpenWishIcon Name="people" Class="me-2" />Friends' wishlists
+                <OpenWishIcon Name="people" Class="me-2" />@UiText.Get("Web.FriendsWishlists")
             </button>
         </li>
     </ul>
@@ -73,18 +73,18 @@
                     @if (!IsArchive)
                     {
                     <section class="wishlist-pulse" aria-labelledby="wishlist-pulse-title">
-                        <h2 id="wishlist-pulse-title">Your collection</h2>
+                        <h2 id="wishlist-pulse-title">@UiText.Get("Web.YourCollection")</h2>
                         <dl class="wishlist-pulse-stats">
                             <div>
-                                <dt>Wishlists</dt>
+                                <dt>@UiText.Get("Web.Wishlists")</dt>
                                 <dd>@TotalWishlistCount</dd>
                             </div>
                             <div>
-                                <dt>Ideas saved</dt>
+                                <dt>@UiText.Get("Web.IdeasSaved")</dt>
                                 <dd>@TotalWishlistItemCount</dd>
                             </div>
                             <div>
-                                <dt>Shared lists</dt>
+                                <dt>@UiText.Get("Web.SharedLists")</dt>
                                 <dd>@SharedWishlistCount</dd>
                             </div>
                         </dl>
@@ -93,37 +93,37 @@
                     <div class="wishlist-toolbar">
                         <div class="filter-cluster">
                             <div class="filter-field">
-                                <label for="wishlist-search" class="form-label">Search wishlists</label>
+                                <label for="wishlist-search" class="form-label">@UiText.Get("Web.SearchWishlists")</label>
                                 <div class="input-group search-control">
-                                    <input id="wishlist-search" type="search" class="form-control" placeholder="Search by name"
+                                    <input id="wishlist-search" type="search" class="form-control" placeholder="@UiText.Get("Web.SearchByName")"
                                            aria-controls="wishlist-results"
                                            @bind="searchTerm" @bind:event="oninput" @bind:after="HandleSearch" />
                                     @if (!string.IsNullOrWhiteSpace(searchTerm))
                                     {
                                         <button class="btn btn-outline-secondary" type="button"
-                                                aria-label="Clear wishlist search"
+                                                aria-label="@UiText.Get("Web.ClearWishlistSearch")"
                                                 @onclick="ClearSearch">
-                                            <OpenWishIcon Name="x-lg" /> Clear
+                                            <OpenWishIcon Name="x-lg" /> @UiText.Get("Web.Clear")
                                         </button>
                                     }
                                 </div>
                             </div>
                             <div class="filter-field">
-                                <label for="wishlist-filter" class="form-label">Show</label>
+                                <label for="wishlist-filter" class="form-label">@UiText.Get("Web.Show")</label>
                                 <select id="wishlist-filter" class="form-select" @bind="filterBy" @bind:after="HandleSearch">
-                                    <option value="all">All wishlists</option>
-                                    <option value="collaborative">Collaborative only</option>
-                                    <option value="private">Private only</option>
+                                    <option value="all">@UiText.Get("Web.AllWishlists")</option>
+                                    <option value="collaborative">@UiText.Get("Web.CollaborativeOnly")</option>
+                                    <option value="private">@UiText.Get("Web.PrivateOnly")</option>
                                 </select>
                             </div>
                             <div class="filter-field">
-                                <label for="wishlist-sort" class="form-label">Sort by</label>
+                                <label for="wishlist-sort" class="form-label">@UiText.Get("Web.SortBy")</label>
                                 <select id="wishlist-sort" class="form-select" @bind="sortBy" @bind:after="HandleSort">
-                                    <option value="nameAsc">Name (A-Z)</option>
-                                    <option value="nameDesc">Name (Z-A)</option>
-                                    <option value="recent">Most recent</option>
-                                    <option value="oldest">Oldest</option>
-                                    <option value="itemCount">Most items</option>
+                                    <option value="nameAsc">@UiText.Get("Web.NameAZ")</option>
+                                    <option value="nameDesc">@UiText.Get("Web.NameZA")</option>
+                                    <option value="recent">@UiText.Get("Web.MostRecent")</option>
+                                    <option value="oldest">@UiText.Get("Web.Oldest")</option>
+                                    <option value="itemCount">@UiText.Get("Web.MostItems")</option>
                                 </select>
                             </div>
                         </div>
@@ -141,34 +141,34 @@
                 {
                     <div class="d-flex align-items-center gap-2" role="status">
                         <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                        <span>Loading wishlists...</span>
+                        <span>@UiText.Get("Web.LoadingWishlists")</span>
                     </div>
                 }
                 else if (filteredWishlists is { Count: 0 })
                 {
-                    <p class="visually-hidden" role="status" aria-live="polite">No wishlists found.</p>
+                    <p class="visually-hidden" role="status" aria-live="polite">@UiText.Get("Web.NoWishlistsFound")</p>
                     <div class="empty-state">
                         @if (IsArchive && TotalWishlistCount == 0)
                         {
                             <span class="empty-state-icon" aria-hidden="true"><OpenWishIcon Name="box-seam" /></span>
-                            <h2>No archived wishlists</h2>
-                            <p>Archive a list from its actions menu when you want to set it aside.</p>
+                            <h2>@UiText.Get("Web.NoArchivedWishlists")</h2>
+                            <p>@UiText.Get("Web.ArchiveAListFromItsActionsMenuWhenYouWantToSet")</p>
                         }
                         else if (TotalWishlistCount == 0)
                         {
                             <span class="empty-state-icon" aria-hidden="true"><OpenWishIcon Name="gift" /></span>
-                            <h2>Start your first wishlist</h2>
-                            <p>Keep gift ideas together, even if you only have a name for now.</p>
+                            <h2>@UiText.Get("Web.StartYourFirstWishlist")</h2>
+                            <p>@UiText.Get("Web.KeepGiftIdeasTogetherEvenIfYouOnlyHaveANameFor")</p>
                             <div class="empty-state-actions">
-                                <a href="/wishlists/new" class="btn btn-primary"><OpenWishIcon Name="plus-lg" /> Create your first wishlist</a>
-                                <a href="/wishlists?tab=friends" class="btn btn-outline-secondary">See friends' wishlists</a>
+                                <a href="/wishlists/new" class="btn btn-primary"><OpenWishIcon Name="plus-lg" /> @UiText.Get("Web.CreateYourFirstWishlist")</a>
+                                <a href="/wishlists?tab=friends" class="btn btn-outline-secondary">@UiText.Get("Web.SeeFriendsWishlists")</a>
                             </div>
                         }
                         else
                         {
-                            <h2>No matching wishlists</h2>
-                            <p>Try another name or show all your wishlists.</p>
-                            <button type="button" class="btn btn-outline-secondary" @onclick="ClearDiscovery">Clear search and filters</button>
+                            <h2>@UiText.Get("Web.NoMatchingWishlists")</h2>
+                            <p>@UiText.Get("Web.TryAnotherNameOrShowAllYourWishlists")</p>
+                            <button type="button" class="btn btn-outline-secondary" @onclick="ClearDiscovery">@UiText.Get("Web.ClearSearchAndFilters")</button>
                         }
                     </div>
                 }
@@ -202,7 +202,7 @@
                 {
                     <div class="d-flex align-items-center gap-2" role="status">
                         <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                        <span>Loading friends' wishlists...</span>
+                        <span>@UiText.Get("Web.LoadingFriendsWishlists")</span>
                     </div>
                 }
                 else if (!string.IsNullOrWhiteSpace(_friendsWishlistLoadError))
@@ -215,35 +215,35 @@
                 {
                     <div class="friends-wishlists-intro">
                         <div>
-                            <h2>Shared with you</h2>
-                            <p>Gift ideas your friends have chosen to make available.</p>
+                            <h2>@UiText.Get("Web.SharedWithYou")</h2>
+                            <p>@UiText.Get("Web.GiftIdeasYourFriendsHaveChosenToMakeAvailable")</p>
                         </div>
-                        <a href="/friends" class="btn btn-outline-secondary">Manage friends</a>
+                        <a href="/friends" class="btn btn-outline-secondary">@UiText.Get("Web.ManageFriends")</a>
                     </div>
                     <div class="filter-field mb-3">
-                        <label for="friends-wishlist-search" class="form-label">Search shared wishlists</label>
+                        <label for="friends-wishlist-search" class="form-label">@UiText.Get("Web.SearchSharedWishlists")</label>
                         <div class="input-group search-control">
                             <input id="friends-wishlist-search" type="search" class="form-control"
-                                   placeholder="Search by list or friend"
+                                   placeholder="@UiText.Get("Web.SearchByListOrFriend")"
                                    aria-controls="friends-wishlist-results"
                                    @bind="_friendsSearchTerm" @bind:event="oninput" />
                             @if (!string.IsNullOrWhiteSpace(_friendsSearchTerm))
                             {
                                 <button class="btn btn-outline-secondary" type="button"
-                                        aria-label="Clear shared wishlist search"
+                                        aria-label="@UiText.Get("Web.ClearSharedWishlistSearch")"
                                         @onclick="() => _friendsSearchTerm = string.Empty">
-                                    <OpenWishIcon Name="x-lg" /> Clear
+                                    <OpenWishIcon Name="x-lg" /> @UiText.Get("Web.Clear")
                                 </button>
                             }
                         </div>
                     </div>
                     @if (_circles.Count > 0)
                     {
-                        <div class="circle-filter mb-3" role="group" aria-label="Show lists from a circle" data-testid="friends-circle-filter">
+                        <div class="circle-filter mb-3" role="group" aria-label="@UiText.Get("Web.ShowListsFromACircle")" data-testid="friends-circle-filter">
                             <button type="button" class="btn btn-sm @(_circleFilter is null ? "btn-primary" : "btn-outline-secondary")"
                                     aria-pressed="@(_circleFilter is null ? "true" : "false")"
                                     disabled="@(!RendererInfo.IsInteractive)"
-                                    @onclick="() => _circleFilter = null">Everyone</button>
+                                    @onclick="() => _circleFilter = null">@UiText.Get("Web.Everyone")</button>
                             @foreach (var circle in _circles)
                             {
                                 var selected = _circleFilter == circle.PublicId;
@@ -257,28 +257,28 @@
                     @if (!string.IsNullOrWhiteSpace(_ownerFilter))
                     {
                         <p class="mb-3" id="friends-owner-filter">
-                            Showing lists from <strong>@_ownerFilter</strong>.
-                            <button class="btn btn-link p-0 align-baseline" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="ClearOwnerFilter">Show everyone</button>
+                            @UiText.Get("Web.ShowingListsFrom") <strong>@_ownerFilter</strong>.
+                            <button class="btn btn-link p-0 align-baseline" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="ClearOwnerFilter">@UiText.Get("Web.ShowEveryone")</button>
                         </p>
                     }
-                    <div id="friends-wishlist-results" role="region" aria-label="Shared wishlists" aria-live="polite">
+                    <div id="friends-wishlist-results" role="region" aria-label="@UiText.Get("Web.SharedWishlists")" aria-live="polite">
                         @if (VisibleFriendsWishlists.Count == 0)
                         {
                             <div class="alert alert-info" role="status">
                                 @if (ActiveCircle is { Members.Count: 0 } && string.IsNullOrWhiteSpace(_ownerFilter) && string.IsNullOrWhiteSpace(_friendsSearchTerm))
                                 {
-                                    <span data-testid="circle-empty-members">Nobody is in @ActiveCircle.Name yet. <a href="/friends?section=circles">Add friends to it</a>.</span>
+                                    <span data-testid="circle-empty-members">@UiText.Get("Web.NobodyIsIn") @ActiveCircle.Name yet. <a href="/friends?section=circles">@UiText.Get("Web.AddFriendsToIt")</a>.</span>
                                 }
                                 else if (ActiveCircle is not null && string.IsNullOrWhiteSpace(_ownerFilter) && string.IsNullOrWhiteSpace(_friendsSearchTerm))
                                 {
-                                    <span data-testid="circle-empty-lists">Nobody in @ActiveCircle.Name has shared a wishlist with you yet. Ask them to share one.</span>
+                                    <span data-testid="circle-empty-lists">@UiText.Get("Wishlist.CircleEmptyLists", ActiveCircle.Name)</span>
                                 }
                                 else
                                 {
-                                    <span>No shared wishlists match@(string.IsNullOrWhiteSpace(_ownerFilter) ? (ActiveCircleName is null ? "" : $" {ActiveCircleName}") : $" {_ownerFilter}").</span>
+                                    <span>@UiText.Get("Web.NoSharedWishlistsMatch")@(string.IsNullOrWhiteSpace(_ownerFilter) ? (ActiveCircleName is null ? "" : $" {ActiveCircleName}") : $" {_ownerFilter}").</span>
                                 }
                                 @(" ")
-                                <button class="btn btn-link p-0 align-baseline" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="ClearFriendFilters">Clear filters</button>
+                                <button class="btn btn-link p-0 align-baseline" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="ClearFriendFilters">@UiText.Get("Web.ClearFilters")</button>
                             </div>
                         }
                         else
@@ -298,9 +298,9 @@
                 {
                     <div class="empty-state friends-wishlists-empty">
                         <span class="friends-wishlists-empty-icon" aria-hidden="true"><OpenWishIcon Name="people" /></span>
-                        <h2>Nothing shared with you yet</h2>
-                        <p>Add people you trust, then their shared wishlists will appear here when they are ready.</p>
-                        <a href="/friends?section=invite" class="btn btn-primary">Find friends</a>
+                        <h2>@UiText.Get("Web.NothingSharedWithYouYet")</h2>
+                        <p>@UiText.Get("Web.AddPeopleYouTrustThenTheirSharedWishlistsWillAppearHereWhen")</p>
+                        <a href="/friends?section=invite" class="btn btn-primary">@UiText.Get("Web.FindFriends")</a>
                     </div>
                 }
             </div>
@@ -416,7 +416,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Error initializing the Index component.");
-            _wishlistLoadError = "Your wishlists could not be loaded. Refresh the page to try again.";
+            _wishlistLoadError = UiText.Get("Web.YourWishlistsCouldNotBeLoadedRefreshThePageToTryAgain");
             wishlists = new List<WishlistModel>();
             ApplyFiltersAndSort();
             _loadingWishlists = false;
@@ -438,13 +438,13 @@
                 }
                 else
                 {
-                    _wishlistLoadError = "Sign in again to load your wishlists.";
+                    _wishlistLoadError = UiText.Get("Web.SignInAgainToLoadYourWishlists");
                 }
             }
             catch (Exception ex)
             {
                 Logger.LogError(ex, "Error loading user data after first render.");
-                _wishlistLoadError = "Your wishlists could not be loaded. Refresh the page to try again.";
+                _wishlistLoadError = UiText.Get("Web.YourWishlistsCouldNotBeLoadedRefreshThePageToTryAgain");
             }
             finally
             {
@@ -545,7 +545,7 @@
                 }
                 else
                 {
-                    _friendsWishlistLoadError = "Sign in again to load friends' wishlists.";
+                    _friendsWishlistLoadError = UiText.Get("Web.SignInAgainToLoadFriendsWishlists");
                     friendsWishlists = new List<WishlistModel>();
                 }
             }
@@ -558,7 +558,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Error loading friends' wishlists");
-            _friendsWishlistLoadError = "Friends' wishlists could not be loaded. Refresh the page to try again.";
+            _friendsWishlistLoadError = UiText.Get("Web.FriendsWishlistsCouldNotBeLoadedRefreshThePageToTryAgain");
             friendsWishlists = new List<WishlistModel>();
         }
         finally
@@ -656,7 +656,7 @@
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Could not refresh wishlists.");
-            _wishlistLoadError = "We couldn't refresh your wishlists. Reload the page to try again.";
+            _wishlistLoadError = UiText.Get("Web.WeCouldntRefreshYourWishlistsReloadThePageToTryAgain");
         }
         finally
         {

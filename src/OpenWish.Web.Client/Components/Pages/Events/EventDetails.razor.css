@@ -132,10 +132,11 @@
 
 .event-header-actions {
     display: flex;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 0.5rem;
+    min-width: 0;
 }
 
 .event-manage-action {
@@ -144,7 +145,13 @@
     justify-content: center;
     gap: 0.5rem;
     min-height: 44px;
-    white-space: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+}
+
+.event-manage-action ::deep .ow-icon {
+    flex: none;
 }
 
 .event-unavailable-actions {
@@ -214,6 +221,7 @@
     flex-direction: column;
     gap: 0.2rem;
     min-width: 0;
+    overflow-wrap: anywhere;
     padding: 0.75rem 0.875rem;
     border: 1px solid var(--color-border-muted);
     border-radius: 0.8rem;
@@ -325,7 +333,7 @@
 
     .event-header-actions {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     }
 
     .event-invite-callout {

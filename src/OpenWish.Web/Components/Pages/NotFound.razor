@@ -11,24 +11,24 @@
     <p class="status-page-lead">
         @if (StatusCode == StatusCodes.Status429TooManyRequests)
         {
-            @:OpenWish received a lot of requests from this device. Wait a moment, then try again.
+            @:@UiText.Get("Web.RateLimitPageHelp")
         }
         else if (IsNotFound)
         {
-            @:The link may be mistyped or out of date, or the wishlist or event may no longer be shared with you.
-            @:Ask the person who sent it for a fresh link, or start from your dashboard.
+            @:@UiText.Get("Web.MissingLinkHelp")
+            @:@UiText.Get("Web.RequestNewLinkHelp")
         }
         else
         {
-            @:This page couldn't be opened. Check that you're signed in to the right account, or start from your dashboard.
+            @:@UiText.Get("Web.InaccessiblePageHelp")
         }
     </p>
     <div class="status-page-actions">
         <a class="btn btn-primary" href="/">
-            <OpenWishIcon Name="house-door" /> Go to dashboard
+            <OpenWishIcon Name="house-door" /> @UiText.Get("Web.GoToDashboard")
         </a>
         <a class="btn btn-outline-secondary" href="/wishlists">
-            <OpenWishIcon Name="gift" /> View wishlists
+            <OpenWishIcon Name="gift" /> @UiText.Get("Web.ViewWishlists")
         </a>
     </div>
 </section>
@@ -42,9 +42,9 @@
 
     private string Heading => StatusCode switch
     {
-        StatusCodes.Status404NotFound => "We couldn't find that page",
-        StatusCodes.Status429TooManyRequests => "Too many requests",
-        _ => "This page isn't available"
+        StatusCodes.Status404NotFound => UiText.Get("Web.WeCouldntFindThatPage"),
+        StatusCodes.Status429TooManyRequests => UiText.Get("Web.TooManyRequests"),
+        _ => UiText.Get("Web.ThisPageIsntAvailable")
     };
 
     protected override void OnInitialized()

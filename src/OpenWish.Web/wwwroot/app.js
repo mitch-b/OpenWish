@@ -1,3 +1,34 @@
+let pendingGuestAccessFragment;
+
+document.addEventListener("submit", async event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches("[data-language-switcher]")) return;
+
+    event.preventDefault();
+    try {
+        const response = await fetch(form.action, {
+            method: "POST",
+            headers: { "X-OpenWish-Language": "reload" },
+            body: new URLSearchParams(new FormData(form))
+        });
+        if (response.status !== 204) throw new Error("Language preference was not saved.");
+        if (pendingGuestAccessFragment && location.pathname === "/guest" && !location.hash) {
+            history.replaceState(history.state, "", location.pathname + location.search + pendingGuestAccessFragment);
+        }
+        location.reload();
+    } catch {
+        HTMLFormElement.prototype.submit.call(form);
+    }
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+    try {
+        localStorage.setItem("openwish.language", document.documentElement.lang);
+    } catch {
+        // The offline page can fall back to the browser language when storage is disabled.
+    }
+});
+
 // Buttons with data-copy-text write the clipboard inside the browser's own click so Safari accepts it.
 window.openWishLastCopy = Promise.resolve(false);
 document.addEventListener("click", function (event) {
@@ -5,10 +36,10 @@ document.addEventListener("click", function (event) {
     if (button && !button.disabled) {
         const feedback = document.getElementById(button.getAttribute("data-copy-feedback") ?? "");
         window.openWishLastCopy = window.openWishCopyText(button.getAttribute("data-copy-text") ?? "").then(() => {
-            if (feedback) feedback.textContent = "Address copied. Paste it into your assistant.";
+            if (feedback) feedback.textContent = button.dataset.copySuccess;
             return true;
         }, () => {
-            if (feedback) feedback.textContent = "Could not copy. Select the address and copy it manually.";
+            if (feedback) feedback.textContent = button.dataset.copyError;
             return false;
         });
     }
@@ -29,8 +60,10 @@ function updateIntegrationPicker(picker, reconcileDefault = false) {
             (selectedOnly && !option.querySelector('input[name="wishlist"]').checked);
         if (!option.hidden) visible += 1;
     }
-    picker.querySelector("[data-picker-status]").textContent =
-        `${selected.length} selected of ${options.length} lists. ${visible} shown.`;
+    const status = picker.querySelector("[data-picker-status]");
+    const counts = [selected.length, options.length, visible];
+    status.textContent = status.dataset.pickerStatus.replace(/\{([012])\}/g,
+        (_, index) => counts[index].toLocaleString(document.documentElement.lang));
     picker.querySelector("[data-picker-empty]").hidden = visible !== 0;
 
     // Search never disables checkboxes: hidden selections must still be posted.
@@ -475,7 +508,7 @@ document.addEventListener("click", event => {
         if (input instanceof HTMLInputElement) input.type = show ? "text" : "password";
     }
     button.setAttribute("aria-pressed", String(show));
-    button.textContent = show ? "Hide passwords" : "Show passwords";
+    button.textContent = show ? button.dataset.passwordHide : button.dataset.passwordShow;
 });
 globalThis.openWishGuestAccessToken = function () {
     const token = new URLSearchParams(location.hash.slice(1)).get('access');
@@ -498,14 +531,16 @@ globalThis.openWishInitializeGuestAccess = function () {
     const form = document.querySelector('form[data-guest-access]');
     const token = new URLSearchParams(location.hash.slice(1)).get('access');
     if (location.pathname === '/guest' && token) {
+        pendingGuestAccessFragment = null;
         history.replaceState(null, '', location.pathname + location.search);
         if (form && /^[0-9A-F]{64}$/.test(token)) {
+            pendingGuestAccessFragment = `#access=${token}`;
             const button = form.querySelector('button');
             form.hidden = false;
             form.addEventListener('submit', () => {
                 form.querySelector('input[name="token"]').value = token;
                 button.disabled = true;
-                button.textContent = 'Opening private invitation...';
+                button.textContent = button.dataset.guestOpening;
             }, { once: true });
         }
     }
@@ -515,7 +550,7 @@ globalThis.openWishInitializeGuestAccess = function () {
     }
     const eventDate = document.querySelector('time[data-guest-event-date]');
     if (eventDate) {
-        eventDate.textContent = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeStyle: 'short' })
+        eventDate.textContent = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'long', timeStyle: 'short' })
             .format(new Date(eventDate.dateTime));
     }
 };

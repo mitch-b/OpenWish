@@ -8,12 +8,12 @@
 <section class="event-reserved-items" aria-busy="@_isLoading" aria-labelledby="reserved-items-heading">
     <header class="reserved-header">
         <div class="reserved-header-text">
-            <h3 id="reserved-items-heading" class="h5">My reserved items</h3>
-            <p>The gifts you're handling for this event. Only you can see your reservations.</p>
+            <h3 id="reserved-items-heading" class="h5">@UiText.Get("Web.MyReservedItems")</h3>
+            <p>@UiText.Get("Web.TheGiftsYoureHandlingForThisEventOnlyYouCanSeeYour")</p>
         </div>
         <div class="reserved-header-actions">
             <a href="/gift-plan" class="btn btn-sm btn-outline-primary" data-testid="reserved-gift-plan-link">
-                <OpenWishIcon Name="list-check" /> Track in gift plan
+                <OpenWishIcon Name="list-check" /> @UiText.Get("Web.TrackInGiftPlan")
             </a>
             <button class="btn btn-sm btn-outline-secondary"
                     type="button"
@@ -36,49 +36,49 @@
     {
         <div class="reserved-loading" role="status">
             <div class="spinner-border spinner-border-sm" aria-hidden="true"></div>
-            <span>Loading reserved items...</span>
+            <span>@UiText.Get("Web.LoadingReservedItems")</span>
         </div>
     }
     else if (_items.Count == 0)
     {
         <div class="reserved-empty">
-            <p>You haven't reserved any items for this event yet.</p>
-            <a class="btn btn-sm btn-primary" href="@($"/events/{EventId}?section=event-wishlists")">Browse the event wishlists</a>
+            <p>@UiText.Get("Web.YouHaventReservedAnyItemsForThisEventYet")</p>
+            <a class="btn btn-sm btn-primary" href="@($"/events/{EventId}?section=event-wishlists")">@UiText.Get("Web.BrowseTheEventWishlists")</a>
         </div>
     }
     else
     {
         var spend = ReservedSpend.From(_items.Select(item => item.Price), Budget);
         <p class="reserved-spend" data-testid="reserved-spend">
-            <strong>@spend.Total.ToString("C") reserved</strong>
+            <strong>@UiText.Get("Event.SpendReserved", UiText.Money(spend.Total))</strong>
             @if (spend.HasBudget)
             {
                 @if (spend.IsOverBudget)
                 {
-                    <span class="reserved-spend-over"> · @((-spend.Remaining).ToString("C")) over the @spend.Budget!.Value.ToString("C") budget</span>
+                    <span class="reserved-spend-over"> @UiText.Get("Event.SpendOver", UiText.Money(-spend.Remaining), UiText.Money(spend.Budget!.Value))</span>
                 }
                 else
                 {
-                    <span> · @spend.Remaining.ToString("C") left of the @spend.Budget!.Value.ToString("C") budget</span>
+                    <span> @UiText.Get("Event.SpendLeft", UiText.Money(spend.Remaining), UiText.Money(spend.Budget!.Value))</span>
                 }
             }
             @if (spend.UnpricedCount > 0)
             {
-                <span> · @spend.UnpricedCount without a price</span>
+                <span> @UiText.Get("Event.SpendUnpriced", spend.UnpricedCount)</span>
             }
         </p>
 
         foreach (var ownerGroup in GetOwnerGroups())
         {
             var giftCount = ownerGroup.Wishlists.Sum(wishlist => wishlist.Items.Count);
-            <section class="reserved-owner-group" aria-label="@($"Gifts for {ownerGroup.OwnerDisplayName}")">
+            <section class="reserved-owner-group" aria-label="@UiText.Get("Web.GiftsFor", ownerGroup.OwnerDisplayName)">
                 <header class="reserved-owner-header">
                     <OpenWishIcon Name="person-circle" />
                     <h4>@ownerGroup.OwnerDisplayName</h4>
-                    <span class="reserved-owner-count">@(giftCount == 1 ? "1 gift" : $"{giftCount} gifts")</span>
+                    <span class="reserved-owner-count">@UiText.Plural("Count.Gifts", giftCount)</span>
                     @if (ownerGroup.OwnerDisplayName == SharedListsName)
                     {
-                        <span class="reserved-owner-note">Collaborative lists for everyone</span>
+                        <span class="reserved-owner-note">@UiText.Get("Web.CollaborativeListsForEveryone")</span>
                     }
                 </header>
 
@@ -92,11 +92,11 @@
                                     <span class="reserved-item-name">@item.ItemName</span>
                                     @if (item.Price.HasValue)
                                     {
-                                        <span class="reserved-item-price">@item.Price.Value.ToString("C")</span>
+                                        <span class="reserved-item-price">@UiText.Money(item.Price.Value)</span>
                                     }
                                 </div>
                                 <p class="reserved-item-meta">
-                                    <a href="/wishlists/@wishlist.WishlistPublicId" aria-label="View @wishlist.WishlistName wishlist">
+                                    <a href="/wishlists/@wishlist.WishlistPublicId" aria-label="@UiText.Get("Web.ViewNamedWishlist", wishlist.WishlistName)">
                                         <OpenWishIcon Name="card-checklist" /> @wishlist.WishlistName
                                     </a>
                                     @if (!string.IsNullOrWhiteSpace(item.WhereToBuy))
@@ -115,7 +115,7 @@
                                         @if (item.IsAnonymous)
                                         {
                                             <span class="reserved-item-chip">
-                                                <OpenWishIcon Name="eye-slash" /> Anonymous hold
+                                                <OpenWishIcon Name="eye-slash" /> @UiText.Get("Web.AnonymousHold")
                                             </span>
                                         }
                                         @if (!string.IsNullOrWhiteSpace(item.Url))
@@ -123,8 +123,8 @@
                                             <a href="@item.Url"
                                                class="btn btn-sm btn-outline-secondary"
                                                target="_blank" rel="noopener noreferrer"
-                                               aria-label="Open @item.ItemName product in a new tab">
-                                                <OpenWishIcon Name="box-arrow-up-right" /> Product link
+                                               aria-label="@UiText.Get("Web.OpenNamedProduct", item.ItemName)">
+                                                <OpenWishIcon Name="box-arrow-up-right" /> @UiText.Get("Web.ProductLink")
                                             </a>
                                         }
                                     </div>
@@ -138,7 +138,7 @@
 
         @if (_isLoading)
         {
-            <div class="reserved-refreshing" aria-hidden="true">Refreshing...</div>
+            <div class="reserved-refreshing" aria-hidden="true">@UiText.Get("Web.Refreshing")</div>
         }
     }
 </section>
@@ -154,7 +154,7 @@
     [Parameter]
     public decimal? Budget { get; set; }
 
-    private const string SharedListsName = "Shared event lists";
+    private static string SharedListsName => UiText.Get("Web.SharedEventLists");
 
     private readonly List<EventReservedItemModel> _items = new();
     private string? _userId;
@@ -221,26 +221,26 @@
             if (announceSuccess)
             {
                 _statusMessage = _items.Count == 1
-                    ? "Reserved items refreshed. 1 item found."
-                    : $"Reserved items refreshed. {_items.Count} items found.";
+                    ? UiText.Get("Web.ReservedItemsRefreshed1ItemFound")
+                    : UiText.Get("Web.ReservedItemsRefreshedItemsFound", _items.Count);
             }
         }
         catch (UnauthorizedAccessException ex)
         {
             Logger.LogWarning(ex, "User {UserId} attempted to view reserved items for event {EventId} without permission", _userId, EventId);
-            _errorMessage = "You do not have access to reservation details for this event.";
+            _errorMessage = UiText.Get("Web.YouDoNotHaveAccessToReservationDetailsForThisEvent");
             _items.Clear();
         }
         catch (KeyNotFoundException ex)
         {
             Logger.LogWarning(ex, "Event {EventId} not found when loading reserved items", EventId);
-            _errorMessage = "We could not find this event.";
+            _errorMessage = UiText.Get("Web.WeCouldNotFindThisEvent");
             _items.Clear();
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load reserved items for event {EventId}", EventId);
-            _errorMessage = "We couldn't load your reserved items. Please try again.";
+            _errorMessage = UiText.Get("Web.WeCouldntLoadYourReservedItemsPleaseTryAgain");
         }
         finally
         {
@@ -295,7 +295,7 @@
 
     private static string FormatReservationDate(DateTimeOffset reservedOn)
     {
-        return reservedOn.ToLocalTime().ToString("MMM d, yyyy");
+        return reservedOn.ToLocalTime().ToString(UiText.Get("Date.ShortDate"));
     }
 
     private sealed record OwnerReservationGroup(string OwnerDisplayName, string? OwnerId, IReadOnlyList<WishlistReservationGroup> Wishlists);

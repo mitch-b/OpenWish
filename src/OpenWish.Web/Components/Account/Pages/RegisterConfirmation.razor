@@ -12,31 +12,31 @@
 @inject IdentityRedirectManager RedirectManager
 @inject IBaseUriService BaseUriService
 
-<PageTitle>Check your email</PageTitle>
+<PageTitle>@UiText.Get("Web.CheckYourEmail")</PageTitle>
 
 <div class="auth-page auth-page-compact">
     <header class="auth-heading">
         <span class="auth-mark"><OpenWishIcon Name="envelope" /></span>
         <div>
-            <h1>Check your email</h1>
-            <p>Confirm your address to finish creating your account.</p>
+            <h1>@UiText.Get("Web.CheckYourEmail")</h1>
+            <p>@UiText.Get("Web.ConfirmYourAddressToFinishCreatingYourAccount")</p>
         </div>
     </header>
     <section class="auth-card">
         <StatusMessage Message="@statusMessage" />
         @if (emailConfirmationLink is not null)
         {
-            <p class="auth-card-text">This development server doesn't send email. Use this link to confirm your test account.</p>
-            <a class="btn btn-primary" href="@emailConfirmationLink">Confirm test account</a>
+            <p class="auth-card-text">@UiText.Get("Web.ThisDevelopmentServerDoesntSendEmailUseThisLinkToConfirmYour")</p>
+            <a class="btn btn-primary" href="@emailConfirmationLink">@UiText.Get("Web.ConfirmTestAccount")</a>
         }
         else
         {
-            <p class="auth-card-text" role="status">Open the confirmation link sent to <strong>@Email</strong>. It will keep your place so you can return to your invitation or wishlist.</p>
-            <p class="auth-card-text text-muted">Can't find it? Check spam or junk, or request a new link. If email still doesn't arrive, ask your OpenWish host to check email delivery.</p>
+            <p class="auth-card-text" role="status">@UiText.Get("Web.ConfirmEmailKeepsPlace", Email)</p>
+            <p class="auth-card-text text-muted">@UiText.Get("Web.CantFindItCheckSpamOrJunkOrRequestANewLink")</p>
         }
         <div class="auth-actions">
-            <a class="btn btn-outline-primary" href="@ResendUrl">Send a new confirmation link</a>
-            <a class="btn btn-outline-secondary" href="@LoginUrl">Back to sign in</a>
+            <a class="btn btn-outline-primary" href="@ResendUrl">@UiText.Get("Web.SendANewConfirmationLink")</a>
+            <a class="btn btn-outline-secondary" href="@LoginUrl">@UiText.Get("Web.BackToSignIn")</a>
         </div>
     </section>
 </div>
@@ -69,7 +69,7 @@
         if (user is null)
         {
             HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
-            statusMessage = "Error: We couldn't find this registration. Return to sign in or create your account again.";
+            statusMessage = "Error: " + UiText.Get("Web.WeCouldntFindThisRegistrationReturnToSignInOrCreateYour");
         }
         else if (EmailSender is IdentityNoOpEmailSender)
         {

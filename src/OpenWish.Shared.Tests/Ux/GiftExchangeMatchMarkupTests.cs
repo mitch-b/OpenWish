@@ -54,6 +54,6 @@ public class GiftExchangeMatchMarkupTests
 
         var solutionDirectory = directory?.FullName
             ?? throw new DirectoryNotFoundException("Could not locate OpenWish.slnx.");
-        return File.ReadAllText(Path.Combine(solutionDirectory, "OpenWish.Web.Client", "Components", "Event", fileName));
+        return MarkupSource.Read(Path.Combine(solutionDirectory, "OpenWish.Web.Client", "Components", "Event", fileName));
     }
 }

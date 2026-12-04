@@ -1,4 +1,5 @@
 using System.Globalization;
+using OpenWish.Shared.Localization;
 using OpenWish.Shared.Models;
 
 namespace OpenWish.Shared.Dashboard;
@@ -33,11 +34,11 @@ public sealed record DashboardWelcome
 
     public bool IsFirstRun => Kind == DashboardWelcomeKind.FirstRun;
 
-    public static DashboardWelcome Unavailable { get; } = new()
+    public static DashboardWelcome Unavailable => new()
     {
         Kind = DashboardWelcomeKind.Unavailable,
-        Headline = "Welcome back.",
-        Message = Tagline
+        Headline = UiText.Get("Dashboard.WelcomeBack"),
+        Message = UiText.Get("Dashboard.Tagline")
     };
 
     public static DashboardWelcome Create(
@@ -93,15 +94,15 @@ public sealed record DashboardWelcome
     public static string DescribeWhen(DateTimeOffset date, DateTimeOffset now) =>
         GetDaysUntil(date, now) switch
         {
-            0 => "today",
-            1 => "tomorrow",
-            var days => $"in {days} days"
+            0 => UiText.Get("Relative.Today"),
+            1 => UiText.Get("Relative.Tomorrow"),
+            var days => UiText.Plural("Relative.InDays", days)
         };
 
     private static DashboardWelcome CreateFirstRun(IReadOnlyCollection<EventUserModel> invitations)
     {
-        const string headline = "Your gift season, together.";
-        var createWishlist = new DashboardAction("Create a wishlist", "/wishlists/new", "plus-lg");
+        var headline = UiText.Get("Dashboard.FirstRun");
+        var createWishlist = new DashboardAction(UiText.Get("Web.CreateAWishlist"), "/wishlists/new", "plus-lg");
 
         if (invitations.Count == 1)
         {
@@ -110,9 +111,8 @@ public sealed record DashboardWelcome
             {
                 Kind = DashboardWelcomeKind.FirstRun,
                 Headline = headline,
-                Message = $"You're invited to {GetEventName(invitation.Event)}. Review the invitation, " +
-                    "then create a wishlist so your group knows what you'd love.",
-                PrimaryAction = new DashboardAction("Review invitation", GetInvitationHref(invitation), "envelope"),
+                Message = UiText.Get("Dashboard.FirstInvite", GetEventName(invitation.Event)),
+                PrimaryAction = new DashboardAction(UiText.Get("Dashboard.ReviewInvite"), GetInvitationHref(invitation), "envelope"),
                 SecondaryAction = createWishlist
             };
         }
@@ -123,9 +123,8 @@ public sealed record DashboardWelcome
             {
                 Kind = DashboardWelcomeKind.FirstRun,
                 Headline = headline,
-                Message = $"You have {invitations.Count} event invitations. Review them, " +
-                    "then create a wishlist so your groups know what you'd love.",
-                PrimaryAction = new DashboardAction("Review invitations", "/events", "envelope"),
+                Message = UiText.Get("Dashboard.FirstInvites", invitations.Count),
+                PrimaryAction = new DashboardAction(UiText.Get("Dashboard.ReviewInvites"), "/events", "envelope"),
                 SecondaryAction = createWishlist
             };
         }
@@ -134,9 +133,9 @@ public sealed record DashboardWelcome
         {
             Kind = DashboardWelcomeKind.FirstRun,
             Headline = headline,
-            Message = Tagline,
-            PrimaryAction = createWishlist with { Text = "Create your first wishlist" },
-            SecondaryAction = new DashboardAction("Start a gift exchange", "/events/new", "gift")
+            Message = UiText.Get("Dashboard.Tagline"),
+            PrimaryAction = createWishlist with { Text = UiText.Get("Dashboard.CreateFirstWishlist") },
+            SecondaryAction = new DashboardAction(UiText.Get("Dashboard.StartExchange"), "/events/new", "gift")
         };
     }
 
@@ -148,24 +147,24 @@ public sealed record DashboardWelcome
             {
                 Kind = DashboardWelcomeKind.Invitation,
                 Icon = "envelope",
-                Headline = $"You have {invitations.Count} event invitations.",
-                Message = "Review them to join each plan and share your wishlist.",
-                PrimaryAction = new DashboardAction("Review invitations", "/events", "envelope")
+                Headline = UiText.Get("Dashboard.Invites", invitations.Count),
+                Message = UiText.Get("Dashboard.InvitesDetail"),
+                PrimaryAction = new DashboardAction(UiText.Get("Dashboard.ReviewInvites"), "/events", "envelope")
             };
         }
 
         var invitation = invitations.First();
         var datePrefix = invitation.Event is { } evt && GetDaysUntil(evt.Date, now) >= 0
-            ? $"It's {DescribeDate(evt.Date, now)}. "
+            ? UiText.Get("Dashboard.InviteDate", DescribeDate(evt.Date, now))
             : string.Empty;
 
         return new DashboardWelcome
         {
             Kind = DashboardWelcomeKind.Invitation,
             Icon = "envelope",
-            Headline = $"You're invited to {GetEventName(invitation.Event)}.",
-            Message = $"{datePrefix}Review it to join the plan and share your wishlist.",
-            PrimaryAction = new DashboardAction("Review invitation", GetInvitationHref(invitation), "envelope")
+            Headline = UiText.Get("Dashboard.Invite", GetEventName(invitation.Event)),
+            Message = datePrefix + UiText.Get("Dashboard.InviteDetail"),
+            PrimaryAction = new DashboardAction(UiText.Get("Dashboard.ReviewInvite"), GetInvitationHref(invitation), "envelope")
         };
     }
 
@@ -175,30 +174,30 @@ public sealed record DashboardWelcome
         if (evt.IsGiftExchange && evt.NamesDrawnOn.HasValue)
         {
             var budget = evt.Budget is > 0
-                ? $" and the budget is {evt.Budget.Value.ToString("C", CultureInfo.CurrentCulture)}"
+                ? UiText.Get("Dashboard.DrawBudget", UiText.Money(evt.Budget.Value))
                 : string.Empty;
-            message = $"Names have been drawn{budget}. Open the event to see who you're shopping for.";
+            message = UiText.Get("Dashboard.DrawReady", budget);
         }
         else if (evt.IsGiftExchange && IsOrganizer(evt, userId))
         {
-            message = "Names haven't been drawn yet. Check who has joined, then draw names.";
+            message = UiText.Get("Dashboard.DrawOrganizer");
         }
         else if (evt.IsGiftExchange)
         {
-            message = "Names haven't been drawn yet. Keep your wishlist current so your match has ideas.";
+            message = UiText.Get("Dashboard.DrawParticipant");
         }
         else
         {
-            message = "See who's coming and the wishlists shared for it.";
+            message = UiText.Get("Dashboard.EventDetail");
         }
 
         return new DashboardWelcome
         {
             Kind = DashboardWelcomeKind.UpcomingEvent,
             Icon = "calendar-event",
-            Headline = $"{GetEventName(evt)} is {DescribeWhen(evt.Date, now)}.",
+            Headline = UiText.Get("Dashboard.UpcomingEvent", GetEventName(evt), DescribeWhen(evt.Date, now)),
             Message = message,
-            PrimaryAction = new DashboardAction("Open event", GetEventHref(evt), "calendar-event")
+            PrimaryAction = new DashboardAction(UiText.Get("Dashboard.OpenEvent"), GetEventHref(evt), "calendar-event")
         };
     }
 
@@ -210,9 +209,9 @@ public sealed record DashboardWelcome
             {
                 Kind = DashboardWelcomeKind.FriendRequest,
                 Icon = "person-plus",
-                Headline = $"You have {requests.Count} friend requests.",
-                Message = "Accept them to share wishlists with each other.",
-                PrimaryAction = new DashboardAction("Review requests", "/friends?section=requests", "person-plus")
+                Headline = UiText.Get("Dashboard.FriendRequests", requests.Count),
+                Message = UiText.Get("Dashboard.FriendRequestsDetail"),
+                PrimaryAction = new DashboardAction(UiText.Get("Dashboard.ReviewRequests"), "/friends?section=requests", "person-plus")
             };
         }
 
@@ -222,10 +221,10 @@ public sealed record DashboardWelcome
             Kind = DashboardWelcomeKind.FriendRequest,
             Icon = "person-plus",
             Headline = string.IsNullOrEmpty(requester)
-                ? "You have a new friend request."
-                : $"{requester} sent you a friend request.",
-            Message = "Accept it to share wishlists with each other.",
-            PrimaryAction = new DashboardAction("Review request", "/friends?section=requests", "person-plus")
+                ? UiText.Get("Dashboard.FriendRequest")
+                : UiText.Get("Dashboard.FriendRequestNamed", requester),
+            Message = UiText.Get("Dashboard.FriendRequestDetail"),
+            PrimaryAction = new DashboardAction(UiText.Get("Dashboard.ReviewRequest"), "/friends?section=requests", "person-plus")
         };
     }
 
@@ -234,7 +233,7 @@ public sealed record DashboardWelcome
         IReadOnlyCollection<EventModel> events,
         DateTimeOffset now)
     {
-        const string headline = "You're all caught up.";
+        var headline = UiText.Get("Dashboard.CaughtUp");
 
         var laterEvent = events
             .Where(evt => evt is not null && GetDaysUntil(evt.Date, now) > UpcomingWindowDays)
@@ -248,7 +247,7 @@ public sealed record DashboardWelcome
                 Kind = DashboardWelcomeKind.CaughtUp,
                 Icon = "check-circle",
                 Headline = headline,
-                Message = $"{GetEventName(laterEvent)} is next, {DescribeDate(laterEvent.Date, now)}."
+                Message = UiText.Get("Dashboard.NextEvent", GetEventName(laterEvent), DescribeDate(laterEvent.Date, now))
             };
         }
 
@@ -259,19 +258,19 @@ public sealed record DashboardWelcome
                 Kind = DashboardWelcomeKind.CaughtUp,
                 Icon = "check-circle",
                 Headline = headline,
-                Message = "Create a wishlist so friends know what you'd love.",
-                PrimaryAction = new DashboardAction("Create a wishlist", "/wishlists/new", "plus-lg")
+                Message = UiText.Get("Dashboard.CreateWishlistDetail"),
+                PrimaryAction = new DashboardAction(UiText.Get("Web.CreateAWishlist"), "/wishlists/new", "plus-lg")
             };
         }
 
         var ideaCount = wishlists.Sum(GetItemCount);
-        var ideas = ideaCount == 1 ? "1 idea" : $"{ideaCount} ideas";
+        var ideas = UiText.Plural("Count.Ideas", ideaCount);
         var message = (wishlists.Count, ideaCount) switch
         {
-            (1, 0) => "Your wishlist is ready for its first idea.",
-            (1, _) => $"Your wishlist holds {ideas}. Save the next one when it comes to mind.",
-            (var count, 0) => $"Your {count} wishlists are ready for their first ideas.",
-            var (count, _) => $"Your {count} wishlists hold {ideas}. Save the next one when it comes to mind."
+            (1, 0) => UiText.Get("Dashboard.FirstIdea"),
+            (1, _) => UiText.Get("Dashboard.IdeasInList", ideas),
+            (var count, 0) => UiText.Get("Dashboard.EmptyWishlists", count),
+            var (count, _) => UiText.Get("Dashboard.IdeasInLists", count, ideas)
         };
 
         return new DashboardWelcome
@@ -286,11 +285,11 @@ public sealed record DashboardWelcome
     private static string DescribeDate(DateTimeOffset date, DateTimeOffset now) =>
         GetDaysUntil(date, now) switch
         {
-            0 => "today",
-            1 => "tomorrow",
+            0 => UiText.Get("Relative.Today"),
+            1 => UiText.Get("Relative.Tomorrow"),
             _ when date.Year == now.ToOffset(date.Offset).Year =>
-                $"on {date.ToString("MMMM d", CultureInfo.CurrentCulture)}",
-            _ => $"on {date.ToString("MMMM d, yyyy", CultureInfo.CurrentCulture)}"
+                UiText.Get("Dashboard.OnDate", date.ToString(UiText.Get("Date.MonthDay"), CultureInfo.CurrentCulture)),
+            _ => UiText.Get("Dashboard.OnDate", date.ToString(UiText.Get("Date.LongDate"), CultureInfo.CurrentCulture))
         };
 
     private static int GetItemCount(WishlistModel? wishlist) =>
@@ -301,7 +300,7 @@ public sealed record DashboardWelcome
         string.Equals(evt.CreatedBy?.Id, userId, StringComparison.Ordinal);
 
     private static string GetEventName(EventModel? evt) =>
-        string.IsNullOrWhiteSpace(evt?.Name) ? "an event" : evt.Name.Trim();
+        string.IsNullOrWhiteSpace(evt?.Name) ? UiText.Get("Dashboard.EventNameFallback") : evt.Name.Trim();
 
     private static string GetEventHref(EventModel evt) =>
         string.IsNullOrWhiteSpace(evt.PublicId) ? "/events" : $"/events/{Uri.EscapeDataString(evt.PublicId)}";

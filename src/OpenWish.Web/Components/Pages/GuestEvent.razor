@@ -4,15 +4,15 @@
 @using OpenWish.Web.Services
 @inject GuestEventService GuestService
 
-<PageTitle>Your private gift exchange - OpenWish</PageTitle>
+<PageTitle>@UiText.Get("Web.YourPrivateGiftExchangeOpenWish")</PageTitle>
 
 <div class="guest-event">
     @if (Declined)
     {
         <section class="guest-state" aria-labelledby="guest-declined-title">
             <div class="guest-state-mark" aria-hidden="true"><OpenWishIcon Name="envelope" /></div>
-            <h1 id="guest-declined-title">Invitation declined</h1>
-            <p class="guest-lead">The organizer can see your response. Ask them for a new invitation if your plans change.</p>
+            <h1 id="guest-declined-title">@UiText.Get("Web.InvitationDeclined")</h1>
+            <p class="guest-lead">@UiText.Get("Web.TheOrganizerCanSeeYourResponseAskThemForANewInvitation")</p>
         </section>
     }
     else if (_view is null)
@@ -21,47 +21,47 @@
         {
             <section class="guest-state" aria-labelledby="guest-unavailable-title" data-guest-idle>
                 <div class="guest-state-mark guest-state-mark-warning" aria-hidden="true"><OpenWishIcon Name="hourglass-split" /></div>
-                <h1 id="guest-unavailable-title">This link isn't working anymore</h1>
+                <h1 id="guest-unavailable-title">@UiText.Get("Web.ThisLinkIsntWorkingAnymore")</h1>
                 <p class="guest-lead" role="alert">@ErrorMessage</p>
-                <p>Links are replaced when names are drawn or access is resent, so check for a newer email about this exchange first.</p>
+                <p>@UiText.Get("Web.LinksAreReplacedWhenNamesAreDrawnOrAccessIsResentSo")</p>
             </section>
         }
         <section class="@(Error == "unavailable" ? "guest-state guest-connect-only" : "guest-state")" aria-labelledby="guest-intro-title">
             <div class="guest-state-mark" aria-hidden="true"><OpenWishIcon Name="gift" /></div>
-            <h1 id="guest-intro-title">A private invitation, just for you</h1>
-            <p class="guest-lead">No account needed. Continue to see the gift exchange you're invited to and, once names are drawn, who you're shopping for.</p>
+            <h1 id="guest-intro-title">@UiText.Get("Web.APrivateInvitationJustForYou")</h1>
+            <p class="guest-lead">@UiText.Get("Web.NoAccountNeededContinueToSeeTheGiftExchangeYoureInvitedTo")</p>
             @if (ErrorMessage is not null && Error != "unavailable")
             {
                 <div class="alert alert-danger" role="alert">@ErrorMessage</div>
             }
             @AccessForm(false)
-            <p class="guest-hint" data-guest-idle>Open the private link from your invitation email to continue.</p>
-            <noscript><p class="guest-hint">Enable JavaScript to safely open the link from your email. Once connected, joining and viewing your match work without JavaScript.</p></noscript>
-            <p class="guest-privacy"><OpenWishIcon Name="lock" /><span>Keep your invitation link private. Anyone you forward it to can use it. If it expires or stops working, ask the organizer to resend it.</span></p>
-            <p class="guest-account-hint" data-guest-idle>Have an OpenWish account? <a href="/Account/Login">Sign in</a> to see your events.</p>
+            <p class="guest-hint" data-guest-idle>@UiText.Get("Web.OpenThePrivateLinkFromYourInvitationEmailToContinue")</p>
+            <noscript><p class="guest-hint">@UiText.Get("Web.EnableJavaScriptToSafelyOpenTheLinkFromYourEmailOnceConnected")</p></noscript>
+            <p class="guest-privacy"><OpenWishIcon Name="lock" /><span>@UiText.Get("Web.KeepYourInvitationLinkPrivateAnyoneYouForwardItToCanUse")</span></p>
+            <p class="guest-account-hint" data-guest-idle>@UiText.Get("Web.HaveAnOpenWishAccount") <a href="/Account/Login">@UiText.Get("Web.SignIn")</a> @UiText.Get("Web.ToSeeYourEvents")</p>
         </section>
     }
     else
     {
         @AccessForm(true)
         <header class="guest-header">
-            <p class="guest-eyebrow"><OpenWishIcon Name="gift" /><span>Private gift exchange</span></p>
+            <p class="guest-eyebrow"><OpenWishIcon Name="gift" /><span>@UiText.Get("Web.PrivateGiftExchange")</span></p>
             <h1>@_view.EventName</h1>
             <p class="guest-invited-by">
                 @(_view.OrganizerName is { } organizer
-                    ? $"{organizer} invited you to this gift exchange."
-                    : "You're invited to this gift exchange.")
+                    ? UiText.Get("Web.InvitedYouToThisGiftExchange", organizer)
+                    : UiText.Get("Web.YoureInvitedToThisGiftExchange"))
             </p>
             <dl class="guest-facts">
                 <div>
-                    <dt><OpenWishIcon Name="calendar-event" /><span>Exchange date</span></dt>
-                    <dd><time datetime="@_view.Date.ToString("O")" data-guest-event-date>@_view.Date.UtcDateTime.ToString("MMMM d, yyyy 'at' HH:mm 'UTC'")</time></dd>
+                    <dt><OpenWishIcon Name="calendar-event" /><span>@UiText.Get("Web.ExchangeDate")</span></dt>
+                    <dd><time datetime="@_view.Date.ToString("O")" data-guest-event-date>@_view.Date.UtcDateTime.ToString(UiText.Get("Date.UtcDateAndTime"))</time></dd>
                 </div>
                 @if (_view.Budget.HasValue)
                 {
                     <div>
-                        <dt><OpenWishIcon Name="cash" /><span>Suggested budget</span></dt>
-                        <dd>@_view.Budget.Value.ToString("C")</dd>
+                        <dt><OpenWishIcon Name="cash" /><span>@UiText.Get("Web.SuggestedBudget")</span></dt>
+                        <dd>@UiText.Money(_view.Budget.Value)</dd>
                     </div>
                 }
             </dl>
@@ -74,56 +74,56 @@
             }
             @if (!_view.Accepted && !_view.CanRespond)
             {
-                <h2 id="guest-step-title">The draw has already started</h2>
-                <p>You weren't included because this invitation wasn't accepted before the draw. Ask the organizer to reset the exchange if you want to join.</p>
+                <h2 id="guest-step-title">@UiText.Get("Web.TheDrawHasAlreadyStarted")</h2>
+                <p>@UiText.Get("Web.YouWerentIncludedBecauseThisInvitationWasntAcceptedBeforeTheDrawAsk")</p>
             }
             else if (!_view.Accepted)
             {
-                <h2 id="guest-step-title">Join the exchange</h2>
-                <p>No account needed. Only people who join are included when names are drawn.</p>
+                <h2 id="guest-step-title">@UiText.Get("Web.JoinTheExchange")</h2>
+                <p>@UiText.Get("Web.NoAccountNeededOnlyPeopleWhoJoinAreIncludedWhenNamesAre")</p>
                 <form method="post" action="/guest/respond" class="guest-response">
                     <AntiforgeryToken />
-                    <label for="guest-display-name" class="form-label fw-bold">Your name for the group</label>
+                    <label for="guest-display-name" class="form-label fw-bold">@UiText.Get("Web.YourNameForTheGroup")</label>
                     <input id="guest-display-name" name="displayName" class="form-control" maxlength="80" autocomplete="nickname"
                            aria-describedby="guest-name-help" aria-invalid="@(Error == "name" ? "true" : null)" />
-                    <p id="guest-name-help" class="form-text">Use a name your group will recognize. Your email address is not your public name.</p>
+                    <p id="guest-name-help" class="form-text">@UiText.Get("Web.UseANameYourGroupWillRecognizeYourEmailAddressIsNot")</p>
                     <div class="guest-response-actions">
-                        <button type="submit" name="response" value="accept" class="btn btn-primary">Accept invitation</button>
-                        <button type="submit" name="response" value="decline" class="btn btn-outline-secondary">Decline</button>
+                        <button type="submit" name="response" value="accept" class="btn btn-primary">@UiText.Get("Web.AcceptInvitation")</button>
+                        <button type="submit" name="response" value="decline" class="btn btn-outline-secondary">@UiText.Get("Web.Decline")</button>
                     </div>
                 </form>
             }
             else if (!_view.HasMatch)
             {
                 <div class="guest-step-mark" aria-hidden="true"><OpenWishIcon Name="check-circle" /></div>
-                <h2 id="guest-step-title">You're in, @_view.DisplayName</h2>
-                <p role="status">Your invitation is accepted. When names are drawn, the organizer will email you a fresh private link to see who you're shopping for.</p>
-                <p class="guest-hint">Nothing else to do for now.</p>
+                <h2 id="guest-step-title">@UiText.Get("Web.YoureIn") @_view.DisplayName</h2>
+                <p role="status">@UiText.Get("Web.YourInvitationIsAcceptedWhenNamesAreDrawnTheOrganizerWillEmail")</p>
+                <p class="guest-hint">@UiText.Get("Web.NothingElseToDoForNow")</p>
             }
             else if (_view.NeedsOpening)
             {
-                <h2 id="guest-step-title">A little surprise, just for you</h2>
-                <p>The names are drawn. Open your gift to see who you're shopping for.</p>
+                <h2 id="guest-step-title">@UiText.Get("Web.ALittleSurpriseJustForYou")</h2>
+                <p>@UiText.Get("Web.TheNamesAreDrawnOpenYourGiftToSeeWhoYoureShopping")</p>
                 <form method="post" action="/guest/open">
                     <AntiforgeryToken />
                     <input type="hidden" name="assignmentPublicId" value="@_view.AssignmentPublicId" />
                     <button type="submit" class="guest-gift">
                         <GiftBoxArt />
-                        <strong>Open my gift</strong>
+                        <strong>@UiText.Get("Web.OpenMyGift")</strong>
                     </button>
                 </form>
             }
             else
             {
-                <p class="guest-match-label" id="guest-step-title">You're shopping for</p>
+                <p class="guest-match-label" id="guest-step-title">@UiText.Get("Web.YoureShoppingFor")</p>
                 <h2 id="guest-match-name" tabindex="-1" class="guest-match-name @(Opened ? "guest-match-opened" : null)">@_view.RecipientName</h2>
                 @if (Opened)
                 {
-                    <p role="status">Your match is opened and remembered. Later visits show the name directly.</p>
+                    <p role="status">@UiText.Get("Web.YourMatchIsOpenedAndRememberedLaterVisitsShowTheNameDirectly")</p>
                 }
                 else
                 {
-                    <p class="guest-hint">Keep it a surprise until the exchange.</p>
+                    <p class="guest-hint">@UiText.Get("Web.KeepItASurpriseUntilTheExchange")</p>
                 }
             }
         </section>
@@ -131,7 +131,7 @@
         @if (!string.IsNullOrWhiteSpace(_view.Guidance))
         {
             <section class="guest-guidance" aria-labelledby="guest-guidance-title">
-                <h2 id="guest-guidance-title">From your organizer</h2>
+                <h2 id="guest-guidance-title">@UiText.Get("Web.FromYourOrganizer")</h2>
                 <p>@_view.Guidance</p>
             </section>
         }
@@ -140,23 +140,23 @@
             <OpenWishIcon Name="shield-check" />
             <span>
                 @(_view.Accepted
-                    ? "Only your own match is shown here. Guest access does not include wishlists, reservations, comments, or the group's other pairings."
-                    : "Your email address stays private. The group sees only the name you choose, and you'll only ever see your own match.")
+                    ? UiText.Get("Web.OnlyYourOwnMatchIsShownHereGuestAccessDoesNotInclude")
+                    : UiText.Get("Web.YourEmailAddressStaysPrivateTheGroupSeesOnlyTheNameYou"))
             </span>
         </p>
 
         <footer class="guest-footer">
             <details class="guest-account">
-                <summary>Want to share gift ideas? <span class="guest-optional">(optional)</span></summary>
-                <p>Create an account with your invited email to use wishlists. After confirming that email, your participation and opened match carry over.</p>
+                <summary>@UiText.Get("Web.WantToShareGiftIdeas") <span class="guest-optional">@UiText.Get("Web.Optional")</span></summary>
+                <p>@UiText.Get("Web.CreateAnAccountWithYourInvitedEmailToUseWishlistsAfterConfirming")</p>
                 <form method="post" action="/guest/account">
                     <AntiforgeryToken />
-                    <button type="submit" class="btn btn-outline-secondary">Continue with an account</button>
+                    <button type="submit" class="btn btn-outline-secondary">@UiText.Get("Web.ContinueWithAnAccount")</button>
                 </form>
             </details>
             <form method="post" action="/guest/leave">
                 <AntiforgeryToken />
-                <button type="submit" class="btn btn-link guest-leave"><OpenWishIcon Name="box-arrow-left" /><span>Close private access on this device</span></button>
+                <button type="submit" class="btn btn-link guest-leave"><OpenWishIcon Name="box-arrow-left" /><span>@UiText.Get("Web.ClosePrivateAccessOnThisDevice")</span></button>
             </form>
         </footer>
     }
@@ -171,11 +171,11 @@
 
     private string? ErrorMessage => Error switch
     {
-        "unavailable" => "This private access is unavailable or expired. Ask the organizer to resend your invitation.",
-        "name" => "Enter a name of 1 to 80 characters, not an email address, then accept the invitation.",
-        "response" => "Choose Accept invitation or Decline.",
-        "changed" => "The invitation or draw has changed. Open your latest invitation email.",
-        "retry" => "Your gift couldn't be opened. Reload this page to check your match before trying again.",
+        "unavailable" => UiText.Get("Web.ThisPrivateAccessIsUnavailableOrExpiredAskTheOrganizerToResend"),
+        "name" => UiText.Get("Web.EnterANameOf1To80CharactersNotAnEmailAddress"),
+        "response" => UiText.Get("Web.ChooseAcceptInvitationOrDecline"),
+        "changed" => UiText.Get("Web.TheInvitationOrDrawHasChangedOpenYourLatestInvitationEmail"),
+        "retry" => UiText.Get("Web.YourGiftCouldntBeOpenedReloadThisPageToCheckYourMatch"),
         _ => null
     };
 
@@ -186,10 +186,10 @@
             <AntiforgeryToken />
             @if (switching)
             {
-                <p>You opened a new private link. Continue to switch to that invitation.</p>
+                <p>@UiText.Get("Web.YouOpenedANewPrivateLinkContinueToSwitchToThatInvitation")</p>
             }
             <input type="hidden" name="token" value="" />
-            <button type="submit" class="btn btn-primary btn-lg">Continue with my private invitation</button>
+            <button type="submit" class="btn btn-primary btn-lg" data-guest-opening="@UiText.Get("JavaScript.OpeningInvitation")">@UiText.Get("Web.ContinueWithMyPrivateInvitation")</button>
         </form>
     };
 

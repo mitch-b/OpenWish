@@ -44,7 +44,7 @@ public class EventDetailsFrameMarkupTests
         Assert.Contains("<a class=\"btn btn-primary\" href=\"@PendingInvitationLink\">Review invitation</a>", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("btn-success", markup, StringComparison.Ordinal);
         Assert.Contains("min-height: 44px;", styles, StringComparison.Ordinal);
-        Assert.Contains("grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));", styles, StringComparison.Ordinal);
+        Assert.Contains("grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));", styles, StringComparison.Ordinal);
     }
 
     private static string ReadComponent(params string[] pathParts)
@@ -56,6 +56,6 @@ public class EventDetailsFrameMarkupTests
         }
 
         var solutionDirectory = directory?.FullName ?? throw new DirectoryNotFoundException("Could not locate OpenWish.slnx.");
-        return File.ReadAllText(Path.Combine([solutionDirectory, .. pathParts]));
+        return MarkupSource.Read(Path.Combine([solutionDirectory, .. pathParts]));
     }
 }

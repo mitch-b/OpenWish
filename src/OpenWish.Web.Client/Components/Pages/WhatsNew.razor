@@ -9,11 +9,11 @@
 
 @rendermode InteractiveServer
 
-<PageTitle>What's new</PageTitle>
+<PageTitle>@UiText.Get("Web.WhatsNew")</PageTitle>
 
 <div class="container page-shell whats-new-page">
-    <PageHeader Title="What's new"
-                Description="Follow OpenWish as it becomes a calmer, more capable place to plan thoughtful gifts." />
+    <PageHeader Title="@UiText.Get("Web.WhatsNew")"
+                Description="@UiText.Get("Web.FollowOpenWishAsItBecomesACalmerMoreCapablePlaceToPlan")" />
 
     @if (_loadError is not null)
     {
@@ -23,7 +23,7 @@
                     type="button"
                     disabled="@(_isLoading || !RendererInfo.IsInteractive)"
                     @onclick="LoadReleaseNotesAsync">
-                @(_isLoading ? "Trying again..." : "Try again")
+                @(_isLoading ? UiText.Get("Web.TryingAgain") : UiText.Get("Web.TryAgain"))
             </button>
         </div>
     }
@@ -31,7 +31,7 @@
     {
         <div class="release-loading" role="status">
             <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-            <span>Loading release notes...</span>
+            <span>@UiText.Get("Web.LoadingReleaseNotes")</span>
         </div>
     }
     else
@@ -40,17 +40,17 @@
         {
             <div class="empty-state">
                 <span class="empty-state-icon"><OpenWishIcon Name="stars" /></span>
-                <h2>No release notes yet</h2>
-                <p>New OpenWish updates will appear here.</p>
+                <h2>@UiText.Get("Web.NoReleaseNotesYet")</h2>
+                <p>@UiText.Get("Web.NewOpenWishUpdatesWillAppearHere")</p>
             </div>
         }
         else
         {
             @if (ShowBrowseControls)
             {
-                <section class="release-browser" aria-label="Browse release notes">
+                <section class="release-browser" aria-label="@UiText.Get("Web.BrowseReleaseNotes")">
                     <div class="release-search">
-                        <label for="release-search">Search updates</label>
+                        <label for="release-search">@UiText.Get("Web.SearchUpdates")</label>
                         <div class="release-search-field">
                             <OpenWishIcon Name="search" />
                             <input id="release-search"
@@ -58,19 +58,19 @@
                                    type="search"
                                    value="@_searchText"
                                    @oninput="HandleSearch"
-                                   placeholder="Version, feature, or fix" />
+                                   placeholder="@UiText.Get("Web.VersionFeatureOrFix")" />
                         </div>
                     </div>
 
                     @if (AvailableYears.Count > 1)
                     {
                         <div class="release-year-filter">
-                            <label for="release-year">Release year</label>
+                            <label for="release-year">@UiText.Get("Web.ReleaseYear")</label>
                             <select id="release-year"
                                     class="form-select"
                                     value="@_selectedYear"
                                     @onchange="HandleYearChange">
-                                <option value="">All years</option>
+                                <option value="">@UiText.Get("Web.AllYears")</option>
                                 @foreach (var year in AvailableYears)
                                 {
                                     <option value="@year">@year</option>
@@ -87,7 +87,7 @@
                                     type="button"
                                     disabled="@(!RendererInfo.IsInteractive)"
                                     @onclick="ClearFilters">
-                                Clear filters
+                                @UiText.Get("Web.ClearFilters")
                             </button>
                         }
                     </div>
@@ -98,13 +98,13 @@
             {
                 <div class="empty-state">
                     <span class="empty-state-icon"><OpenWishIcon Name="search" /></span>
-                    <h2>No matching updates</h2>
-                    <p>Try a different search or browse every release.</p>
+                    <h2>@UiText.Get("Web.NoMatchingUpdates")</h2>
+                    <p>@UiText.Get("Web.TryADifferentSearchOrBrowseEveryRelease")</p>
                     <button class="btn btn-outline-primary"
                             type="button"
                             disabled="@(!RendererInfo.IsInteractive)"
                             @onclick="ClearFilters">
-                        Show all releases
+                        @UiText.Get("Web.ShowAllReleases")
                     </button>
                 </div>
             }
@@ -120,17 +120,17 @@
                             <div class="release-card @(IsLatest(release) ? "release-card-latest" : string.Empty)">
                                 <div class="release-heading">
                                     <div class="release-version-row">
-                                        <a class="release-version" href="#@GetReleaseId(release)">Version @release.Version</a>
+                                        <a class="release-version" href="#@GetReleaseId(release)">@UiText.Get("Web.Version") @release.Version</a>
                                         @if (IsLatest(release))
                                         {
-                                            <span class="latest-badge">Latest</span>
+                                            <span class="latest-badge">@UiText.Get("Web.Latest")</span>
                                         }
                                         <time class="release-meta-date" datetime="@release.Date">@FormatShortDate(release.Date)</time>
                                     </div>
-                                    <h2>@release.Title</h2>
+                                    <h2 lang="en">@release.Title</h2>
                                 </div>
-                                <p class="release-summary">@release.Summary</p>
-                                <ul class="release-highlights">
+                                <p class="release-summary" lang="en">@release.Summary</p>
+                                <ul class="release-highlights" lang="en">
                                     @foreach (var highlight in release.Highlights)
                                     {
                                         <li>@highlight</li>
@@ -143,20 +143,20 @@
 
                 @if (TotalPages > 1)
                 {
-                    <nav class="release-pagination" aria-label="Release pages">
+                    <nav class="release-pagination" aria-label="@UiText.Get("Web.ReleasePages")">
                         <button class="btn btn-outline-secondary"
                                 type="button"
                                 disabled="@(_currentPage == 1 || !RendererInfo.IsInteractive)"
                                 @onclick="PreviousPage">
                             <OpenWishIcon Name="arrow-left" />
-                            Previous
+                            @UiText.Get("Web.Previous")
                         </button>
-                        <span aria-live="polite">Page @_currentPage of @TotalPages</span>
+                        <span aria-live="polite">@UiText.Get("Web.ReleasePageNumber", _currentPage, TotalPages)</span>
                         <button class="btn btn-outline-secondary"
                                 type="button"
                                 disabled="@(_currentPage == TotalPages || !RendererInfo.IsInteractive)"
                                 @onclick="NextPage">
-                            Next
+                            @UiText.Get("Web.Next2")
                             <OpenWishIcon Name="arrow-right" />
                         </button>
                     </nav>
@@ -206,7 +206,7 @@
 
     private string ResultCount =>
         FilteredReleases.Count == 1
-            ? "1 release"
+            ? UiText.Get("Web.1Release")
             : $"{FilteredReleases.Count} releases";
 
     protected override Task OnInitializedAsync() => LoadReleaseNotesAsync();
@@ -230,7 +230,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Unable to load release notes.");
-            _loadError = "Release notes are temporarily unavailable.";
+            _loadError = UiText.Get("Web.ReleaseNotesAreTemporarilyUnavailable");
         }
         finally
         {
@@ -318,10 +318,10 @@
             : null;
 
     private static string FormatDate(string date) =>
-        TryGetReleaseDate(date)?.ToString("MMMM d, yyyy", CultureInfo.InvariantCulture) ?? date;
+        TryGetReleaseDate(date)?.ToString(UiText.Get("Date.LongDate"), CultureInfo.CurrentCulture) ?? date;
 
     private static string FormatShortDate(string date) =>
-        TryGetReleaseDate(date)?.ToString("MMM d, yyyy", CultureInfo.InvariantCulture) ?? date;
+        TryGetReleaseDate(date)?.ToString(UiText.Get("Date.ShortDate"), CultureInfo.CurrentCulture) ?? date;
 
     private static string GetReleaseId(ReleaseEntryModel release) =>
         $"version-{string.Concat(release.Version.Select(character =>

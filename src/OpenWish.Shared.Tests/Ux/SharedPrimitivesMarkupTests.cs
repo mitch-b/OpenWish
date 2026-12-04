@@ -81,6 +81,6 @@ public class SharedPrimitivesMarkupTests
         }
 
         var root = directory?.FullName ?? throw new DirectoryNotFoundException("Could not locate OpenWish.slnx.");
-        return File.ReadAllText(Path.Combine([root, .. pathParts]));
+        return MarkupSource.Read(Path.Combine([root, .. pathParts]));
     }
 }

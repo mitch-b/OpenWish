@@ -9,7 +9,7 @@
 
 <div class="card shadow-sm mb-4 gift-exchange-manager">
     <div class="card-header">
-        <h3 class="h5 mb-0"><OpenWishIcon Name="gift" /> Gift exchange</h3>
+        <h3 class="h5 mb-0"><OpenWishIcon Name="gift" /> @UiText.Get("Web.GiftExchange")</h3>
     </div>
     <div class="card-body">
         @if (Event?.IsGiftExchange == true)
@@ -19,9 +19,9 @@
                 <div class="alert alert-success draw-status" role="status">
                     <OpenWishIcon Name="check-circle-fill" />
                     <div>
-                        <strong>Assignments are ready.</strong>
-                        Names were drawn on @Event.NamesDrawnOn.Value.ToLocalTime().ToString("MMMM d, yyyy 'at' h:mm tt").
-                        <span class="d-block mt-1">Each participant can open this event to see only the person they're shopping for.</span>
+                        <strong>@UiText.Get("Web.AssignmentsAreReady")</strong>
+                        @UiText.Get("Web.NamesWereDrawnOn") @Event.NamesDrawnOn.Value.ToLocalTime().ToString(UiText.Get("Date.LongDateAndTime")).
+                        <span class="d-block mt-1">@UiText.Get("Web.EachParticipantCanOpenThisEventToSeeOnlyThePersonTheyre")</span>
                     </div>
                 </div>
 
@@ -34,49 +34,49 @@
 
                 @if (Event.AssignmentsRevealedOn.HasValue)
                 {
-                    <p class="text-muted mt-4 mb-0">Assignments were revealed to the group on @Event.AssignmentsRevealedOn.Value.ToLocalTime().ToString("MMMM d, yyyy"), so the exchange can no longer be reset.</p>
+                    <p class="text-muted mt-4 mb-0">@UiText.Get("Event.AssignmentsRevealed", Event.AssignmentsRevealedOn.Value.ToLocalTime().ToString(UiText.Get("Date.LongDate")))</p>
                 }
                 else
                 {
                 <section class="reset-panel mt-4" aria-labelledby="reset-gift-exchange-heading">
-                    <h4 id="reset-gift-exchange-heading" class="h6 fw-semibold mb-1">Need to change the group or rules?</h4>
-                    <p class="text-muted">Reset the gift exchange to cancel every match, update invitations or exclusion rules, then draw again.</p>
+                    <h4 id="reset-gift-exchange-heading" class="h6 fw-semibold mb-1">@UiText.Get("Web.NeedToChangeTheGroupOrRules")</h4>
+                    <p class="text-muted">@UiText.Get("Web.ResetTheGiftExchangeToCancelEveryMatchUpdateInvitationsOrExclusion")</p>
 
                     @if (!_showResetConfirm)
                     {
                         <button type="button" class="btn btn-outline-danger"
                                 @onclick="OpenResetConfirmation"
                                 disabled="@(!RendererInfo.IsInteractive || _eventStateChanged)">
-                            <OpenWishIcon Name="arrow-clockwise" /> Reset gift exchange
+                            <OpenWishIcon Name="arrow-clockwise" /> @UiText.Get("Web.ResetGiftExchange")
                         </button>
                     }
                     else
                     {
                         <div class="confirm-panel confirm-panel-danger" role="group" aria-labelledby="reset-confirm-title">
                             <p id="reset-confirm-title" class="confirm-panel-title">
-                                <OpenWishIcon Name="exclamation-triangle" /> Reset the gift exchange?
+                                <OpenWishIcon Name="exclamation-triangle" /> @UiText.Get("Web.ResetTheGiftExchange")
                             </p>
                             <ul class="confirm-consequences">
-                                <li>Every match is cancelled, including any people have already seen. This can't be undone.</li>
-                                <li>Everyone in the draw gets an email that the exchange was reset.</li>
-                                <li>Guest private links stop working until you draw names again.</li>
-                                <li>Wishlists, reservations, and exclusion rules stay as they are.</li>
+                                <li>@UiText.Get("Web.EveryMatchIsCancelledIncludingAnyPeopleHaveAlreadySeenThisCant")</li>
+                                <li>@UiText.Get("Web.EveryoneInTheDrawGetsAnEmailThatTheExchangeWasReset")</li>
+                                <li>@UiText.Get("Web.GuestPrivateLinksStopWorkingUntilYouDrawNamesAgain")</li>
+                                <li>@UiText.Get("Web.WishlistsReservationsAndExclusionRulesStayAsTheyAre")</li>
                             </ul>
                             <div class="confirm-actions">
                                 <button type="button" class="btn btn-danger" @onclick="ResetGiftExchange" disabled="@(_resetting || _eventStateChanged)">
                                     @if (_resetting)
                                     {
                                         <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                                        <span>Resetting...</span>
+                                        <span>@UiText.Get("Web.Resetting")</span>
                                     }
                                     else
                                     {
                                         <OpenWishIcon Name="arrow-clockwise" />
-                                        <span>Reset and cancel matches</span>
+                                        <span>@UiText.Get("Web.ResetAndCancelMatches")</span>
                                     }
                                 </button>
                                 <button type="button" class="btn btn-outline-secondary" @ref="_resetCancelButton" @onclick="CancelReset" disabled="@(_resetting || _eventStateChanged)">
-                                    Keep current matches
+                                    @UiText.Get("Web.KeepCurrentMatches")
                                 </button>
                             </div>
                         </div>
@@ -89,7 +89,7 @@
                             @if (_eventStateChanged)
                             {
                                 <button type="button" class="btn btn-outline-danger d-block mt-2" @onclick="ReloadEvent">
-                                    Reload event
+                                    @UiText.Get("Web.ReloadEvent")
                                 </button>
                             }
                         </div>
@@ -103,14 +103,14 @@
                     <h4 id="draw-heading" class="h5 mb-1">@AssignmentActionLabel</h4>
                     <p class="text-muted">@AssignmentExplanation</p>
 
-                    <ul class="readiness-list" aria-label="Draw readiness">
+                    <ul class="readiness-list" aria-label="@UiText.Get("Web.DrawReadiness")">
                         @if (_participantCount < 2)
                         {
                             <li class="readiness-item readiness-blocker">
                                 <OpenWishIcon Name="x-circle-fill" />
                                 <div>
-                                    <strong>Needs one more person</strong>
-                                    <span>Only you have joined so far. At least one invitee has to accept before you can draw.</span>
+                                    <strong>@UiText.Get("Web.NeedsOneMorePerson")</strong>
+                                    <span>@UiText.Get("Web.OnlyYouHaveJoinedSoFarAtLeastOneInviteeHasTo")</span>
                                 </div>
                             </li>
                         }
@@ -119,8 +119,8 @@
                             <li class="readiness-item readiness-ok">
                                 <OpenWishIcon Name="check-circle-fill" />
                                 <div>
-                                    <strong>@_participantCount people will be included</strong>
-                                    <span>You and everyone who accepted.</span>
+                                    <strong>@UiText.Get("Event.DrawPeopleIncluded", _participantCount)</strong>
+                                    <span>@UiText.Get("Web.YouAndEveryoneWhoAccepted")</span>
                                 </div>
                             </li>
                         }
@@ -129,8 +129,8 @@
                             <li class="readiness-item readiness-advisory">
                                 <OpenWishIcon Name="hourglass-split" />
                                 <div>
-                                    <strong>@_pendingParticipantCount @(_pendingParticipantCount == 1 ? "invitation is" : "invitations are") still pending</strong>
-                                    <span>Pending invitees are left out. If someone said yes outside OpenWish, mark them as accepted under Invitations.</span>
+                                    <strong>@_pendingParticipantCount @(_pendingParticipantCount == 1 ? UiText.Get("Web.InvitationIs") : UiText.Get("Web.InvitationsAre")) still pending</strong>
+                                    <span>@UiText.Get("Web.PendingInviteesAreLeftOutIfSomeoneSaidYesOutsideOpenWishMark")</span>
                                 </div>
                             </li>
                         }
@@ -141,8 +141,8 @@
                                 <li class="readiness-item readiness-ok">
                                     <OpenWishIcon Name="check-circle-fill" />
                                     <div>
-                                        <strong>Everyone has gift ideas</strong>
-                                        <span>Each match will have a wishlist to shop from.</span>
+                                        <strong>@UiText.Get("Web.EveryoneHasGiftIdeas")</strong>
+                                        <span>@UiText.Get("Web.EachMatchWillHaveAWishlistToShopFrom")</span>
                                     </div>
                                 </li>
                             }
@@ -151,8 +151,8 @@
                                 <li class="readiness-item readiness-advisory">
                                     <OpenWishIcon Name="info-circle" />
                                     <div>
-                                        <strong>@_participantsWithWishlists of @_participantCount people have gift ideas</strong>
-                                        <span>Not required to draw. People can add ideas after the draw too.</span>
+                                        <strong>@UiText.Get("Event.DrawIdeasReady", _participantsWithWishlists, _participantCount)</strong>
+                                        <span>@UiText.Get("Web.NotRequiredToDrawPeopleCanAddIdeasAfterTheDrawToo")</span>
                                     </div>
                                 </li>
                             }
@@ -163,7 +163,7 @@
                     {
                         <a class="btn btn-primary" href="@($"/events/{Event.PublicId}?section=event-invitations")">
                             <OpenWishIcon Name="envelope" />
-                            <span>Invite people</span>
+                            <span>@UiText.Get("Web.InvitePeople")</span>
                         </a>
                     }
                     else if (!_showDrawConfirm)
@@ -180,9 +180,9 @@
                         <div class="confirm-panel" role="group" aria-labelledby="draw-confirm-title">
                             <p id="draw-confirm-title" class="confirm-panel-title">@ConfirmationPrompt</p>
                             <ul class="confirm-consequences">
-                                <li>Each person privately sees only who they're shopping for.</li>
-                                <li>Everyone in the draw gets an email that names are ready.</li>
-                                <li>To add someone or change rules later, you'll reset and draw again.</li>
+                                <li>@UiText.Get("Web.EachPersonPrivatelySeesOnlyWhoTheyreShoppingFor")</li>
+                                <li>@UiText.Get("Web.EveryoneInTheDrawGetsAnEmailThatNamesAreReady")</li>
+                                <li>@UiText.Get("Web.ToAddSomeoneOrChangeRulesLaterYoullResetAndDrawAgain")</li>
                             </ul>
                             <div class="confirm-actions">
                                 <button type="button" class="btn btn-primary" @ref="_drawConfirmButton" @onclick="DrawNames" disabled="@(_drawing || _eventStateChanged)">
@@ -198,7 +198,7 @@
                                     }
                                 </button>
                                 <button type="button" class="btn btn-outline-secondary" @onclick="CancelDrawConfirmation" disabled="@(_drawing || _eventStateChanged)">
-                                    Not yet
+                                    @UiText.Get("Web.NotYet")
                                 </button>
                             </div>
                         </div>
@@ -212,7 +212,7 @@
                         @if (_eventStateChanged)
                         {
                             <button type="button" class="btn btn-outline-danger d-block mt-2" @onclick="ReloadEvent">
-                                Reload event
+                                @UiText.Get("Web.ReloadEvent")
                             </button>
                         }
                     </div>
@@ -224,15 +224,15 @@
 
                 <hr />
 
-                <h4 class="h6 fw-semibold mb-1">Pairing rules <span class="text-muted fw-normal">(optional)</span></h4>
-                <p class="text-muted pairing-rules-intro">Keep certain people from drawing each other, like partners or housemates. Rules apply the next time names are drawn.</p>
+                <h4 class="h6 fw-semibold mb-1">@UiText.Get("Web.PairingRules") <span class="text-muted fw-normal">@UiText.Get("Web.Optional")</span></h4>
+                <p class="text-muted pairing-rules-intro">@UiText.Get("Web.KeepCertainPeopleFromDrawingEachOtherLikePartnersOrHousematesRules")</p>
 
                 <div class="pairing-rules" aria-busy="@(_loadingPairingRules || _updatingPairingRules ? "true" : "false")">
                 @if (_loadingPairingRules)
                 {
                     <div class="d-flex align-items-center gap-2 mb-3" role="status">
                         <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
-                        <span>Loading pairing rules...</span>
+                        <span>@UiText.Get("Web.LoadingPairingRules")</span>
                     </div>
                 }
                 else if (!string.IsNullOrWhiteSpace(_pairingRulesLoadError))
@@ -240,7 +240,7 @@
                     <div class="alert alert-danger" role="alert">
                         <p class="mb-2">@_pairingRulesLoadError</p>
                         <button type="button" class="btn btn-outline-danger" @onclick="LoadPairingRules" disabled="@(!RendererInfo.IsInteractive)">
-                            Try again
+                            @UiText.Get("Web.TryAgain")
                         </button>
                     </div>
                 }
@@ -283,41 +283,41 @@
                                         <div>
                                             <span>
                                                 <strong>@FormatRuleParticipant(rule, true)</strong>
-                                                cannot be matched with
+                                                @UiText.Get("Web.CannotBeMatchedWith")
                                                 <strong>@FormatRuleParticipant(rule, false)</strong>
                                             </span>
                                         </div>
                                         <div class="d-flex flex-wrap gap-2 justify-content-end">
                                             <button type="button"
                                                     class="btn btn-sm text-nowrap @(isBidirectional ? "btn-success" : "btn-outline-success")"
-                                                    title="@(isBidirectional ? "Limit the rule to only this direction" : "Apply the exclusion in both directions")"
+                                                    title="@(isBidirectional ? UiText.Get("Web.LimitTheRuleToOnlyThisDirection") : UiText.Get("Web.ApplyTheExclusionInBothDirections"))"
                                                     disabled="@_updatingPairingRules"
                                                     @onclick="() => ToggleBidirectionalRuleAsync(rule)">
                                                 @if (_updatingRuleId == rule.PublicId && _updatingRuleAction == PairingRuleAction.Toggle)
                                                 {
                                                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                                                    <span>Updating...</span>
+                                                    <span>@UiText.Get("Web.Updating")</span>
                                                 }
                                                 else
                                                 {
                                                     <OpenWishIcon Name="arrow-left-right" Class="me-1" />
-                                                    <span>@(isBidirectional ? "Limit to one way" : "Make both ways")</span>
+                                                    <span>@(isBidirectional ? UiText.Get("Web.LimitToOneWay") : UiText.Get("Web.MakeBothWays"))</span>
                                                 }
                                             </button>
                                             <button type="button"
                                                     class="btn btn-sm btn-outline-danger text-nowrap d-flex align-items-center gap-1"
-                                                    title="Remove this exclusion rule"
+                                                    title="@UiText.Get("Web.RemoveThisExclusionRule")"
                                                     disabled="@_updatingPairingRules"
                                                     @onclick="() => RemoveRule(rule.PublicId)">
                                                 @if (_updatingRuleId == rule.PublicId && _updatingRuleAction == PairingRuleAction.Remove)
                                                 {
                                                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                                                    <span>Removing...</span>
+                                                    <span>@UiText.Get("Web.Removing")</span>
                                                 }
                                                 else
                                                 {
                                                     <OpenWishIcon Name="trash3" />
-                                                    <span>Remove</span>
+                                                    <span>@UiText.Get("Web.Remove")</span>
                                                 }
                                             </button>
                                         </div>
@@ -331,12 +331,12 @@
                     {
                         <div class="card surface-alt pairing-rule-card mb-3">
                             <div class="card-body">
-                                <h5 class="h6">Add exclusion rule</h5>
+                                <h5 class="h6">@UiText.Get("Web.AddExclusionRule")</h5>
                                 <div class="row g-2">
                                     <div class="col-md-5">
-                                        <label for="pairing-rule-source" class="form-label">Person</label>
+                                        <label for="pairing-rule-source" class="form-label">@UiText.Get("Web.Person")</label>
                                         <select id="pairing-rule-source" class="form-select" @bind="_newRuleSourceKey" disabled="@_updatingPairingRules">
-                                            <option value="">Choose someone</option>
+                                            <option value="">@UiText.Get("Web.ChooseSomeone")</option>
                                             @foreach (var participant in _participants)
                                             {
                                                 <option value="@participant.Key">@participant.Label</option>
@@ -344,9 +344,9 @@
                                         </select>
                                     </div>
                                     <div class="col-md-5">
-                                        <label for="pairing-rule-target" class="form-label">Can't be matched with</label>
+                                        <label for="pairing-rule-target" class="form-label">@UiText.Get("Web.CantBeMatchedWith")</label>
                                         <select id="pairing-rule-target" class="form-select" @bind="_newRuleTargetKey" disabled="@_updatingPairingRules">
-                                            <option value="">Choose someone</option>
+                                            <option value="">@UiText.Get("Web.ChooseSomeone")</option>
                                             @foreach (var participant in _participants)
                                             {
                                                 <option value="@participant.Key">@participant.Label</option>
@@ -358,24 +358,24 @@
                                             @if (_updatingPairingRules)
                                             {
                                                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                                                <span>Adding...</span>
+                                                <span>@UiText.Get("Web.Adding")</span>
                                             }
                                             else
                                             {
                                                 <OpenWishIcon Name="plus" />
-                                                <span>Add rule</span>
+                                                <span>@UiText.Get("Web.AddRule")</span>
                                             }
                                         </button>
                                     </div>
                                 </div>
-                                <button type="button" class="btn btn-outline-secondary mt-2" @onclick="() => _showAddRule = false" disabled="@_updatingPairingRules">Cancel</button>
+                                <button type="button" class="btn btn-outline-secondary mt-2" @onclick="() => _showAddRule = false" disabled="@_updatingPairingRules">@UiText.Get("Web.Cancel")</button>
                             </div>
                         </div>
                     }
                     else
                     {
                         <button type="button" class="btn btn-outline-primary" @onclick="() => _showAddRule = true" disabled="@(!RendererInfo.IsInteractive || _updatingPairingRules)">
-                            <OpenWishIcon Name="plus-circle" /> Add exclusion rule
+                            <OpenWishIcon Name="plus-circle" /> @UiText.Get("Web.AddExclusionRule")
                         </button>
                     }
                 }
@@ -384,7 +384,7 @@
         }
         else
         {
-            <p class="text-muted">This event is not configured as a gift exchange.</p>
+            <p class="text-muted">@UiText.Get("Web.ThisEventIsNotConfiguredAsAGiftExchange")</p>
         }
     </div>
 </div>
@@ -427,15 +427,15 @@
         string.Equals(_newRuleSourceKey, _newRuleTargetKey, StringComparison.Ordinal);
     private bool IsSecretSantaStyle =>
         string.Equals(Event?.GiftExchangeStyle, "SecretSanta", StringComparison.Ordinal);
-    private string AssignmentActionLabel => IsSecretSantaStyle ? "Draw Secret Santa names" : "Make assignments";
-    private string ConfirmAssignmentActionLabel => IsSecretSantaStyle ? "Confirm and draw names" : "Confirm assignments";
-    private string DrawingBusyLabel => IsSecretSantaStyle ? "Drawing names..." : "Making assignments...";
+    private string AssignmentActionLabel => IsSecretSantaStyle ? UiText.Get("Web.DrawSecretSantaNames") : UiText.Get("Web.MakeAssignments");
+    private string ConfirmAssignmentActionLabel => IsSecretSantaStyle ? UiText.Get("Web.ConfirmAndDrawNames") : UiText.Get("Web.ConfirmAssignments");
+    private string DrawingBusyLabel => IsSecretSantaStyle ? UiText.Get("Web.DrawingNames") : UiText.Get("Web.MakingAssignments");
     private string ConfirmationPrompt => IsSecretSantaStyle
-        ? $"Ready to draw Secret Santa names for {_participantCount} people?"
-        : $"Ready to make private assignments for {_participantCount} people?";
+        ? UiText.Get("Web.ReadyToDrawSecretSantaNamesForPeople", _participantCount)
+        : UiText.Get("Web.ReadyToMakePrivateAssignmentsForPeople", _participantCount);
     private string AssignmentExplanation => IsSecretSantaStyle
-        ? "OpenWish privately draws a Secret Santa name for every accepted participant."
-        : "OpenWish privately assigns every accepted participant one person to shop for.";
+        ? UiText.Get("Web.OpenWishPrivatelyDrawsASecretSantaNameForEveryAcceptedParticipant")
+        : UiText.Get("Web.OpenWishPrivatelyAssignsEveryAcceptedParticipantOnePersonToShopFor");
 
     protected override async Task OnParametersSetAsync()
     {
@@ -465,7 +465,7 @@
         {
             _participants.Add(new ParticipantOption(
                 $"user:{Event.CreatedBy.Id}",
-                Event.CreatedBy.UserName ?? Event.CreatedBy.Email ?? "Event Owner",
+                Event.CreatedBy.UserName ?? Event.CreatedBy.Email ?? UiText.Get("Web.EventOwner"),
                 Event.CreatedBy.Id,
                 Event.CreatedBy.Email));
         }
@@ -480,7 +480,7 @@
                     {
                         _participants.Add(new ParticipantOption(
                             $"user:{eventUser.User.Id}",
-                            eventUser.User.UserName ?? eventUser.User.Email ?? "Participant",
+                            eventUser.User.UserName ?? eventUser.User.Email ?? UiText.Get("Web.Participant"),
                             eventUser.User.Id,
                             eventUser.User.Email));
                     }
@@ -492,7 +492,7 @@
                     {
                         _participants.Add(new ParticipantOption(
                             $"invite:{eventUser.PublicId}",
-                            eventUser.GuestDisplayName ?? $"{normalizedEmail} (email invite)",
+                            eventUser.GuestDisplayName ?? UiText.Get("Web.EmailInvite", normalizedEmail),
                             null,
                             normalizedEmail));
                     }
@@ -530,7 +530,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load pairing rules for event {EventPublicId}", Event.PublicId);
-            _pairingRulesLoadError = "We couldn't load pairing rules. Try again.";
+            _pairingRulesLoadError = UiText.Get("Web.WeCouldntLoadPairingRulesTryAgain");
         }
         finally
         {
@@ -559,8 +559,8 @@
                     namesShouldBeDrawn: true,
                     ex is InvalidOperationException { Message.Length: > 0 }
                         ? ex.Message
-                        : "Names couldn't be drawn. Check the participant list and try again. If you added exclusion rules, they may leave someone without a possible match.",
-                    "Names were drawn, but the response was interrupted.");
+                        : UiText.Get("Web.DrawFailed"),
+                    UiText.Get("Web.DrawResponseInterrupted"));
                 return;
             }
 
@@ -573,7 +573,7 @@
             catch (Exception ex)
             {
                 Logger.LogError(ex, "Names were drawn but event {EventPublicId} did not refresh", Event.PublicId);
-                _drawErrorMessage = "Names were drawn, but event details couldn't refresh. Reload this event.";
+                _drawErrorMessage = UiText.Get("Web.NamesWereDrawnButEventDetailsCouldntRefreshReloadThisEvent");
             }
         }
         finally
@@ -599,7 +599,7 @@
 
         if (string.Equals(_newRuleSourceKey, _newRuleTargetKey, StringComparison.Ordinal))
         {
-            _pairingRuleError = "Select two different participants for an exclusion.";
+            _pairingRuleError = UiText.Get("Web.SelectTwoDifferentParticipantsForAnExclusion");
             return;
         }
 
@@ -608,7 +608,7 @@
 
         if (source is null || target is null)
         {
-            _pairingRuleError = "Selected participants are no longer available.";
+            _pairingRuleError = UiText.Get("Web.SelectedParticipantsAreNoLongerAvailable");
             return;
         }
 
@@ -629,15 +629,15 @@
             _newRuleSourceKey = null;
             _newRuleTargetKey = null;
             _showAddRule = false;
-            await RefreshPairingRulesAfterMutationAsync("Exclusion rule added.");
+            await RefreshPairingRulesAfterMutationAsync(UiText.Get("Web.ExclusionRuleAdded"));
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to add a pairing rule for event {EventPublicId}", Event.PublicId);
             await ReconcilePairingRuleAddAsync(
                 newRule,
-                "Exclusion rule added.",
-                "The exclusion rule couldn't be added. Try again.");
+                UiText.Get("Web.ExclusionRuleAdded"),
+                UiText.Get("Web.ExclusionAddFailed"));
         }
         finally
         {
@@ -685,15 +685,15 @@
         try
         {
             await EventService.AddPairingRuleByPublicIdAsync(Event.PublicId, reciprocalRule, CurrentUserId);
-            await RefreshPairingRulesAfterMutationAsync("Exclusion now applies both ways.");
+            await RefreshPairingRulesAfterMutationAsync(UiText.Get("Web.ExclusionNowAppliesBothWays"));
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to make pairing rule {PairingRulePublicId} bidirectional", rule.PublicId);
             await ReconcilePairingRuleAddAsync(
                 reciprocalRule,
-                "Exclusion now applies both ways.",
-                "The exclusion rule couldn't be updated. Try again.");
+                UiText.Get("Web.ExclusionNowAppliesBothWays"),
+                UiText.Get("Web.TheExclusionRuleCouldntBeUpdatedTryAgain"));
         }
         finally
         {
@@ -731,16 +731,16 @@
             var removed = await EventService.RemovePairingRuleByPublicIdAsync(reciprocalRule.PublicId, CurrentUserId);
             if (!removed)
             {
-                _pairingRuleError = "The exclusion rule is no longer available. Reload the rules and try again.";
+                _pairingRuleError = UiText.Get("Web.TheExclusionRuleIsNoLongerAvailableReloadTheRulesAndTry");
                 return;
             }
 
-            await RefreshPairingRulesAfterMutationAsync("Exclusion now applies one way.");
+            await RefreshPairingRulesAfterMutationAsync(UiText.Get("Web.ExclusionNowAppliesOneWay"));
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to update pairing rule {PairingRulePublicId}", rule.PublicId);
-            _pairingRuleError = "The exclusion rule couldn't be updated. Try again.";
+            _pairingRuleError = UiText.Get("Web.TheExclusionRuleCouldntBeUpdatedTryAgain");
         }
         finally
         {
@@ -767,16 +767,16 @@
             var removed = await EventService.RemovePairingRuleByPublicIdAsync(ruleId, CurrentUserId);
             if (!removed)
             {
-                _pairingRuleError = "The exclusion rule is no longer available. Reload the rules and try again.";
+                _pairingRuleError = UiText.Get("Web.TheExclusionRuleIsNoLongerAvailableReloadTheRulesAndTry");
                 return;
             }
 
-            await RefreshPairingRulesAfterMutationAsync("Exclusion rule removed.");
+            await RefreshPairingRulesAfterMutationAsync(UiText.Get("Web.ExclusionRuleRemoved"));
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to remove pairing rule {PairingRulePublicId}", ruleId);
-            _pairingRuleError = "The exclusion rule couldn't be removed. Try again.";
+            _pairingRuleError = UiText.Get("Web.TheExclusionRuleCouldntBeRemovedTryAgain");
         }
         finally
         {
@@ -805,8 +805,8 @@
                 Logger.LogError(ex, "Failed to reset gift exchange for event {EventPublicId}", Event.PublicId);
                 await ReconcileGiftExchangeStateAsync(
                     namesShouldBeDrawn: false,
-                    "The gift exchange couldn't be reset. Try again.",
-                    "The gift exchange was reset, but the response was interrupted.");
+                    UiText.Get("Web.ExchangeResetFailed"),
+                    UiText.Get("Web.ResetResponseInterrupted"));
                 return;
             }
 
@@ -819,7 +819,7 @@
             catch (Exception ex)
             {
                 Logger.LogError(ex, "Gift exchange was reset but event {EventPublicId} did not refresh", Event.PublicId);
-                _resetErrorMessage = "The gift exchange was reset, but event details couldn't refresh. Reload this event.";
+                _resetErrorMessage = UiText.Get("Web.TheGiftExchangeWasResetButEventDetailsCouldntRefreshReloadThis");
             }
         }
         finally
@@ -885,7 +885,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Pairing rule changed but refresh failed for event {EventPublicId}", Event.PublicId);
-            _pairingRulesLoadError = "Your change was saved, but the rule list couldn't be refreshed. Try again.";
+            _pairingRulesLoadError = UiText.Get("Web.YourChangeWasSavedButTheRuleListCouldntBeRefreshedTry");
         }
     }
 
@@ -914,7 +914,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not reconcile pairing-rule change for event {EventPublicId}", Event?.PublicId);
-            _pairingRulesLoadError = "The change outcome couldn't be confirmed. Reload the rules before trying again.";
+            _pairingRulesLoadError = UiText.Get("Web.TheChangeOutcomeCouldntBeConfirmedReloadTheRulesBeforeTryingAgain");
         }
     }
 
@@ -941,7 +941,7 @@
             _eventStateChanged = true;
             SetGiftExchangeError(
                 namesShouldBeDrawn,
-                "The result couldn't be confirmed. Reload this event before trying again.");
+                UiText.Get("Web.ExchangeResultUnconfirmed"));
         }
     }
 
@@ -959,11 +959,11 @@
             Logger.LogError(ex, "Gift-exchange state changed but event {EventPublicId} did not refresh", Event?.PublicId);
             if (Event?.NamesDrawnOn.HasValue == true)
             {
-                _resetErrorMessage = $"{completedMessage} Reload this event.";
+                _resetErrorMessage = UiText.Get("Web.ReloadThisEvent", completedMessage);
             }
             else
             {
-                _drawErrorMessage = $"{completedMessage} Reload this event.";
+                _drawErrorMessage = UiText.Get("Web.ReloadThisEvent", completedMessage);
             }
         }
     }
@@ -1014,7 +1014,7 @@
         return user?.UserName
             ?? user?.Email
             ?? inviteeEmail
-            ?? (!string.IsNullOrEmpty(userId) ? "Participant" : "Guest");
+            ?? (!string.IsNullOrEmpty(userId) ? UiText.Get("Web.Participant") : UiText.Get("Web.Guest"));
     }
 
     private static bool ParticipantsMatch(CustomPairingRuleModel first, CustomPairingRuleModel second)

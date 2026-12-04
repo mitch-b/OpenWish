@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Net;
 using FluentEmail.Core;
 using FluentEmail.Core.Interfaces;
 using FluentEmail.Core.Models;
@@ -9,6 +11,32 @@ namespace OpenWish.Application.Tests.Services;
 
 public class OpenWishEmailSenderTests
 {
+    [Fact]
+    public async Task UkrainianEmail_PreservesEscapingLinksAndPrivateReveal()
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        var capture = new CapturingSender();
+        var sender = new OpenWishEmailSender(NullLogger<OpenWishEmailSender>.Instance, new CapturingEmailFactory(capture));
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("uk-UA");
+            await sender.SendGiftExchangeDrawnEmailAsync("guest@example.test", "Свято <party>", null,
+                "https://wish.example.test/guest?a=1&b=2#access=synthetic-token");
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
+
+        Assert.NotNull(capture.Email);
+        var body = capture.Email.Data.Body;
+        Assert.Contains("<html lang=\"uk\">", body);
+        Assert.Contains("Відкрити подарунок", WebUtility.HtmlDecode(body));
+        Assert.Contains("Свято &lt;party&gt;", body);
+        Assert.Contains("https://wish.example.test/guest?a=1&amp;b=2#access=synthetic-token", body);
+        Assert.DoesNotContain("Ви даруєте подарунок", WebUtility.HtmlDecode(body));
+    }
+
     [Fact]
     public async Task GuestEmail_ExplainsPrivateAccessWithoutNamingTheMatch()
     {

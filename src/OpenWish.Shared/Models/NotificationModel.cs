@@ -1,5 +1,7 @@
 namespace OpenWish.Shared.Models;
 
+public sealed record NotificationText(string Key, params string?[] Arguments);
+
 public class NotificationModel : BaseEntityModel
 {
     public string Message { get; set; }

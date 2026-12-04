@@ -2,39 +2,38 @@
 
 @inject IdentityUserAccessor UserAccessor
 
-<PageTitle>@(ShowWishlistTransfer ? "Wishlist import and export" : "Personal data")</PageTitle>
+<PageTitle>@(ShowWishlistTransfer ? UiText.Get("Web.WishlistImportAndExport") : UiText.Get("Web.PersonalData"))</PageTitle>
 
 <StatusMessage />
 
 @if (ShowWishlistTransfer)
 {
-        <h2>Wishlist import and export</h2>
+        <h2>@UiText.Get("Web.WishlistImportAndExport")</h2>
         <section class="account-section" aria-labelledby="wishlist-export-heading">
-            <h3 id="wishlist-export-heading">Export wishlists</h3>
+            <h3 id="wishlist-export-heading">@UiText.Get("Web.ExportWishlists")</h3>
             <p>
-                Download every wishlist you own as a JSON file you can keep or import into another OpenWish.
-                Reservations, comments, and ideas hidden from you as a surprise are never included.
+                @UiText.Get("Web.DownloadEveryWishlistYouOwnAsAJSONFileYouCanKeep")
             </p>
             <div class="account-actions">
                 <a href="/api/portability/wishlists.json" class="btn btn-outline-primary" download data-testid="export-wishlists">
                     <OpenWishIcon Name="download" />
-                    Download my wishlists
+                    @UiText.Get("Web.DownloadMyWishlists")
                 </a>
             </div>
         </section>
         <section class="account-section" aria-labelledby="wishlist-import-heading">
-            <h3 id="wishlist-import-heading">Import wishlists</h3>
+            <h3 id="wishlist-import-heading">@UiText.Get("Web.ImportWishlists")</h3>
             <form action="/api/portability/wishlists/import" method="post" enctype="multipart/form-data" class="account-form" data-testid="import-wishlists-form">
                 <AntiforgeryToken />
-                <label for="wishlist-import-file" class="form-label fw-semibold">Wishlist file</label>
+                <label for="wishlist-import-file" class="form-label fw-semibold">@UiText.Get("Web.WishlistFile")</label>
                 <input id="wishlist-import-file" name="file" type="file" accept=".json,application/json" required
                        class="form-control" aria-describedby="wishlist-import-hint" />
                 <p id="wishlist-import-hint" class="form-text mb-3">
-                    Choose a file downloaded from OpenWish. Lists are added as new, private lists, so nothing you have is replaced.
+                    @UiText.Get("Web.ChooseAFileDownloadedFromOpenWishListsAreAddedAsNewPrivate")
                 </p>
                 <div class="account-actions">
                     <button class="btn btn-outline-primary" type="submit">
-                        Import
+                        @UiText.Get("Web.Import")
                     </button>
                 </div>
             </form>
@@ -42,25 +41,25 @@
 }
 else
 {
-        <h2>Personal data</h2>
+        <h2>@UiText.Get("Web.PersonalData")</h2>
         <section class="account-section" aria-labelledby="download-data-heading">
-            <h3 id="download-data-heading">Download your data</h3>
-            <p>Get a JSON copy of the personal data stored with your OpenWish account.</p>
+            <h3 id="download-data-heading">@UiText.Get("Web.DownloadYourData")</h3>
+            <p>@UiText.Get("Web.GetAJSONCopyOfThePersonalDataStoredWithYourOpenWish")</p>
             <form action="Account/Manage/DownloadPersonalData" method="post" class="account-actions">
                 <AntiforgeryToken />
                 <button class="btn btn-primary" type="submit">
                     <OpenWishIcon Name="download" />
-                    Download personal data
+                    @UiText.Get("Web.DownloadPersonalData")
                 </button>
             </form>
         </section>
         <section class="account-section" aria-labelledby="delete-account-heading">
-            <h3 id="delete-account-heading" class="text-danger-emphasis">Delete your account</h3>
-            <p>Deleting your account permanently removes your personal data and cannot be undone.</p>
+            <h3 id="delete-account-heading" class="text-danger-emphasis">@UiText.Get("Web.DeleteYourAccount")</h3>
+            <p>@UiText.Get("Web.DeletingYourAccountPermanentlyRemovesYourPersonalDataAndCannotBeUndone")</p>
             <div class="account-actions">
                 <a href="Account/Manage/DeletePersonalData" class="btn btn-outline-danger">
                     <OpenWishIcon Name="trash3" />
-                    Review account deletion
+                    @UiText.Get("Web.ReviewAccountDeletion")
                 </a>
             </div>
         </section>

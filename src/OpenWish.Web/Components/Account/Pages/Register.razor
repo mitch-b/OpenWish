@@ -20,26 +20,26 @@
 @inject IBaseUriService BaseUriService
 @inject IFriendService FriendService
 
-<PageTitle>Create your account</PageTitle>
+<PageTitle>@UiText.Get("Web.CreateYourAccount")</PageTitle>
 
 <div class="auth-page">
 <div class="registration-layout">
-<aside class="registration-story" aria-label="Welcome to OpenWish">
+<aside class="registration-story" aria-label="@UiText.Get("Web.WelcomeToOpenWish")">
     <span class="registration-gift" aria-hidden="true"><OpenWishIcon Name="gift" /></span>
-    <p class="registration-story-title">Good gifts start with a little thought.</p>
-    <p>A place for your ideas, your people, and the surprises you keep for them.</p>
-    <div class="registration-promise"><OpenWishIcon Name="eye-slash" /><span>Gift reservations stay hidden from the person receiving them.</span></div>
+    <p class="registration-story-title">@UiText.Get("Web.GoodGiftsStartWithALittleThought")</p>
+    <p>@UiText.Get("Web.APlaceForYourIdeasYourPeopleAndTheSurprisesYouKeep")</p>
+    <div class="registration-promise"><OpenWishIcon Name="eye-slash" /><span>@UiText.Get("Web.GiftReservationsStayHiddenFromThePersonReceivingThem")</span></div>
 </aside>
 <div class="registration-main">
 <header class="auth-heading">
     <div>
-        <h1>Create your account</h1>
-        <p>@((_isInvitedRegistration || !string.IsNullOrWhiteSpace(InvitedEmail)) ? "Your invitation is waiting. Start here, then join your group." : "Save your gift ideas and plan something thoughtful together.")</p>
+        <h1>@UiText.Get("Web.CreateYourAccount")</h1>
+        <p>@((_isInvitedRegistration || !string.IsNullOrWhiteSpace(InvitedEmail)) ? UiText.Get("Web.YourInvitationIsWaitingStartHereThenJoinYourGroup") : UiText.Get("Web.SaveYourGiftIdeasAndPlanSomethingThoughtfulTogether"))</p>
     </div>
 </header>
 <p class="guest-access-choice" data-guest-access-choice data-testid="register-without-account" hidden>
     <OpenWishIcon Name="person-circle" />
-    <span>Rather not make an account? <a href="/guest" data-enhance-nav="false">Continue without an account</a> to accept and see your own match.</span>
+    <span>@UiText.Get("Web.RatherNotMakeAnAccount") <a href="/guest" data-enhance-nav="false">@UiText.Get("Web.ContinueWithoutAnAccount")</a> @UiText.Get("Web.ToAcceptAndSeeYourOwnMatch")</span>
 </p>
         <section class="auth-card">
           <ExternalLoginPicker />
@@ -51,49 +51,51 @@
                     OnValidSubmit="RegisterUser"
                     FormName="register">
             <DataAnnotationsValidator />
-            <h2>Sign up with email</h2>
+            <h2>@UiText.Get("Web.SignUpWithEmail")</h2>
             <ValidationSummary class="text-danger" role="alert" />
             @if (_isInvitedRegistration)
             {
                 <div class="registration-invite mb-3">
-                    <span class="form-label">Invited email</span>
+                    <span class="form-label">@UiText.Get("Web.InvitedEmail")</span>
                     <strong>@Input.Email</strong>
                     <InputHidden @bind-Value="Input.Email" />
                     <div class="form-text">
-                        Invitations are tied to the address they were sent to. To use another address, request a new invitation.
+                        @UiText.Get("Web.InvitationsAreTiedToTheAddressTheyWereSentToToUse")
                     </div>
                 </div>
             }
             else
             {
                 <div class="mb-3">
-                    <label for="Input.Email" class="form-label">Email</label>
+                    <label for="Input.Email" class="form-label">@UiText.Get("Web.Email")</label>
                     <InputText type="email" inputmode="email" @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="username" aria-required="true" aria-describedby="email-guidance" placeholder="name@example.com" />
                     <ValidationMessage For="() => Input.Email" class="text-danger" />
-                    <p id="email-guidance" class="form-text mb-0">@(string.IsNullOrWhiteSpace(InvitedEmail) ? "You'll use this to sign in. We'll send a link to confirm it." : "Use the address that received your invitation so we can find it for you.")</p>
+                    <p id="email-guidance" class="form-text mb-0">@(string.IsNullOrWhiteSpace(InvitedEmail) ? UiText.Get("Web.YoullUseThisToSignInWellSendALinkToConfirm") : UiText.Get("Web.UseTheAddressThatReceivedYourInvitationSoWeCanFindIt"))</p>
                 </div>
             }
             <div class="mb-3">
-                <label for="Input.Password" class="form-label">Password</label>
+                <label for="Input.Password" class="form-label">@UiText.Get("Web.Password")</label>
                 <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" aria-describedby="password-guidance" />
                 <ValidationMessage For="() => Input.Password" class="text-danger" />
                 <div id="password-guidance" class="form-text">
-                    Use 6 to 100 characters with an uppercase letter, lowercase letter, number, and symbol.
+                    @UiText.Get("Web.Use6To100CharactersWithAnUppercaseLetterLowercaseLetterNumber2")
                 </div>
             </div>
             <div class="mb-3">
-                <label for="Input.ConfirmPassword" class="form-label">Confirm password</label>
+                <label for="Input.ConfirmPassword" class="form-label">@UiText.Get("Web.ConfirmPassword")</label>
                 <InputText type="password" @bind-Value="Input.ConfirmPassword" id="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" />
                 <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger" />
             </div>
-            <button type="button" class="registration-password-toggle btn btn-outline-secondary" hidden data-password-toggle aria-controls="Input.Password Input.ConfirmPassword" aria-pressed="false">Show passwords</button>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Create account</button>
-            <p class="registration-next-step">Next, confirm your email@((_isInvitedRegistration || !string.IsNullOrWhiteSpace(InvitedEmail)) ? " and return to your invitation." : " to start sharing ideas.")</p>
+            <button type="button" class="registration-password-toggle btn btn-outline-secondary" hidden data-password-toggle
+                    data-password-show="@UiText.Get("JavaScript.ShowPasswords")" data-password-hide="@UiText.Get("JavaScript.HidePasswords")"
+                    aria-controls="Input.Password Input.ConfirmPassword" aria-pressed="false">@UiText.Get("JavaScript.ShowPasswords")</button>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">@UiText.Get("Web.CreateAccount")</button>
+            <p class="registration-next-step">@UiText.Get((_isInvitedRegistration || !string.IsNullOrWhiteSpace(InvitedEmail)) ? "Account.ConfirmForInvitation" : "Account.ConfirmToShare")</p>
           </EditForm>
         </section>
         <p class="auth-switch">
-            Already have an account?
-            <a data-enhance-nav="false" data-carry-guest-access href="@(NavigationManager.GetUriWithQueryParameters("Account/Login", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl, ["email"] = InvitedEmail ?? (_isInvitedRegistration ? Input.Email : null) }))">Sign in</a>
+            @UiText.Get("Web.AlreadyHaveAnAccount")
+            <a data-enhance-nav="false" data-carry-guest-access href="@(NavigationManager.GetUriWithQueryParameters("Account/Login", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl, ["email"] = InvitedEmail ?? (_isInvitedRegistration ? Input.Email : null) }))">@UiText.Get("Web.SignIn")</a>
         </p>
 </div>
 </div>
@@ -242,21 +244,21 @@
 
     private sealed class InputModel
     {
-        [Required(ErrorMessage = "Enter your email address.")]
-        [EmailAddress]
-        [Display(Name = "Email")]
+        [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.EnterEmail))]
+        [EmailAddress(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.EmailAddress))]
+        [Display(Name = nameof(ValidationText.DisplayEmail), ResourceType = typeof(ValidationText))]
         public string Email { get; set; } = "";
 
-        [Required(ErrorMessage = "Choose a password.")]
-        [StringLength(100, ErrorMessage = "Use 6 to 100 characters for your password.", MinimumLength = 6)]
+        [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.ChoosePassword))]
+        [StringLength(100, ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.PasswordLength), MinimumLength = 6)]
         [DataType(DataType.Password)]
-        [Display(Name = "Password")]
+        [Display(Name = nameof(ValidationText.DisplayPassword), ResourceType = typeof(ValidationText))]
         public string Password { get; set; } = "";
 
-        [Required(ErrorMessage = "Enter your password again to confirm it.")]
+        [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.ConfirmPassword))]
         [DataType(DataType.Password)]
-        [Display(Name = "Confirm password")]
-        [Compare("Password", ErrorMessage = "Your passwords don't match. Enter the same password in both fields.")]
+        [Display(Name = nameof(ValidationText.DisplayConfirmPassword), ResourceType = typeof(ValidationText))]
+        [Compare("Password", ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.PasswordMismatch))]
         public string ConfirmPassword { get; set; } = "";
     }
 }

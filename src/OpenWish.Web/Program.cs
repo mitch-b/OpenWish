@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
@@ -20,12 +21,17 @@ using OpenWish.Application.Models.Configuration;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
 using OpenWish.Shared.Extensions;
+using OpenWish.Shared.Localization;
 using OpenWish.Web.Components;
 using OpenWish.Web.Components.Account;
 using OpenWish.Web.Controllers;
 using OpenWish.Web.Extensions;
 using OpenWish.Web.Integrations;
 using OpenWish.Web.Services;
+
+// Request localization selects the browser culture. Work outside a request defaults to English.
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo(UiText.EnglishCulture);
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.DefaultThreadCurrentCulture;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -127,6 +133,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddErrorDescriber<LocalizedIdentityErrors>()
     .AddSignInManager()
     .AddDefaultTokenProviders();
 
@@ -168,6 +175,7 @@ else
 }
 
 builder.Services.AddControllersWithViews();
+builder.Services.Configure<RequestLocalizationOptions>(OpenWishLocalization.Configure);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -284,6 +292,8 @@ else
 {
     Console.WriteLine("HTTPS redirection disabled. No TLS certificate configured.");
 }
+
+app.UseRequestLocalization();
 
 app.Use(async (context, next) =>
 {

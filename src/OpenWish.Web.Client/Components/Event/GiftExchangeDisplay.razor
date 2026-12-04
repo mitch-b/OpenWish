@@ -6,13 +6,13 @@
 @inject ILogger<GiftExchangeDisplay> Logger
 
 <section class="gift-match" aria-labelledby="gift-match-title" aria-busy="@_loading">
-    <h2 id="gift-match-title">Your gift exchange match</h2>
+    <h2 id="gift-match-title">@UiText.Get("Web.YourGiftExchangeMatch")</h2>
 
     @if (_loading)
     {
         <div class="gift-match-loading" role="status">
             <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-            <span>Loading your match...</span>
+            <span>@UiText.Get("Web.LoadingYourMatch")</span>
         </div>
     }
     else if (!string.IsNullOrWhiteSpace(_errorMessage))
@@ -20,14 +20,14 @@
         <div class="alert alert-danger mb-0" role="alert">
             <p>@_errorMessage</p>
             <button type="button" class="btn btn-outline-danger" disabled="@(_loading || !RendererInfo.IsInteractive)" @onclick="LoadGiftExchange">
-                Try again
+                @UiText.Get("Web.TryAgain")
             </button>
         </div>
     }
     else if (_giftExchange == null)
     {
         <div class="alert alert-info mb-0" role="status">
-            Your assignment isn't available yet. If you joined after the names were drawn, ask the organizer to draw again.
+            @UiText.Get("Web.YourAssignmentIsntAvailableYetIfYouJoinedAfterTheNamesWere")
         </div>
     }
     else
@@ -36,20 +36,20 @@
         {
             <div class="gift-match-unopened @(_opening ? "gift-match-opening" : string.Empty)" data-testid="gift-match-unopened" aria-busy="@_opening">
                 <div class="gift-match-invitation">
-                    <h3>A little surprise, just for you</h3>
-                    <p>The names are drawn. Open your gift to see who you're shopping for.</p>
+                    <h3>@UiText.Get("Web.ALittleSurpriseJustForYou")</h3>
+                    <p>@UiText.Get("Web.TheNamesAreDrawnOpenYourGiftToSeeWhoYoureShopping")</p>
                 </div>
                 <button type="button" class="gift-box-button" disabled="@(_opening || !RendererInfo.IsInteractive)" @onclick="OpenMatch" aria-describedby="gift-box-help">
                     <GiftBoxArt />
-                    <span class="gift-box-label">@(_opening ? "Opening your gift..." : "Open my gift")</span>
+                    <span class="gift-box-label">@(_opening ? UiText.Get("Web.OpeningYourGift") : UiText.Get("Web.OpenMyGift"))</span>
                 </button>
-                <p id="gift-box-help" class="gift-box-help">You'll only unwrap it once. After that, your match waits here.</p>
-                <p class="gift-match-privacy"><OpenWishIcon Name="eye-slash" /><span>Only you can see your match. Everyone else's stays a surprise.</span></p>
+                <p id="gift-box-help" class="gift-box-help">@UiText.Get("Web.YoullOnlyUnwrapItOnceAfterThatYourMatchWaitsHere")</p>
+                <p class="gift-match-privacy"><OpenWishIcon Name="eye-slash" /><span>@UiText.Get("Web.OnlyYouCanSeeYourMatchEveryoneElsesStaysASurprise")</span></p>
                 @if (_openError is not null)
                 {
                     <div class="alert alert-danger" role="alert">
                         <p class="mb-2">@_openError</p>
-                        <button type="button" class="btn btn-outline-danger" disabled="@(!RendererInfo.IsInteractive)" @onclick="LoadGiftExchange">Reload my match</button>
+                        <button type="button" class="btn btn-outline-danger" disabled="@(!RendererInfo.IsInteractive)" @onclick="LoadGiftExchange">@UiText.Get("Web.ReloadMyMatch")</button>
                     </div>
                 }
             </div>
@@ -59,23 +59,23 @@
         <div class="gift-match-content @(_justOpened ? "gift-match-just-opened" : string.Empty)" data-testid="gift-match-opened">
             @if (_justOpened)
             {
-                <p class="visually-hidden" role="status">@($"Your gift is open. You're shopping for {RecipientDisplayName}.")</p>
+                <p class="visually-hidden" role="status">@(UiText.Get("Web.YourGiftIsOpenYoureShoppingFor", RecipientDisplayName))</p>
                 <FocusOnFirstRender ElementId="revealed-match-name" />
             }
             <div class="gift-match-introduction">
-                <p class="gift-match-label">You're shopping for</p>
+                <p class="gift-match-label">@UiText.Get("Web.YoureShoppingFor")</p>
                 <h3 id="revealed-match-name" class="gift-match-name" tabindex="-1">@RecipientDisplayName</h3>
             </div>
 
             <dl class="gift-match-facts">
                 <div>
-                    <dt>Suggested budget</dt>
-                    <dd>@(_giftExchange.Budget?.ToString("C") ?? "No budget set")</dd>
+                    <dt>@UiText.Get("Web.SuggestedBudget")</dt>
+                    <dd>@(UiText.Money(_giftExchange.Budget) ?? UiText.Get("Web.NoBudgetSet"))</dd>
                 </div>
                 <div>
-                    <dt>Exchange date</dt>
+                    <dt>@UiText.Get("Web.ExchangeDate")</dt>
                     <dd>
-                        <span>@ExchangeDate.ToString("ddd, MMM d, yyyy")</span>
+                        <span>@ExchangeDate.ToString(UiText.Get("Date.WeekdayDate"))</span>
                         @if (EventCountdown.Describe(ExchangeDate, DateTimeOffset.Now, TimeZoneInfo.Local) is { } countdown)
                         {
                             <span class="gift-match-countdown" data-testid="exchange-countdown">@(char.ToUpperInvariant(countdown[0]) + countdown[1..])</span>
@@ -87,34 +87,34 @@
             <div class="gift-match-next-step">
                 @if (!WishlistsLoaded)
                 {
-                    <p role="status">Checking shared gift ideas...</p>
-                    <a class="btn btn-outline-primary gift-match-action" href="@($"/events/{EventId}?section=event-wishlists")">See event wishlists</a>
+                    <p role="status">@UiText.Get("Web.CheckingSharedGiftIdeas")</p>
+                    <a class="btn btn-outline-primary gift-match-action" href="@($"/events/{EventId}?section=event-wishlists")">@UiText.Get("Web.SeeEventWishlists")</a>
                 }
                 else if (_recipientWishlist != null && RecipientItemCount > 0)
                 {
-                    <p>@($"{RecipientDisplayName} has {RecipientItemCount} gift {(RecipientItemCount == 1 ? "idea" : "ideas")} to explore.")</p>
+                    <p>@(UiText.Get("Web.HasGiftToExplore", RecipientDisplayName, RecipientItemCount, (RecipientItemCount == 1 ? "idea" : "ideas")))</p>
                     <a href="@RecipientWishlistUrl" class="btn btn-primary gift-match-action">
                         <OpenWishIcon Name="list-check" />
                         <span>@RecipientWishlistActionLabel</span>
                     </a>
-                    <p class="gift-match-guidance">Reserve an idea to avoid buying the same gift as someone else.</p>
+                    <p class="gift-match-guidance">@UiText.Get("Web.ReserveAnIdeaToAvoidBuyingTheSameGiftAsSomeoneElse")</p>
                 }
                 else if (_recipientWishlist != null)
                 {
-                    <p>@($"{RecipientDisplayName} hasn't added gift ideas to their wishlist yet.")</p>
+                    <p>@(UiText.Get("Web.HasntAddedGiftIdeasToTheirWishlistYet", RecipientDisplayName))</p>
                     <a href="@RecipientWishlistUrl" class="btn btn-outline-primary gift-match-action">
                         @RecipientWishlistActionLabel
                     </a>
                 }
                 else
                 {
-                    <p>@($"{RecipientDisplayName} hasn't shared a wishlist for this exchange yet. Check back for gift ideas.")</p>
+                    <p>@(UiText.Get("Web.HasntSharedAWishlistForThisExchangeYetCheckBackForGift", RecipientDisplayName))</p>
                 }
             </div>
 
             <p class="gift-match-privacy">
                 <OpenWishIcon Name="eye-slash" />
-                <span>@($"Your match stays private. {RecipientDisplayName} won't see your reservations.")</span>
+                <span>@(UiText.Get("Web.YourMatchStaysPrivateWontSeeYourReservations", RecipientDisplayName))</span>
             </p>
         </div>
         }
@@ -143,7 +143,7 @@
         ?? _giftExchange?.Receiver?.UserName
         ?? _giftExchange?.Receiver?.Email
         ?? _giftExchange?.ReceiverEmail
-        ?? "your match";
+        ?? UiText.Get("Web.YourMatch");
 
     private int RecipientItemCount => _recipientWishlist is null ? 0 : GetItemCount(_recipientWishlist);
 
@@ -154,8 +154,8 @@
             : $"/wishlists/{_recipientWishlist.PublicId}";
 
     private string RecipientWishlistActionLabel => _giftExchange?.Budget is { } budget && GiftBudget.IsValid(budget)
-        ? $"Shop within {budget:C} budget"
-        : $"View {RecipientDisplayName}'s wishlist";
+        ? UiText.Get("Web.ShopWithinBudget", UiText.Money(budget))
+        : UiText.Get("Web.ViewSWishlist", RecipientDisplayName);
 
     private static int GetItemCount(WishlistModel wishlist) =>
         EventGiftIdeas.Count(wishlist);
@@ -205,7 +205,7 @@
             Logger.LogError(ex, "Failed to load the gift exchange assignment for event {EventPublicId}", EventId);
             _giftExchange = null;
             _recipientWishlist = null;
-            _errorMessage = "We couldn't load your gift exchange match. Try again.";
+            _errorMessage = UiText.Get("Web.WeCouldntLoadYourGiftExchangeMatchTryAgain");
         }
         finally
         {
@@ -230,7 +230,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to open the gift exchange match for event {EventPublicId}", EventId);
-            _openError = "We couldn't confirm your gift was opened. Try again, or reload your match if the organizer changed the draw.";
+            _openError = UiText.Get("Web.WeCouldntConfirmYourGiftWasOpenedTryAgainOrReloadYour");
         }
         finally
         {

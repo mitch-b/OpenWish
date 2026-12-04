@@ -14,43 +14,43 @@
 
 @rendermode InteractiveServer
 
-<PageTitle>@(_event?.Name is { Length: > 0 } eventName ? $"Manage event – {eventName}" : "Manage event")</PageTitle>
+<PageTitle>@(_event?.Name is { Length: > 0 } eventName ? UiText.Get("Web.ManageEvent2", eventName) : UiText.Get("Web.ManageEvent"))</PageTitle>
 
 @if (_isLoading && _event == null)
 {
     <div class="text-center py-5">
         <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Loading event...</span>
+            <span class="visually-hidden">@UiText.Get("Web.LoadingEvent")</span>
         </div>
     </div>
 }
 else if (_event == null)
 {
     <div class="container page-shell" aria-busy="@_isLoading">
-        <PageHeader Title="Event management unavailable"
-                    Description="We couldn't load the event settings. The event itself has not been changed." />
+        <PageHeader Title="@UiText.Get("Web.EventManagementUnavailable")"
+                    Description="@UiText.Get("Web.WeCouldntLoadTheEventSettingsTheEventItselfHasNotBeen")" />
         <div class="alert alert-danger" role="alert">@_loadError</div>
         <div class="d-flex flex-wrap gap-2">
             <button class="btn btn-primary" type="button" disabled="@_isLoading" @onclick="RetryLoadAsync">
-                @(_isLoading ? "Retrying..." : "Try again")
+                @(_isLoading ? UiText.Get("Web.Retrying") : UiText.Get("Web.TryAgain"))
             </button>
-            <a class="btn btn-outline-secondary" href="/events">Back to events</a>
+            <a class="btn btn-outline-secondary" href="/events">@UiText.Get("Web.BackToEvents")</a>
         </div>
     </div>
 }
 else if (!_isOwner)
 {
     <div class="alert alert-danger" role="alert">
-        You do not have permission to manage this event.
+        @UiText.Get("Web.YouDoNotHavePermissionToManageThisEvent")
     </div>
 }
 else
 {
     <div class="container page-shell" aria-busy="@_isLoading">
-        <PageHeader Title="Manage event" Description="@_event.Name">
+        <PageHeader Title="@UiText.Get("Web.ManageEvent")" Description="@_event.Name">
             <Actions>
                 <a class="btn btn-outline-secondary page-header-back" href="/events/@EventId">
-                    <OpenWishIcon Name="arrow-left" /> Back to event
+                    <OpenWishIcon Name="arrow-left" /> @UiText.Get("Web.BackToEvent")
                 </a>
             </Actions>
         </PageHeader>
@@ -71,14 +71,14 @@ else
                         type="button"
                         disabled="@_isLoading"
                         @onclick="RetryLoadAsync">
-                    @(_isLoading ? "Retrying..." : "Try again")
+                    @(_isLoading ? UiText.Get("Web.Retrying") : UiText.Get("Web.TryAgain"))
                 </button>
             </div>
         }
 
-        <PageSections Label="Event settings sections" Items="Sections" Active="@ActiveSection">
+        <PageSections Label="@UiText.Get("Web.EventSettingsSections")" Items="Sections" Active="@ActiveSection">
             <div class="page-section-panel" hidden="@(ActiveSection != "details")">
-                <h2 class="h4">Event details</h2>
+                <h2 class="h4">@UiText.Get("Web.EventDetails")</h2>
                 <EventForm Model="@_event"
                            OnSubmit="@HandleSubmit"
                            LockEventType="@_event.NamesDrawnOn.HasValue"
@@ -99,12 +99,12 @@ else
                                   NamesDrawn="@_event.NamesDrawnOn.HasValue" />
             </div>
             <div class="page-section-panel" hidden="@(ActiveSection != "participants")">
-                        <h2 class="h4">Participants</h2>
+                        <h2 class="h4">@UiText.Get("Web.Participants")</h2>
                         @if (_event!.NamesDrawnOn.HasValue)
                         {
                             <p class="form-text manage-event-participants-locked mb-0">
                                 <OpenWishIcon Name="lock" />
-                                <span>Names have been drawn, so participants can't be removed. Reset the draw first to change the group.</span>
+                                <span>@UiText.Get("Web.NamesHaveBeenDrawnSoParticipantsCantBeRemovedResetTheDraw")</span>
                             </p>
                         }
                         @{
@@ -122,7 +122,7 @@ else
                                             <span class="small text-muted">@ownerContact</span>
                                         }
                                         <div class="d-flex flex-wrap gap-2 manage-event-participant-status">
-                                            <span class="badge bg-secondary">Owner</span>
+                                            <span class="badge bg-secondary">@UiText.Get("Web.Owner")</span>
                                         </div>
                                     </div>
                                 </div>
@@ -140,9 +140,9 @@ else
                                         <div class="d-flex flex-wrap gap-2 manage-event-participant-status">
                                             @if (ShouldShowRole(participant))
                                             {
-                                                <span class="badge bg-primary">@participant.Role</span>
+                                                <span class="badge bg-primary">@UiText.EventParticipantRole(participant.Role)</span>
                                             }
-                                            <span class="badge @GetStatusBadgeClass(participant)">@GetNormalizedStatus(participant)</span>
+                                            <span class="badge @GetStatusBadgeClass(participant)">@UiText.EventParticipantStatus(GetNormalizedStatus(participant))</span>
                                         </div>
                                     </div>
                                     @if (!_event!.NamesDrawnOn.HasValue &&
@@ -151,10 +151,10 @@ else
                                     {
                                         <button class="btn btn-outline-danger btn-sm manage-event-participant-remove"
                                                 id="@GetParticipantRemoveButtonId(participant)"
-                                                aria-label="@($"Remove {GetParticipantDisplayName(participant)} from event")"
+                                                aria-label="@(UiText.Get("Web.RemoveFromEvent2", GetParticipantDisplayName(participant)))"
                                                 disabled="@_isRemovingParticipant"
                                                 @onclick="() => PromptParticipantRemoval(participant)">
-                                            Remove
+                                            @UiText.Get("Web.Remove")
                                         </button>
                                     }
                                 </div>
@@ -162,21 +162,21 @@ else
 
                             @if (!hasOwner && participants.Count == 0)
                             {
-                                <div class="list-group-item text-muted">No participants yet.</div>
+                                <div class="list-group-item text-muted">@UiText.Get("Web.NoParticipantsYet")</div>
                             }
                         </div>
                 </div>
                 <div class="page-section-panel" hidden="@(ActiveSection != "delete")">
-                    <h2 class="h4">Delete event</h2>
+                    <h2 class="h4">@UiText.Get("Web.DeleteEvent")</h2>
                     <div class="manage-event-danger-zone">
-                        <p class="mb-2">Deleting <strong>@_event!.Name</strong> removes its invitations, participants, and any drawn names.</p>
-                        <p class="form-text mb-3">Linked wishlists are unlinked and stay with their owners. This cannot be undone.</p>
+                        <p class="mb-2">@UiText.Get("Web.Deleting") <strong>@_event!.Name</strong> @UiText.Get("Web.RemovesItsInvitationsParticipantsAndAnyDrawnNames")</p>
+                        <p class="form-text mb-3">@UiText.Get("Web.LinkedWishlistsAreUnlinkedAndStayWithTheirOwnersThisCannotBe")</p>
                         <button class="btn btn-outline-danger"
                                 id="manage-event-delete"
                                 type="button"
                                 disabled="@(!RendererInfo.IsInteractive)"
                                 @onclick="ShowDeleteConfirmation">
-                            <OpenWishIcon Name="trash" /> Delete event
+                            <OpenWishIcon Name="trash" /> @UiText.Get("Web.DeleteEvent")
                         </button>
                     </div>
                 </div>
@@ -185,18 +185,17 @@ else
 }
 
 <Dialog @ref="_participantRemovalDialog"
-        Title="Remove participant"
+        Title="@UiText.Get("Web.RemoveParticipant")"
         DescriptionId="remove-event-participant-description"
         ReturnFocusElementId="@ParticipantRemovalReturnFocusId"
         CanClose="@(!_isRemovingParticipant)"
         OnClose="ClearParticipantRemoval">
     <div class="modal-body">
         <p id="remove-event-participant-description">
-            Remove <strong>@ParticipantPendingRemovalName</strong> from this event?
-            They will lose access to the event.
+            @UiText.Get("Web.Remove") <strong>@ParticipantPendingRemovalName</strong> @UiText.Get("Web.FromThisEventTheyWillLoseAccessToTheEvent")
             @if (_event?.IsGiftExchange == true)
             {
-                <span>They will not be included when names are drawn.</span>
+                <span>@UiText.Get("Web.TheyWillNotBeIncludedWhenNamesAreDrawn")</span>
             }
         </p>
         @if (!string.IsNullOrWhiteSpace(_participantRemovalError))
@@ -210,7 +209,7 @@ else
                 data-dialog-initial-focus
                 disabled="@_isRemovingParticipant"
                 @onclick="CloseParticipantRemovalAsync">
-            Keep participant
+            @UiText.Get("Web.KeepParticipant")
         </button>
         @if (_participantRemovalUncertain)
         {
@@ -221,11 +220,11 @@ else
                 @if (_isRemovingParticipant)
                 {
                     <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                    <span>Reloading event...</span>
+                    <span>@UiText.Get("Web.ReloadingEvent")</span>
                 }
                 else
                 {
-                    <span>Reload event</span>
+                    <span>@UiText.Get("Web.ReloadEvent")</span>
                 }
             </button>
         }
@@ -238,11 +237,11 @@ else
                 @if (_isRemovingParticipant)
                 {
                     <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                    <span>Removing...</span>
+                    <span>@UiText.Get("Web.Removing")</span>
                 }
                 else
                 {
-                    <span>Remove participant</span>
+                    <span>@UiText.Get("Web.RemoveParticipant")</span>
                 }
             </button>
         }
@@ -250,7 +249,7 @@ else
 </Dialog>
 
 <Dialog @ref="_deleteDialog"
-        Title="Delete event"
+        Title="@UiText.Get("Web.DeleteEvent")"
         DescriptionId="delete-event-dialog-description"
         ReturnFocusElementId="manage-event-delete"
         CanClose="@(!_isDeleting)"
@@ -258,12 +257,12 @@ else
     <div class="modal-body" id="delete-event-dialog-description">
         @if (_deleteConfirmationStep == DeleteConfirmationStep.First)
         {
-            <p>Deleting <strong>@_event?.Name</strong> removes its invitations, participants, and any drawn names. Linked wishlists stay with their owners.</p>
-            <p class="mb-0">Select "Continue" to confirm once more.</p>
+            <p>@UiText.Get("Web.Deleting") <strong>@_event?.Name</strong> @UiText.Get("Web.RemovesItsInvitationsParticipantsAndAnyDrawnNamesLinkedWishlistsStayWith")</p>
+            <p class="mb-0">@UiText.Get("Web.ConfirmDeletionAgain", UiText.Get("Web.Continue"))</p>
         }
         else
         {
-            <p>Permanently delete <strong>@_event?.Name</strong>? Its linked wishlists and gift ideas won't be deleted.</p>
+            <p>@UiText.Get("Web.PermanentlyDeleteItsLinkedWishlistsAndGiftIdeasWontBeDeleted", _event?.Name)</p>
         }
         <EventDeleteGiftPreview EventPublicId="@_event?.PublicId" />
         @if (!string.IsNullOrWhiteSpace(_deleteError))
@@ -278,11 +277,11 @@ else
                 @ref="_cancelDeleteButton"
                 disabled="@_isDeleting"
                 @onclick="CancelDeleteEventAsync">
-            Cancel
+            @UiText.Get("Web.Cancel")
         </button>
         @if (_deleteConfirmationStep == DeleteConfirmationStep.First)
         {
-            <button type="button" class="btn btn-warning" @onclick="ConfirmFirstDeleteStepAsync">Continue</button>
+            <button type="button" class="btn btn-warning" @onclick="ConfirmFirstDeleteStepAsync">@UiText.Get("Web.Continue")</button>
         }
         else
         {
@@ -290,11 +289,11 @@ else
                 @if (_isDeleting)
                 {
                     <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                    <span>Deleting event...</span>
+                    <span>@UiText.Get("Web.DeletingEvent")</span>
                 }
                 else
                 {
-                    <span>Delete event</span>
+                    <span>@UiText.Get("Web.DeleteEvent")</span>
                 }
             </button>
         }
@@ -302,13 +301,13 @@ else
 </Dialog>
 
 @code {
-    private static readonly PageSection[] Sections =
+    private static PageSection[] Sections =>
     [
-        new("details", "Event details", "gear"),
-        new("invitations", "Invitations", "envelope"),
-        new("participants", "Participants", "people"),
-        new("wishlists", "Wishlists", "list-ul"),
-        new("delete", "Delete event", "trash"),
+        new("details", UiText.Get("Web.EventDetails"), "gear"),
+        new("invitations", UiText.Get("Web.Invitations"), "envelope"),
+        new("participants", UiText.Get("Web.Participants"), "people"),
+        new("wishlists", UiText.Get("Web.Wishlists"), "list-ul"),
+        new("delete", UiText.Get("Web.DeleteEvent"), "trash"),
     ];
 
     [SupplyParameterFromQuery(Name = "section")] public string? Section { get; set; }
@@ -382,7 +381,7 @@ else
             Logger.LogError(ex, "Failed to load event management for {EventId}", eventId);
             if (loadVersion == _loadVersion && string.Equals(EventId, eventId, StringComparison.Ordinal))
             {
-                _loadError = "We couldn't load the event settings. Check your connection and try again.";
+                _loadError = UiText.Get("Web.WeCouldntLoadTheEventSettingsCheckYourConnectionAndTryAgain");
             }
             return false;
         }
@@ -426,13 +425,13 @@ else
             await EventService.UpdateEventByPublicIdAsync(EventId, updatedEvent, _currentUserId!);
             var reloaded = await LoadEvent();
             _statusMessage = reloaded
-                ? "Event changes saved."
-                : "Event changes were saved, but the latest event details couldn't be reloaded.";
+                ? UiText.Get("Web.EventChangesSaved")
+                : UiText.Get("Web.EventChangesWereSavedButTheLatestEventDetailsCouldntBeReloaded");
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to update event {EventId}", EventId);
-            _saveError = "We couldn't save the event changes. Review the details and try again.";
+            _saveError = UiText.Get("Web.WeCouldntSaveTheEventChangesReviewTheDetailsAndTryAgain");
         }
         finally
         {
@@ -501,7 +500,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to delete event {EventId}", EventId);
-            _deleteError = "We couldn't delete the event. Check your connection and try again.";
+            _deleteError = UiText.Get("Web.WeCouldntDeleteTheEventCheckYourConnectionAndTryAgain");
         }
         finally
         {
@@ -541,21 +540,21 @@ else
             if (!removed)
             {
                 _participantRemovalUncertain = true;
-                _participantRemovalError = "We couldn't confirm whether the participant was removed. Reload the event before trying again.";
+                _participantRemovalError = UiText.Get("Web.WeCouldntConfirmWhetherTheParticipantWasRemovedReloadTheEventBefore");
                 return;
             }
 
             var participantName = ParticipantPendingRemovalName;
             _event?.EventUsers?.Remove(participantToRemove);
             _invitationsVersion++;
-            _statusMessage = $"{participantName} was removed from the event.";
+            _statusMessage = UiText.Get("Web.WasRemovedFromTheEvent", participantName);
             await _participantRemovalDialog.CloseAsync();
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to remove participant {ParticipantId} from event {EventId}", participantUserId, EventId);
             _participantRemovalUncertain = true;
-            _participantRemovalError = "We couldn't confirm whether the participant was removed. Reload the event before trying again.";
+            _participantRemovalError = UiText.Get("Web.WeCouldntConfirmWhetherTheParticipantWasRemovedReloadTheEventBefore");
         }
         finally
         {
@@ -577,7 +576,7 @@ else
 
         if (!loaded)
         {
-            _participantRemovalError = "We still couldn't reload the event. Check your connection and try again.";
+            _participantRemovalError = UiText.Get("Web.WeStillCouldntReloadTheEventCheckYourConnectionAndTryAgain");
             return;
         }
 
@@ -586,11 +585,11 @@ else
         if (participantStillExists)
         {
             _participantRemovalUncertain = false;
-            _participantRemovalError = "The participant was not removed. You can try again.";
+            _participantRemovalError = UiText.Get("Web.TheParticipantWasNotRemovedYouCanTryAgain");
             return;
         }
 
-        _statusMessage = $"{participantName} was removed from the event.";
+        _statusMessage = UiText.Get("Web.WasRemovedFromTheEvent", participantName);
         _invitationsVersion++;
         await _participantRemovalDialog.CloseAsync();
     }
@@ -605,7 +604,7 @@ else
     }
 
     private string ParticipantPendingRemovalName =>
-        _participantPendingRemoval is null ? "this participant" : GetParticipantDisplayName(_participantPendingRemoval);
+        _participantPendingRemoval is null ? UiText.Get("Web.ThisParticipant") : GetParticipantDisplayName(_participantPendingRemoval);
 
     private string? ParticipantRemovalReturnFocusId =>
         _participantPendingRemoval is null ? null : GetParticipantRemoveButtonId(_participantPendingRemoval);
@@ -657,7 +656,7 @@ else
             return eventUser.InviteeEmail!;
         }
 
-        return "Pending Invitation";
+        return UiText.Get("Web.PendingInvitation");
     }
 
     private static string? GetParticipantContactDetail(EventUserModel eventUser)
@@ -687,7 +686,7 @@ else
             return _event!.CreatedBy!.Email!;
         }
 
-        return "Event Owner";
+        return UiText.Get("Web.EventOwner");
     }
 
     private string? GetOwnerContactDetail()

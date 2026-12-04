@@ -9,14 +9,14 @@
     <div class="social-heading">
         <span class="social-heading-icon"><OpenWishIcon Name="person-plus" /></span>
         <div>
-            <h2>Invite friends</h2>
-            <p>Add people by email. Anyone already on OpenWish gets a friend request right away; everyone else gets an invitation to join.</p>
+            <h2>@UiText.Get("Web.InviteFriends")</h2>
+            <p>@UiText.Get("Web.AddPeopleByEmailAnyoneAlreadyOnOpenWishGetsAFriendRequest")</p>
         </div>
     </div>
     
     <div class="invite-form">
         <div class="form-group mb-3">
-            <label for="emailInvites" class="form-label">Email addresses</label>
+            <label for="emailInvites" class="form-label">@UiText.Get("Web.EmailAddresses")</label>
             <textarea id="emailInvites" class="form-control" rows="3" 
                       placeholder="friend@example.com, another@example.com"
                       autocomplete="off"
@@ -28,7 +28,7 @@
                       @oninput="UpdateInviteEmails"
                       @onkeydown="HandleInviteKeyDown"></textarea>
             <div class="form-text" id="emailInvitesHelp">
-                Paste one or several, separated by commas, spaces, or new lines.<span class="invite-shortcut-hint"> Press Ctrl+Enter to send.</span>
+                @UiText.Get("Web.PasteOneOrSeveralSeparatedByCommasSpacesOrNewLines")<span class="invite-shortcut-hint"> @UiText.Get("Web.PressCtrlEnterToSend")</span>
             </div>
         </div>
         
@@ -37,12 +37,12 @@
             @if (_sendingInvites)
             {
                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                <span>Sending invitations...</span>
+                <span>@UiText.Get("Web.SendingInvitations")</span>
             }
             else
             {
                 <OpenWishIcon Name="send" />
-                <span>Send invitations</span>
+                <span>@UiText.Get("Web.SendInvitations")</span>
             }
         </button>
     </div>
@@ -73,7 +73,7 @@
     // Shared feedback variables
     private bool _error = false;
     private bool _success = false;
-    private string _errorMessage = "An error occurred. Please try again.";
+    private string _errorMessage = UiText.Get("Web.AnErrorOccurredPleaseTryAgain");
     private string _successMessage = "";
     private string? _currentUserId;
 
@@ -103,7 +103,7 @@
         {
             _error = true;
             _success = false;
-            _errorMessage = "Please enter at least one email address.";
+            _errorMessage = UiText.Get("Web.PleaseEnterAtLeastOneEmailAddress");
             return;
         }
         
@@ -124,14 +124,14 @@
                     _error = true;
                     _errorMessage = parsed.Invalid.Count == 1
                         ? $"\"{parsed.Invalid[0]}\" is not a valid email address. Fix it or remove it, then send again."
-                        : $"These are not valid email addresses: {string.Join(", ", parsed.Invalid)}. Fix or remove them, then send again.";
+                        : UiText.Get("Web.TheseAreNotValidEmailAddressesFixOrRemoveThemThenSend", string.Join(", ", parsed.Invalid));
                     return;
                 }
 
                 if (emails.Count == 0)
                 {
                     _error = true;
-                    _errorMessage = "Please enter at least one valid email address.";
+                    _errorMessage = UiText.Get("Web.PleaseEnterAtLeastOneValidEmailAddress");
                     return;
                 }
                 
@@ -143,21 +143,21 @@
                 {
                     _success = true;
                     _successMessage = emails.Count == 1 
-                        ? "Invitation sent. Follow its status under Sent requests."
-                        : $"Invitations sent to {emails.Count} email addresses. Follow them under Sent requests.";
+                        ? UiText.Get("Web.InvitationSentFollowItsStatusUnderSentRequests")
+                        : UiText.Get("Web.InvitationsSentToEmailAddressesFollowThemUnderSentRequests", emails.Count);
                     inviteEmails = ""; // Clear the input field
 
                 }
                 else
                 {
                     _error = true;
-                    _errorMessage = "Some invitations could not be sent. Please check the email addresses and try again.";
+                    _errorMessage = UiText.Get("Web.SomeInvitationsCouldNotBeSentPleaseCheckTheEmailAddressesAnd");
                 }
             }
             else
             {
                 _error = true;
-                _errorMessage = "Sign in again to send friend invitations.";
+                _errorMessage = UiText.Get("Web.SignInAgainToSendFriendInvitations");
             }
         }
         catch (ArgumentException ex)
@@ -170,13 +170,13 @@
             Logger.LogWarning(ex, "Friend invitation session expired.");
             _currentUserId = null;
             _error = true;
-            _errorMessage = "Sign in again to send friend invitations.";
+            _errorMessage = UiText.Get("Web.SignInAgainToSendFriendInvitations");
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to send friend invitations.");
             _error = true;
-            _errorMessage = "An error occurred while sending invitations. Please try again.";
+            _errorMessage = UiText.Get("Web.AnErrorOccurredWhileSendingInvitationsPleaseTryAgain");
         }
         finally
         {

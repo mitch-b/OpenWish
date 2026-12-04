@@ -44,7 +44,7 @@ public class EventWishlistManagerMarkupTests
         Assert.Contains("!string.Equals(participant.Status, \"Accepted\", StringComparison.OrdinalIgnoreCase)", markup, StringComparison.Ordinal);
         Assert.Contains("CanDetach(wishlist) && _isEventOwner && !participant.IsCurrentUser", markup, StringComparison.Ordinal);
         Assert.Contains("0 => \"No ideas yet\"", markup, StringComparison.Ordinal);
-        Assert.Contains("aria-label=\"@($\"View {wishlist.Name}\")\"", markup, StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"View @wishlist.Name\"", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("badge bg-light text-dark", markup, StringComparison.Ordinal);
         Assert.Contains("flex: 1 1 7rem;", styles, StringComparison.Ordinal);
     }
@@ -66,7 +66,7 @@ public class EventWishlistManagerMarkupTests
     private static string ReadComponent(params string[] pathParts)
     {
         var solutionDirectory = FindSolutionDirectory();
-        return File.ReadAllText(Path.Combine([solutionDirectory, .. pathParts]));
+        return MarkupSource.Read(Path.Combine([solutionDirectory, .. pathParts]));
     }
 
     private static string FindSolutionDirectory()

@@ -12,14 +12,14 @@
 
 @rendermode InteractiveServer
 
-<PageTitle>My gift plan</PageTitle>
+<PageTitle>@UiText.Get("Web.MyGiftPlan")</PageTitle>
 
 <div class="container page-shell gift-plan" data-testid="gift-plan">
-    <PageHeader Title="My gift plan"
-                Description="Who you're buying for, what's still to buy, and what's wrapped. Only you can see this page." />
+    <PageHeader Title="@UiText.Get("Web.MyGiftPlan")"
+                Description="@UiText.Get("Web.WhoYoureBuyingForWhatsStillToBuyAndWhatsWrappedOnly")" />
 
     <section aria-labelledby="gift-plan-heading" aria-busy="@(_isLoading ? "true" : "false")">
-        <h2 id="gift-plan-heading" class="visually-hidden" tabindex="-1">Gifts you've reserved</h2>
+        <h2 id="gift-plan-heading" class="visually-hidden" tabindex="-1">@UiText.Get("Web.GiftsYouveReserved")</h2>
 
         @if (!string.IsNullOrWhiteSpace(_statusMessage))
         {
@@ -34,28 +34,28 @@
         {
             <div class="alert alert-danger" role="alert">
                 <p class="mb-2">@_loadError</p>
-                <button class="btn btn-outline-danger btn-sm" type="button" disabled="@(_isLoading || !RendererInfo.IsInteractive)" @onclick="LoadAsync">Try again</button>
+                <button class="btn btn-outline-danger btn-sm" type="button" disabled="@(_isLoading || !RendererInfo.IsInteractive)" @onclick="LoadAsync">@UiText.Get("Web.TryAgain")</button>
             </div>
         }
         else if (_plan is null)
         {
             <div class="text-center" role="status">
                 <div class="spinner-border text-primary" aria-hidden="true"></div>
-                <div class="mt-2">Loading your gift plan...</div>
+                <div class="mt-2">@UiText.Get("Web.LoadingYourGiftPlan")</div>
             </div>
         }
         else if (_plan.ItemCount == 0 && _plan.HistoryCount == 0)
         {
             <div class="empty-state" data-testid="gift-plan-empty">
                 <span class="empty-state-icon" aria-hidden="true"><OpenWishIcon Name="gift" /></span>
-                <h2>Nothing reserved yet</h2>
-                <p>Reserve an idea on a friend's wishlist and it shows up here, grouped by person, ready to check off as you shop.</p>
+                <h2>@UiText.Get("Web.NothingReservedYet")</h2>
+                <p>@UiText.Get("Web.ReserveAnIdeaOnAFriendsWishlistAndItShowsUpHere")</p>
                 <p class="empty-state-privacy">
-                    <OpenWishIcon Name="eye-slash" /> The person you're buying for never sees your reservations.
+                    <OpenWishIcon Name="eye-slash" /> @UiText.Get("Web.ThePersonYoureBuyingForNeverSeesYourReservations")
                 </p>
                 <div class="empty-state-actions">
-                    <a href="/wishlists" class="btn btn-primary">Browse wishlists</a>
-                    <a href="/events" class="btn btn-outline-secondary">See your events</a>
+                    <a href="/wishlists" class="btn btn-primary">@UiText.Get("Web.BrowseWishlists")</a>
+                    <a href="/events" class="btn btn-outline-secondary">@UiText.Get("Web.SeeYourEvents")</a>
                 </div>
             </div>
         }
@@ -63,28 +63,28 @@
         {
             @if (_plan.ItemCount == 0)
             {
-                <p class="lead" data-testid="gift-plan-nothing-to-buy">Nothing left to buy. Your earlier gifts are listed below.</p>
+                <p class="lead" data-testid="gift-plan-nothing-to-buy">@UiText.Get("Web.NothingLeftToBuyYourEarlierGiftsAreListedBelow")</p>
             }
             else
             {
                 <dl class="plan-summary" data-testid="gift-plan-summary">
                     <div>
-                        <dt>Gifts reserved</dt>
+                        <dt>@UiText.Get("Web.GiftsReserved")</dt>
                         <dd data-testid="gift-plan-count">@_plan.ItemCount</dd>
                     </div>
                     <div>
-                        <dt>Still to buy</dt>
+                        <dt>@UiText.Get("Web.StillToBuy")</dt>
                         <dd data-testid="gift-plan-to-buy">@_plan.ToBuyCount</dd>
-                        <dd class="plan-note" data-testid="gift-plan-wrap-summary">@_plan.PurchasedCount bought@(_plan.PurchasedCount > 0 ? $", {_plan.WrappedCount} wrapped" : string.Empty)</dd>
+                        <dd class="plan-note" data-testid="gift-plan-wrap-summary">@_plan.PurchasedCount bought@(_plan.PurchasedCount > 0 ? UiText.Get("Web.Wrapped2", _plan.WrappedCount) : string.Empty)</dd>
                     </div>
                     <div>
-                        <dt>People</dt>
+                        <dt>@UiText.Get("Web.People")</dt>
                         <dd>@_plan.Recipients.Count</dd>
                     </div>
                     <div>
-                        <dt>Estimated total</dt>
-                        <dd data-testid="gift-plan-total">@_plan.Total.ToString("C")</dd>
-                        <dd class="plan-note">@_plan.ToBuyTotal.ToString("C") still to buy</dd>
+                        <dt>@UiText.Get("Web.EstimatedTotal")</dt>
+                        <dd data-testid="gift-plan-total">@UiText.Money(_plan.Total)</dd>
+                        <dd class="plan-note">@UiText.Get("GiftPlan.AmountRemaining", UiText.Money(_plan.ToBuyTotal))</dd>
                         @if (_plan.UnpricedCount > 0)
                         {
                             <dd class="plan-note">@UnpricedText(_plan.UnpricedCount)</dd>
@@ -93,19 +93,19 @@
                 </dl>
 
                 <div class="plan-toolbar" data-testid="gift-plan-toolbar">
-                    <div class="btn-group" role="group" aria-label="Which gifts to show">
+                    <div class="btn-group" role="group" aria-label="@UiText.Get("Web.WhichGiftsToShow")">
                         <button type="button" class="btn btn-sm @(_filter == GiftPlanFilter.All ? "btn-primary" : "btn-outline-primary")"
                                 aria-pressed="@(_filter == GiftPlanFilter.All ? "true" : "false")"
                                 id="gift-plan-show-all"
                                 data-testid="gift-plan-show-all"
                                 disabled="@(!RendererInfo.IsInteractive)"
-                                @onclick="() => SetFilter(GiftPlanFilter.All)">All gifts</button>
+                                @onclick="() => SetFilter(GiftPlanFilter.All)">@UiText.Get("Web.AllGifts")</button>
                         <button type="button" class="btn btn-sm @(_filter == GiftPlanFilter.ToBuy ? "btn-primary" : "btn-outline-primary")"
                                 aria-pressed="@(_filter == GiftPlanFilter.ToBuy ? "true" : "false")"
                                 id="gift-plan-show-to-buy"
                                 data-testid="gift-plan-show-to-buy"
                                 disabled="@(!RendererInfo.IsInteractive)"
-                                @onclick="() => SetFilter(GiftPlanFilter.ToBuy)">Still to buy (@_plan.ToBuyCount)</button>
+                                @onclick="() => SetFilter(GiftPlanFilter.ToBuy)">@UiText.Get("Web.StillToBuy2")@_plan.ToBuyCount)</button>
                         @if (_plan.OverBudgetCount > 0 || _filter == GiftPlanFilter.OverBudget)
                         {
                             <button type="button" class="btn btn-sm @(_filter == GiftPlanFilter.OverBudget ? "btn-primary" : "btn-outline-primary")"
@@ -113,30 +113,30 @@
                                     id="gift-plan-show-over-budget"
                                     data-testid="gift-plan-show-over-budget"
                                     disabled="@(!RendererInfo.IsInteractive)"
-                                @onclick="() => SetFilter(GiftPlanFilter.OverBudget)">Over budget (@_plan.OverBudgetCount)</button>
+                                @onclick="() => SetFilter(GiftPlanFilter.OverBudget)">@UiText.Get("Web.OverBudget")@_plan.OverBudgetCount)</button>
                         }
                     </div>
                     <div class="plan-actions">
                         <button type="button" class="btn btn-outline-secondary btn-sm" data-testid="gift-plan-copy"
                                 data-copy-text="@ShoppingListText"
                                 disabled="@(_plan.ToBuyCount == 0 || _busyKey is not null || !RendererInfo.IsInteractive)" @onclick="CopyShoppingListAsync">
-                            <OpenWishIcon Name="clipboard" /> @(_listCopied ? "List copied" : "Copy shopping list")
+                            <OpenWishIcon Name="clipboard" /> @(_listCopied ? UiText.Get("Web.ListCopied") : UiText.Get("Web.CopyShoppingList"))
                         </button>
                         <button type="button" class="btn btn-outline-secondary btn-sm" data-testid="gift-plan-print"
                                 disabled="@(!RendererInfo.IsInteractive)" @onclick="PrintPlanAsync">
-                            <OpenWishIcon Name="list-check" /> Print
+                            <OpenWishIcon Name="list-check" /> @UiText.Get("Web.Print")
                         </button>
                         <button type="button" class="btn btn-outline-secondary btn-sm" data-testid="gift-plan-download"
                                 disabled="@(_plan.ItemCount == 0 || !RendererInfo.IsInteractive)" @onclick="DownloadPlanAsync">
-                            <OpenWishIcon Name="download" /> Download CSV
+                            <OpenWishIcon Name="download" /> @UiText.Get("Web.DownloadCSV")
                         </button>
                     </div>
                 </div>
 
                 <div class="plan-search" role="search">
-                    <label for="gift-plan-search" class="visually-hidden">Search your gift plan</label>
+                    <label for="gift-plan-search" class="visually-hidden">@UiText.Get("Web.SearchYourGiftPlan")</label>
                     <input id="gift-plan-search" type="search" class="form-control" data-testid="gift-plan-search"
-                           placeholder="Search by gift, person, list, or event" autocomplete="off"
+                           placeholder="@UiText.Get("Web.SearchByGiftPersonListOrEvent")" autocomplete="off"
                            @bind="Search" @bind:event="oninput" @onkeydown="OnSearchKeyDown" />
                 </div>
 
@@ -144,23 +144,23 @@
                 {
                     <p class="plan-over-budget-note" data-testid="gift-plan-over-budget-summary">
                         <OpenWishIcon Name="exclamation-triangle" />
-                        @(_plan.OverBudgetCount == 1 ? "1 gift is" : $"{_plan.OverBudgetCount} gifts are") over an occasion's budget.
+                        @(_plan.OverBudgetCount == 1 ? UiText.Get("Web.1GiftIs") : UiText.Get("Web.GiftsAre", _plan.OverBudgetCount)) over an occasion's budget.
                     </p>
                 }
 
                 @if (_filter == GiftPlanFilter.ToBuy && _plan.ToBuyCount == 0)
                 {
-                    <p class="lead" data-testid="gift-plan-all-bought">Everything is bought. Switch to "All gifts" to review them.</p>
+                    <p class="lead" data-testid="gift-plan-all-bought">@UiText.Get("Web.EverythingBought")</p>
                 }
                 else if (_filter == GiftPlanFilter.OverBudget && _plan.OverBudgetCount == 0)
                 {
-                    <p class="lead" data-testid="gift-plan-none-over-budget">No gifts are over budget. Switch to "All gifts" to review them.</p>
+                    <p class="lead" data-testid="gift-plan-none-over-budget">@UiText.Get("Web.NothingOverBudget")</p>
                 }
                 else if (VisibleRecipients.Count == 0)
                 {
                     <div class="plan-no-match" role="status" data-testid="gift-plan-no-match">
-                        <p class="lead mb-2">No gifts match "@_search.Trim()".</p>
-                        <button type="button" class="btn btn-outline-primary btn-sm" disabled="@(!RendererInfo.IsInteractive)" @onclick="ClearSearch">Clear search</button>
+                        <p class="lead mb-2">@UiText.Get("Web.NoGiftsMatch", _search.Trim())</p>
+                        <button type="button" class="btn btn-outline-primary btn-sm" disabled="@(!RendererInfo.IsInteractive)" @onclick="ClearSearch">@UiText.Get("Web.ClearSearch")</button>
                     </div>
                 }
 
@@ -172,14 +172,14 @@
                             <div class="plan-recipient-title">
                                 <h3 id="@RecipientId(recipient)">@recipient.RecipientName</h3>
                                 <p class="plan-recipient-meta">
-                                    @(recipient.Items.Count == 1 ? "1 gift" : $"{recipient.Items.Count} gifts")
-                                    &middot; @recipient.Total.ToString("C")
+                                    @UiText.Plural("Count.Gifts", recipient.Items.Count)
+                                    &middot; @UiText.Money(recipient.Total)
                                     @if (budget is { } limit)
                                     {
                                         <span class="@(recipient.Total > limit ? "plan-recipient-over" : null)" data-testid="gift-plan-recipient-budget">
                                             @(recipient.Total > limit
-                                                ? $" · {(recipient.Total - limit).ToString("C")} over the {limit.ToString("C")} budget"
-                                                : $" · {(limit - recipient.Total).ToString("C")} left of {limit.ToString("C")}")
+                                                ? UiText.Get("Web.OverTheBudget", UiText.Money(recipient.Total - limit), UiText.Money(limit))
+                                                : UiText.Get("Web.LeftOf", UiText.Money(limit - recipient.Total), UiText.Money(limit)))
                                         </span>
                                     }
                                     @if (recipient.UnpricedCount > 0)
@@ -201,15 +201,15 @@
                                     <button type="button" class="btn btn-outline-secondary btn-sm plan-recipient-copy" data-testid="gift-plan-copy-person"
                                             data-copy-text="@GiftPlanText.BuildForRecipient(RecipientOverall(recipient), _now)"
                                             disabled="@(_busyKey is not null || !RendererInfo.IsInteractive)" @onclick="() => CopyRecipientAsync(recipient)">
-                                        <OpenWishIcon Name="clipboard" /> @(_copiedRecipientKey == RecipientKey(recipient) ? "Copied" : "Copy list")
-                                        <span class="visually-hidden"> of gifts still to buy for @recipient.RecipientName</span>
+                                        <OpenWishIcon Name="clipboard" /> @(_copiedRecipientKey == RecipientKey(recipient) ? UiText.Get("Web.Copied") : UiText.Get("Web.CopyList"))
+                                        <span class="visually-hidden"> @UiText.Get("Web.OfGiftsStillToBuyFor") @recipient.RecipientName</span>
                                     </button>
                                 }
                             </div>
                             <div class="plan-progress" data-testid="gift-plan-progress">
                                 <progress max="@recipient.GiftCount" value="@recipient.BoughtCount"
-                                          aria-label="Gifts bought for @recipient.RecipientName"></progress>
-                                <span>@recipient.BoughtCount of @recipient.GiftCount bought</span>
+                                          aria-label="@UiText.Get("Web.GiftsBoughtFor", recipient.RecipientName)"></progress>
+                                <span>@UiText.Get("GiftPlan.GiftsBought", recipient.BoughtCount, recipient.GiftCount)</span>
                             </div>
                         </header>
                         <ul class="plan-items">
@@ -221,7 +221,7 @@
                                     <div class="plan-item-main">
                                         <div class="plan-item-heading">
                                             <a class="plan-item-name" href="/wishlists/@item.WishlistPublicId">@item.ItemName</a>
-                                            <span class="plan-price">@(item.Price is { } price ? price.ToString("C") : "No price")</span>
+                                            <span class="plan-price">@(item.Price is { } price ? UiText.Money(price) : UiText.Get("Web.NoPrice"))</span>
                                         </div>
                                         <small class="plan-item-meta">
                                             @item.WishlistName
@@ -229,49 +229,49 @@
                                             {
                                                 <span> &middot; <a href="/events/@item.EventPublicId">@item.EventName</a></span>
                                             }
-                                            <span> &middot; Reserved @item.ReservedOn.ToLocalTime().ToString("MMM d")</span>
+                                            <span> &middot; Reserved @item.ReservedOn.ToLocalTime().ToString(UiText.Get("Date.MonthDay"))</span>
                                         </small>
                                         <div class="plan-item-status">
                                             @if (!item.IsPurchased)
                                             {
                                                 <span class="plan-status plan-status-to-buy" data-testid="gift-plan-status-to-buy">
-                                                    <OpenWishIcon Name="circle" /> To buy
+                                                    <OpenWishIcon Name="circle" /> @UiText.Get("Web.ToBuy")
                                                 </span>
                                             }
                                             @if (item.PurchasedOn is { } purchasedOn)
                                             {
                                                 <span class="plan-status plan-status-done" data-testid="gift-plan-bought">
-                                                    <OpenWishIcon Name="check-circle" /> Bought @purchasedOn.ToLocalTime().ToString("MMM d")
+                                                    <OpenWishIcon Name="check-circle" /> @UiText.Get("Web.Bought") @purchasedOn.ToLocalTime().ToString(UiText.Get("Date.MonthDay"))
                                                 </span>
                                             }
                                             @if (item.IsWrapped)
                                             {
                                                 <span class="plan-status plan-status-done" data-testid="gift-plan-wrapped">
-                                                    <OpenWishIcon Name="gift" /> Wrapped @item.WrappedOn!.Value.ToLocalTime().ToString("MMM d")
+                                                    <OpenWishIcon Name="gift" /> @UiText.Get("Web.Wrapped") @item.WrappedOn!.Value.ToLocalTime().ToString(UiText.Get("Date.MonthDay"))
                                                 </span>
                                             }
                                             @if (item.IsOverBudget)
                                             {
                                                 <span class="plan-status plan-status-warning" data-testid="gift-plan-over-budget">
-                                                    <OpenWishIcon Name="exclamation-triangle" /> Over the @item.EventBudget!.Value.ToString("C") budget for @item.EventName
+                                                    <OpenWishIcon Name="exclamation-triangle" /> @UiText.Get("Web.OverThe") @UiText.Money(item.EventBudget!.Value) budget for @item.EventName
                                                 </span>
                                             }
                                         </div>
                                     </div>
                                     @if (_confirmReleaseKey == key)
                                     {
-                                        <div class="plan-release-confirm" role="group" aria-label="Release @item.ItemName">
+                                        <div class="plan-release-confirm" role="group" aria-label="@UiText.Get("Web.ReleaseNamedGift", item.ItemName)">
                                             <p class="plan-release-text" data-testid="gift-plan-release-text">
-                                                Release @item.ItemName?
+                                                @UiText.Get("Web.Release") @item.ItemName?
                                                 @(item.IsPurchased
-                                                    ? "It is marked as bought; releasing removes it from your plan and its bought record, and someone else can reserve it."
-                                                    : "It leaves your plan and someone else can reserve it.")
+                                                    ? UiText.Get("Web.ItIsMarkedAsBoughtReleasingRemovesItFromYourPlanAnd")
+                                                    : UiText.Get("Web.ItLeavesYourPlanAndSomeoneElseCanReserveIt"))
                                             </p>
                                             <button class="btn btn-outline-secondary btn-sm" type="button" id="@ElementIdFor("keep", item)"
-                                                    disabled="@(_busyKey is not null || !RendererInfo.IsInteractive)" @onclick="() => CancelRelease(item)">Keep</button>
+                                                    disabled="@(_busyKey is not null || !RendererInfo.IsInteractive)" @onclick="() => CancelRelease(item)">@UiText.Get("Web.Keep")</button>
                                             <button class="btn btn-danger btn-sm" type="button" data-testid="gift-plan-release-confirm"
                                                     disabled="@(_busyKey is not null || !RendererInfo.IsInteractive)" @onclick="() => ReleaseAsync(item)">
-                                                @(isBusy ? "Releasing..." : "Release it")
+                                                @(isBusy ? "Releasing..." : UiText.Get("Web.ReleaseIt"))
                                             </button>
                                         </div>
                                     }
@@ -285,8 +285,8 @@
                                                         data-testid="gift-plan-wrap-toggle"
                                                         disabled="@(_busyKey is not null || !RendererInfo.IsInteractive)"
                                                         @onclick="() => ToggleWrappedAsync(item)">
-                                                    @(isBusy && _busyAction == BusyWrapped ? "Saving..." : item.IsWrapped ? "Not wrapped yet" : "Mark as wrapped")
-                                                    <span class="visually-hidden"> for @item.ItemName</span>
+                                                    @(isBusy && _busyAction == BusyWrapped ? "Saving..." : item.IsWrapped ? UiText.Get("Web.NotWrappedYet") : UiText.Get("Web.MarkAsWrapped"))
+                                                    <span class="visually-hidden"> @UiText.Get("Web.For") @item.ItemName</span>
                                                 </button>
                                             }
                                             <button class="btn btn-sm @(item.IsPurchased ? "btn-outline-secondary" : "btn-primary")"
@@ -294,8 +294,8 @@
                                                     data-testid="gift-plan-toggle"
                                                     disabled="@(_busyKey is not null || !RendererInfo.IsInteractive)"
                                                     @onclick="() => TogglePurchasedAsync(item)">
-                                                @(isBusy && _busyAction == BusyPurchased ? "Saving..." : item.IsPurchased ? "Not bought yet" : "Mark as bought")
-                                                <span class="visually-hidden"> for @item.ItemName</span>
+                                                @(isBusy && _busyAction == BusyPurchased ? "Saving..." : item.IsPurchased ? UiText.Get("Web.NotBoughtYet") : UiText.Get("Web.MarkAsBought"))
+                                                <span class="visually-hidden"> @UiText.Get("Web.For") @item.ItemName</span>
                                             </button>
                                             @if (!string.IsNullOrWhiteSpace(item.Url))
                                             {
@@ -303,14 +303,14 @@
                                                    href="@item.Url"
                                                    target="_blank"
                                                    rel="noopener noreferrer nofollow"
-                                                   aria-label="Open store page for @item.ItemName (opens in a new tab)">
-                                                    <OpenWishIcon Name="box-arrow-up-right" /> Store
+                                                   aria-label="@UiText.Get("Web.OpenGiftStorePage", item.ItemName)">
+                                                    <OpenWishIcon Name="box-arrow-up-right" /> @UiText.Get("Web.Store")
                                                 </a>
                                             }
                                             <button class="btn btn-outline-secondary btn-sm" type="button" data-testid="gift-plan-release"
                                                     id="@ElementIdFor("release", item)"
                                                     disabled="@(_busyKey is not null || !RendererInfo.IsInteractive)" @onclick="() => AskToRelease(item)">
-                                                Release<span class="visually-hidden"> @item.ItemName so someone else can reserve it</span>
+                                                @UiText.Get("Web.Release")<span class="visually-hidden"> @item.ItemName so someone else can reserve it</span>
                                             </button>
                                         </div>
                                     }
@@ -324,8 +324,8 @@
             @if (_plan.HistoryCount > 0)
             {
                 <details class="plan-history mt-4" data-testid="gift-history">
-                    <summary><h3 class="h5 d-inline">Gifts you've given (@_plan.HistoryCount)</h3></summary>
-                    <p class="plan-note mt-2">Gifts you marked as bought for occasions that have passed. Private to you.</p>
+                    <summary><h3 class="h5 d-inline">@UiText.Get("Web.GiftsYouveGiven")@_plan.HistoryCount)</h3></summary>
+                    <p class="plan-note mt-2">@UiText.Get("Web.GiftsYouMarkedAsBoughtForOccasionsThatHavePassedPrivateTo")</p>
                     @foreach (var recipient in _plan.History)
                     {
                         <section class="plan-recipient" aria-labelledby="@("history-" + RecipientId(recipient))" data-testid="gift-history-recipient" @key="@("history-" + RecipientKey(recipient))">
@@ -345,10 +345,10 @@
                                                     <span> &middot; @item.EventName</span>
                                                 }
                                             </small>
-                                            <small>Marked bought @item.PurchasedOn!.Value.ToLocalTime().ToString("MMM d, yyyy")</small>
+                                            <small>@UiText.Get("Web.MarkedBought") @item.PurchasedOn!.Value.ToLocalTime().ToString(UiText.Get("Date.ShortDate"))</small>
                                         </div>
                                         <div class="plan-item-side">
-                                            <span class="plan-price">@(item.Price is { } price ? price.ToString("C") : "No price")</span>
+                                            <span class="plan-price">@(item.Price is { } price ? UiText.Money(price) : UiText.Get("Web.NoPrice"))</span>
                                         </div>
                                     </li>
                                 }
@@ -445,7 +445,7 @@
     private static string OccasionText(DateTimeOffset occasion)
     {
         var badge = EventCountdown.Badge(occasion, DateTimeOffset.UtcNow);
-        return $"{badge} · {occasion.ToString("MMM d")}";
+        return $"{badge} · {occasion.ToString(UiText.Get("Date.MonthDay"))}";
     }
 
     private void OnSearchKeyDown(KeyboardEventArgs args)
@@ -473,12 +473,12 @@
         try
         {
             await JSRuntime.InvokeVoidAsync("openWishDownloadText", "gift-plan.csv", GiftPlanCsv.Build(_plan, DateTimeOffset.UtcNow), "text/csv");
-            _statusMessage = "Gift plan downloaded as a spreadsheet.";
+            _statusMessage = UiText.Get("Web.GiftPlanDownloadedAsASpreadsheet");
         }
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Downloading the gift plan failed.");
-            _actionError = "We couldn't download the gift plan. Try again.";
+            _actionError = UiText.Get("Web.WeCouldntDownloadTheGiftPlanTryAgain");
         }
     }
 
@@ -491,7 +491,7 @@
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Printing the gift plan failed.");
-            _actionError = "We couldn't open the print dialog. Try again.";
+            _actionError = UiText.Get("Web.WeCouldntOpenThePrintDialogTryAgain");
         }
     }
 
@@ -517,13 +517,13 @@
 
     private async Task CopyShoppingListAsync()
     {
-        if (!await WasCopiedAsync("We couldn't copy the list. Try again."))
+        if (!await WasCopiedAsync(UiText.Get("Web.WeCouldntCopyTheListTryAgain")))
         {
             return;
         }
 
         _listCopied = true;
-        _statusMessage = "Shopping list copied.";
+        _statusMessage = UiText.Get("Web.ShoppingListCopied");
         StateHasChanged();
         await Task.Delay(2000);
         _listCopied = false;
@@ -531,14 +531,14 @@
 
     private async Task CopyRecipientAsync(GiftPlanRecipientModel recipient)
     {
-        if (!await WasCopiedAsync($"We couldn't copy the list for {recipient.RecipientName}. Try again."))
+        if (!await WasCopiedAsync(UiText.Get("Web.WeCouldntCopyTheListForTryAgain", recipient.RecipientName)))
         {
             return;
         }
 
         var key = RecipientKey(recipient);
         _copiedRecipientKey = key;
-        _statusMessage = $"List for {recipient.RecipientName} copied.";
+        _statusMessage = UiText.Get("Web.ListForCopied", recipient.RecipientName);
         StateHasChanged();
         await Task.Delay(2000);
         if (_copiedRecipientKey == key)
@@ -579,8 +579,8 @@
                 Logger.LogWarning(ex, "Refreshing the gift plan after a release failed.");
                 _confirmReleaseKey = null;
                 _loadError = released
-                    ? $"{item.ItemName} was released, but your plan couldn't be refreshed. Try again."
-                    : $"We couldn't confirm whether {item.ItemName} was released. Reload your plan to check.";
+                    ? UiText.Get("Web.WasReleasedButYourPlanCouldntBeRefreshedTryAgain", item.ItemName)
+                    : UiText.Get("Web.WeCouldntConfirmWhetherWasReleasedReloadYourPlanToCheck", item.ItemName);
                 return;
             }
 
@@ -589,14 +589,14 @@
             _confirmReleaseKey = null;
             if (stillReserved)
             {
-                _actionError = $"We couldn't release {item.ItemName}. Try again.";
+                _actionError = UiText.Get("Web.WeCouldntReleaseTryAgain", item.ItemName);
                 _pendingFocusId = ElementIdFor("release", item);
                 return;
             }
 
             _statusMessage = released
-                ? $"{item.ItemName} released. Someone else can reserve it now."
-                : $"{item.ItemName} is no longer on your plan.";
+                ? UiText.Get("Web.ReleasedSomeoneElseCanReserveItNow", item.ItemName)
+                : UiText.Get("Web.IsNoLongerOnYourPlan", item.ItemName);
             _pendingFocusId = FocusAfterRowRemoved();
         }
         finally
@@ -626,7 +626,7 @@
         {
             await GiftPlanService.SetGiftPurchasedAsync(_userId, item.WishlistPublicId, item.ItemPublicId, markBought);
             _plan = await GiftPlanService.GetGiftPlanAsync(_userId);
-            _statusMessage = markBought ? $"{item.ItemName} marked as bought." : $"{item.ItemName} moved back to still to buy.";
+            _statusMessage = markBought ? UiText.Get("Web.MarkedAsBought", item.ItemName) : UiText.Get("Web.MovedBackToStillToBuy", item.ItemName);
             if (_filter == GiftPlanFilter.ToBuy && markBought)
             {
                 _pendingFocusId = FocusAfterRowRemoved();
@@ -635,7 +635,7 @@
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Updating a gift's bought status failed.");
-            _actionError = $"We couldn't update {item.ItemName}. Try again.";
+            _actionError = UiText.Get("Web.WeCouldntUpdateTryAgain", item.ItemName);
         }
         finally
         {
@@ -660,12 +660,12 @@
         {
             await GiftPlanService.SetGiftWrappedAsync(_userId, item.WishlistPublicId, item.ItemPublicId, markWrapped);
             _plan = await GiftPlanService.GetGiftPlanAsync(_userId);
-            _statusMessage = markWrapped ? $"{item.ItemName} marked as wrapped." : $"{item.ItemName} marked as not wrapped yet.";
+            _statusMessage = markWrapped ? UiText.Get("Web.MarkedAsWrapped", item.ItemName) : UiText.Get("Web.MarkedAsNotWrappedYet", item.ItemName);
         }
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Updating a gift's wrapped status failed.");
-            _actionError = $"We couldn't update {item.ItemName}. Try again.";
+            _actionError = UiText.Get("Web.WeCouldntUpdateTryAgain", item.ItemName);
         }
         finally
         {
@@ -683,7 +683,7 @@
             _userId ??= await UserContextService.GetUserIdAsync();
             if (string.IsNullOrWhiteSpace(_userId))
             {
-                _loadError = "Sign in again to see your gift plan.";
+                _loadError = UiText.Get("Web.SignInAgainToSeeYourGiftPlan");
                 return;
             }
 
@@ -692,7 +692,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load the gift plan.");
-            _loadError = "Your gift plan could not be loaded. Try again.";
+            _loadError = UiText.Get("Web.YourGiftPlanCouldNotBeLoadedTryAgain");
         }
         finally
         {
@@ -708,12 +708,12 @@
     {
         var first = recipient.Items[0];
         return first.EventBudget is { } budget && first.EventPublicId is { } eventId &&
-               recipient.Items.All(item => item.EventPublicId == eventId)
+               recipient.Items.All(item => item.EventPublicId == eventId && item.EventBudget == budget)
             ? budget
             : null;
     }
 
-    private static string UnpricedText(int count) => count == 1 ? "1 gift has no price" : $"{count} gifts have no price";
+    private static string UnpricedText(int count) => count == 1 ? UiText.Get("Web.1GiftHasNoPrice") : UiText.Get("Web.GiftsHaveNoPrice", count);
 
     // Display names can repeat (for example "Shared event list"), so key on the first list instead.
     private static string RecipientKey(GiftPlanRecipientModel recipient) => recipient.Items[0].WishlistPublicId;

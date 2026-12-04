@@ -1,3 +1,4 @@
+using OpenWish.Shared.Localization;
 using OpenWish.Shared.Models;
 
 namespace OpenWish.Shared.Products;
@@ -26,13 +27,13 @@ public sealed record ProductImportResult(ProductImportKind Kind, string StoreNam
 
     public string Message => Kind switch
     {
-        ProductImportKind.Imported => $"Imported details from {StoreName}. Review them before saving.",
-        ProductImportKind.KeptExisting => "Product details checked. Your existing details were kept.",
+        ProductImportKind.Imported => UiText.Get("Web.ProductDetailsImported", StoreName),
+        ProductImportKind.KeptExisting => UiText.Get("Web.ProductDetailsKept"),
         ProductImportKind.FromLink =>
-            $"{StoreName} didn't share product details, so we filled in what we could from the link. Check the name before saving.",
-        ProductImportKind.LinkOnly when ItemHasName => "The product link is ready. Review the details before saving.",
-        ProductImportKind.LinkOnly => "No product details were found. The product link is ready; add any details you want.",
-        _ => "We couldn't look up details for this link. The link is ready; add the details you know."
+            UiText.Get("Web.ProductDetailsFromLink", StoreName),
+        ProductImportKind.LinkOnly when ItemHasName => UiText.Get("Web.ProductLinkReady"),
+        ProductImportKind.LinkOnly => UiText.Get("Web.ProductDetailsMissing"),
+        _ => UiText.Get("Web.ProductDetailsUnavailable")
     };
 }
 

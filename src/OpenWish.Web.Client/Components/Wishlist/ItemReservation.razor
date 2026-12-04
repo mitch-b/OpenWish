@@ -10,7 +10,7 @@
     {
         <div class="reservation-loading" role="status">
             <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-            <span>Checking reservation…</span>
+            <span>@UiText.Get("Web.CheckingReservation")</span>
         </div>
     }
     else if (!string.IsNullOrWhiteSpace(_loadErrorMessage))
@@ -21,13 +21,13 @@
                     type="button"
                     disabled="@(_loading || !RendererInfo.IsInteractive)"
                     @onclick="RetryReservation">
-                <OpenWishIcon Name="arrow-clockwise" /> Try again
+                <OpenWishIcon Name="arrow-clockwise" /> @UiText.Get("Web.TryAgain")
             </button>
         </div>
     }
     else if (_currentUserId is null)
     {
-        <p class="reservation-hint mb-0">Sign in to reserve this item.</p>
+        <p class="reservation-hint mb-0">@UiText.Get("Web.SignInToReserveThisItem")</p>
     }
     else if (_currentUserId == OwnerId)
     {
@@ -40,9 +40,9 @@
             <div class="reservation-status reservation-status-mine" data-testid="reservation-status">
                 <OpenWishIcon Name="check-circle-fill" Class="reservation-status-icon" />
                 <div class="reservation-status-body">
-                    <strong class="reservation-status-title">You reserved this gift</strong>
+                    <strong class="reservation-status-title">@UiText.Get("Web.YouReservedThisGift")</strong>
                     <span class="reservation-status-meta">
-                        Reserved @FormatDate(_reservation.ReservationDate)@(_reservation.IsAnonymous ? " · Your name is hidden from other shoppers" : string.Empty)
+                        @UiText.Get("Web.Reserved") @FormatDate(_reservation.ReservationDate)@(_reservation.IsAnonymous ? UiText.Get("Web.YourNameIsHiddenFromOtherShoppers") : string.Empty)
                     </span>
                 </div>
                 <button class="btn btn-sm btn-outline-danger reservation-cancel"
@@ -50,7 +50,7 @@
                         type="button"
                         disabled="@(_isUpdating || _loading || _showCancelConfirmation || !RendererInfo.IsInteractive)"
                         @onclick="ShowCancelConfirmation">
-                    <OpenWishIcon Name="x-circle" /> Cancel reservation
+                    <OpenWishIcon Name="x-circle" /> @UiText.Get("Web.CancelReservation")
                 </button>
             </div>
         }
@@ -66,11 +66,11 @@
                         }
                         else
                         {
-                            @:Reserved by @(_reservation.User?.UserName ?? "another shopper")
+                            @:Reserved by @(_reservation.User?.UserName ?? UiText.Get("Web.AnotherShopper"))
                         }
                     </strong>
                     <span class="reservation-status-meta">
-                        Reserved @FormatDate(_reservation.ReservationDate) · Pick another idea to avoid a duplicate gift.
+                        @UiText.Get("Web.Reserved") @FormatDate(_reservation.ReservationDate) · @UiText.Get("Web.ChooseAnotherGift")
                     </span>
                 </div>
             </div>
@@ -81,9 +81,9 @@
                  role="alertdialog"
                  aria-labelledby="cancel-reservation-title-@ItemPublicId"
                  aria-describedby="cancel-reservation-description-@ItemPublicId">
-                <div id="cancel-reservation-title-@ItemPublicId" class="fw-semibold">Release this reservation?</div>
+                <div id="cancel-reservation-title-@ItemPublicId" class="fw-semibold">@UiText.Get("Web.ReleaseThisReservation")</div>
                 <p id="cancel-reservation-description-@ItemPublicId" class="mb-2">
-                    Other shoppers will be able to reserve this item.
+                    @UiText.Get("Web.OtherShoppersWillBeAbleToReserveThisItem")
                 </p>
                 <div class="reservation-confirm-actions">
                     <button @ref="_keepReservationButton"
@@ -91,13 +91,13 @@
                             class="btn btn-sm btn-secondary"
                             disabled="@(_isUpdating || _loading || !RendererInfo.IsInteractive)"
                             @onclick="KeepReservation">
-                        Keep reservation
+                        @UiText.Get("Web.KeepReservation")
                     </button>
                     <button type="button"
                             class="btn btn-sm btn-danger"
                             disabled="@(_isUpdating || _loading || !RendererInfo.IsInteractive)"
                             @onclick="CancelReservation">
-                        @(_isUpdating ? "Releasing…" : "Release reservation")
+                        @(_isUpdating ? "Releasing…" : UiText.Get("Web.ReleaseReservation"))
                     </button>
                 </div>
             </div>
@@ -106,13 +106,13 @@
     else
     {
         <p class="reservation-hint" id="reservation-hint-@ItemPublicId">
-            Reserve it so other shoppers know it's covered. The list owner never sees reservations.
+            @UiText.Get("Web.ReserveItSoOtherShoppersKnowItsCoveredTheListOwnerNever")
         </p>
         @if (_givenMatches.Count > 0)
         {
             <div class="alert alert-warning reservation-alert" role="note" data-testid="duplicate-gift-warning">
                 <OpenWishIcon Name="exclamation-triangle" />
-                You marked a gift like this as given to @_givenMatches[0].RecipientName on @FormatDate(_givenMatches[0].PurchasedOn). Reserve anyway?
+                @UiText.Get("Web.YouMarkedAGiftLikeThisAsGivenTo") @_givenMatches[0].RecipientName on @FormatDate(_givenMatches[0].PurchasedOn). Reserve anyway?
             </div>
         }
         <div class="form-check reservation-anonymous">
@@ -123,9 +123,9 @@
                    disabled="@(_isUpdating || _loading || !RendererInfo.IsInteractive)"
                    @bind="_anonymous" />
             <label class="form-check-label" for="anonymousCheckbox-@ItemPublicId">
-                Reserve anonymously
+                @UiText.Get("Web.ReserveAnonymously")
             </label>
-            <div id="anonymousHelp-@ItemPublicId" class="reservation-anonymous-help">Hide your name from other shoppers.</div>
+            <div id="anonymousHelp-@ItemPublicId" class="reservation-anonymous-help">@UiText.Get("Web.HideYourNameFromOtherShoppers")</div>
         </div>
 
         <button class="btn btn-primary reservation-reserve"
@@ -135,7 +135,7 @@
                 aria-busy="@_isUpdating"
                 aria-describedby="reservation-hint-@ItemPublicId"
                 @onclick="ReserveItem">
-            <OpenWishIcon Name="gift" /> @(_isUpdating ? "Reserving…" : "Reserve this item")
+            <OpenWishIcon Name="gift" /> @(_isUpdating ? UiText.Get("Web.Reserving") : UiText.Get("Web.ReserveThisItem"))
         </button>
     }
 
@@ -147,7 +147,7 @@
                 @_statusMessage
                 @if (_showGiftPlanLink)
                 {
-                    <a class="ms-1" href="/gift-plan" data-testid="reservation-gift-plan-link">View my gift plan</a>
+                    <a class="ms-1" href="/gift-plan" data-testid="reservation-gift-plan-link">@UiText.Get("Web.ViewMyGiftPlan")</a>
                 }
             </span>
         </p>
@@ -182,7 +182,7 @@
     private bool _hasLoaded;
     private bool _showGiftPlanLink;
     private bool _error = false;
-    private string _errorMessage = "An error occurred. Please try again.";
+    private string _errorMessage = UiText.Get("Web.AnErrorOccurredPleaseTryAgain");
     private string? _loadErrorMessage;
     private bool _isReserved = false;
     private bool _myReservation = false;
@@ -302,7 +302,7 @@
         }
         catch (Exception ex)
         {
-            _loadErrorMessage = "Reservation status could not be loaded. Try again.";
+            _loadErrorMessage = UiText.Get("Web.ReservationStatusCouldNotBeLoadedTryAgain");
             Logger.LogError(ex, "Failed to check reservation for wishlist {WishlistPublicId}, item {WishlistItemId}", WishlistId, ItemPublicId);
             return false;
         }
@@ -333,7 +333,7 @@
         }
     }
 
-    private static string FormatDate(DateTimeOffset date) => date.ToLocalTime().ToString("MMM d, yyyy");
+    private static string FormatDate(DateTimeOffset date) => date.ToLocalTime().ToString(UiText.Get("Date.ShortDate"));
 
     private async Task RetryReservation()
     {
@@ -370,13 +370,13 @@
                     await OnReservationChanged.InvokeAsync();
                     if (refreshed)
                     {
-                        _statusMessage = "Item reserved. Other shoppers can see that it is taken.";
+                        _statusMessage = UiText.Get("Web.ItemReservedOtherShoppersCanSeeThatItIsTaken");
                         _showGiftPlanLink = true;
                     }
                     else
                     {
                         _error = true;
-                        _errorMessage = "The item was reserved, but its status could not be refreshed. Reload this page.";
+                        _errorMessage = UiText.Get("Web.TheItemWasReservedButItsStatusCouldNotBeRefreshedReload");
                         _focusErrorAlert = true;
                     }
                 }
@@ -385,20 +385,20 @@
                     await CheckReservation();
                     await OnReservationChanged.InvokeAsync();
                     _error = true;
-                    _errorMessage = "Someone else reserved this item first. It is now marked as reserved.";
+                    _errorMessage = UiText.Get("Web.SomeoneElseReservedThisItemFirstItIsNowMarkedAsReserved");
                     _focusErrorAlert = true;
                 }
             }
             else
             {
                 _error = true;
-                _errorMessage = "Please log in to reserve items.";
+                _errorMessage = UiText.Get("Web.PleaseLogInToReserveItems");
             }
         }
         catch (Exception ex)
         {
             _error = true;
-            _errorMessage = "Failed to reserve this item. Please try again.";
+            _errorMessage = UiText.Get("Web.FailedToReserveThisItemPleaseTryAgain");
             Logger.LogError(ex, "Failed to reserve wishlist {WishlistPublicId}, item {WishlistItemId}", WishlistId, ItemPublicId);
         }
         finally
@@ -445,19 +445,19 @@
                 await OnReservationChanged.InvokeAsync();
                 if (canceled && refreshed)
                 {
-                    _statusMessage = "Reservation released.";
+                    _statusMessage = UiText.Get("Web.ReservationReleased");
                     _focusReserveItemButton = true;
                 }
                 else if (canceled)
                 {
                     _error = true;
-                    _errorMessage = "The reservation was released, but its status could not be refreshed. Reload this page.";
+                    _errorMessage = UiText.Get("Web.TheReservationWasReleasedButItsStatusCouldNotBeRefreshedReload");
                     _focusErrorAlert = true;
                 }
                 else
                 {
                     _error = true;
-                    _errorMessage = "The reservation could not be released. It may have already changed.";
+                    _errorMessage = UiText.Get("Web.TheReservationCouldNotBeReleasedItMayHaveAlreadyChanged");
                     _focusErrorAlert = true;
                 }
             }
@@ -465,14 +465,14 @@
             {
                 _showCancelConfirmation = false;
                 _error = true;
-                _errorMessage = "Sign in again to release this reservation.";
+                _errorMessage = UiText.Get("Web.SignInAgainToReleaseThisReservation");
                 _focusErrorAlert = true;
             }
         }
         catch (Exception ex)
         {
             _error = true;
-            _errorMessage = "Failed to cancel the reservation. Please try again.";
+            _errorMessage = UiText.Get("Web.FailedToCancelTheReservationPleaseTryAgain");
             Logger.LogError(ex, "Failed to cancel reservation for wishlist {WishlistPublicId}, item {WishlistItemId}", WishlistId, ItemPublicId);
         }
         finally

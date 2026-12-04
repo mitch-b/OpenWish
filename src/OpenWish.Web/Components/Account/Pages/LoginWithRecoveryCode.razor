@@ -9,14 +9,14 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<LoginWithRecoveryCode> Logger
 
-<PageTitle>Recovery code verification</PageTitle>
+<PageTitle>@UiText.Get("Web.RecoveryCodeVerification")</PageTitle>
 
 <div class="auth-page auth-page-compact">
     <header class="auth-heading">
         <span class="auth-mark"><OpenWishIcon Name="shield-check" /></span>
         <div>
-            <h1>Use a recovery code</h1>
-            <p>Sign in with one of the codes you saved when you set up two-factor authentication.</p>
+            <h1>@UiText.Get("Web.UseARecoveryCode")</h1>
+            <p>@UiText.Get("Web.SignInWithOneOfTheCodesYouSavedWhenYouSet")</p>
         </div>
     </header>
     <section class="auth-card">
@@ -25,12 +25,12 @@
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert" />
             <div class="mb-4">
-                <label for="Input.RecoveryCode" class="form-label">Recovery code</label>
+                <label for="Input.RecoveryCode" class="form-label">@UiText.Get("Web.RecoveryCode")</label>
                 <InputText @bind-Value="Input.RecoveryCode" id="Input.RecoveryCode" class="form-control" autocomplete="off" autocapitalize="off" spellcheck="false" aria-required="true" aria-describedby="recovery-code-help" autofocus />
                 <ValidationMessage For="() => Input.RecoveryCode" class="text-danger" />
-                <div id="recovery-code-help" class="form-text">Each code works once. This sign-in won't be remembered until you use your authenticator app again.</div>
+                <div id="recovery-code-help" class="form-text">@UiText.Get("Web.EachCodeWorksOnceThisSignInWontBeRememberedUntilYou")</div>
             </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Verify and sign in</button>
+            <button type="submit" class="w-100 btn btn-lg btn-primary">@UiText.Get("Web.VerifyAndSignIn")</button>
         </EditForm>
     </section>
 </div>
@@ -73,15 +73,15 @@
         else
         {
             Logger.LogWarning("Invalid recovery code entered for user with ID '{UserId}' ", userId);
-            message = "Error: That recovery code didn't work. Check it and try again, or use a different code.";
+            message = "Error: " + UiText.Get("Web.ThatRecoveryCodeDidntWorkCheckItAndTryAgainOrUse");
         }
     }
 
     private sealed class InputModel
     {
-        [Required]
+        [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
         [DataType(DataType.Text)]
-        [Display(Name = "Recovery code")]
+        [Display(Name = nameof(ValidationText.DisplayRecoveryCode), ResourceType = typeof(ValidationText))]
         public string RecoveryCode { get; set; } = "";
     }
 }

@@ -4,7 +4,7 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject NavigationManager Navigation
 
-<PageSections Label="Account settings" Items="Sections" Active="@ActiveSection">
+<PageSections Label="@UiText.Get("Web.AccountSettings")" Items="Sections" Active="@ActiveSection">
     @ChildContent
 </PageSections>
 
@@ -14,17 +14,17 @@
     private bool _hasExternalLogins;
     private IReadOnlyList<PageSection> Sections =>
     [
-        new("", "Profile", "person-circle", "/Account/Manage"),
-        new("GiftProfile", "Gift hints", "gift", "/Account/Manage/GiftProfile"),
-        new("Birthday", "Birthday", "calendar-event", "/Account/Manage/GiftProfile?section=birthday"),
-        new("Email", "Email", "envelope", "/Account/Manage/Email"),
-        new("ChangePassword", "Password", "lock", "/Account/Manage/ChangePassword"),
-        .. (_hasExternalLogins ? new PageSection[] { new("ExternalLogins", "External logins", "link-45deg", "/Account/Manage/ExternalLogins") } : []),
-        new("TwoFactorAuthentication", "Two-factor authentication", "shield-check", "/Account/Manage/TwoFactorAuthentication"),
-        new("ConnectedApps", "Integrations", "link-45deg", "/Account/Manage/ConnectedApps"),
-        new("InstallApp", "Install as app", "phone", "/Account/Manage/InstallApp"),
-        new("PersonalData", "Personal data", "clipboard", "/Account/Manage/PersonalData"),
-        new("WishlistTransfer", "Wishlist import and export", "download", "/Account/Manage/PersonalData?section=wishlists"),
+        new("", UiText.Get("Web.Profile"), "person-circle", "/Account/Manage"),
+        new("GiftProfile", UiText.Get("Web.GiftHints"), "gift", "/Account/Manage/GiftProfile"),
+        new("Birthday", UiText.Get("Web.Birthday"), "calendar-event", "/Account/Manage/GiftProfile?section=birthday"),
+        new("Email", UiText.Get("Web.Email"), "envelope", "/Account/Manage/Email"),
+        new("ChangePassword", UiText.Get("Web.Password"), "lock", "/Account/Manage/ChangePassword"),
+        .. (_hasExternalLogins ? new PageSection[] { new("ExternalLogins", UiText.Get("Web.ExternalLogins"), "link-45deg", "/Account/Manage/ExternalLogins") } : []),
+        new("TwoFactorAuthentication", UiText.Get("Web.TwoFactorAuthentication"), "shield-check", "/Account/Manage/TwoFactorAuthentication"),
+        new("ConnectedApps", UiText.Get("Web.Integrations"), "link-45deg", "/Account/Manage/ConnectedApps"),
+        new("InstallApp", UiText.Get("Web.InstallAsApp"), "phone", "/Account/Manage/InstallApp"),
+        new("PersonalData", UiText.Get("Web.PersonalData"), "clipboard", "/Account/Manage/PersonalData"),
+        new("WishlistTransfer", UiText.Get("Web.WishlistImportAndExport"), "download", "/Account/Manage/PersonalData?section=wishlists"),
     ];
 
     private string ActiveSection

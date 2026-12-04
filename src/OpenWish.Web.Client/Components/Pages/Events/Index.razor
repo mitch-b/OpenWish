@@ -13,22 +13,22 @@
 
 @rendermode InteractiveServer
 
-<PageTitle>Events</PageTitle>
+<PageTitle>@UiText.Get("Web.Events")</PageTitle>
 
 <div class="container page-shell">
-    <PageHeader Title="Events"
-                Description="Plan an exchange or a shared occasion.">
+    <PageHeader Title="@UiText.Get("Web.Events")"
+                Description="@UiText.Get("Web.PlanAnExchangeOrASharedOccasion")">
         <Actions>
             <div class="events-header-actions">
                 @if (_events is { Count: > 0 })
                 {
                     <button type="button" class="btn btn-outline-secondary" data-testid="events-download"
                             disabled="@(!RendererInfo.IsInteractive)" @onclick="DownloadEventsAsync">
-                        <OpenWishIcon Name="download" /> Download CSV
+                        <OpenWishIcon Name="download" /> @UiText.Get("Web.DownloadCSV")
                     </button>
                 }
                 <a href="/events/new" class="btn btn-primary events-new-action">
-                    <OpenWishIcon Name="plus-lg" /> New event
+                    <OpenWishIcon Name="plus-lg" /> @UiText.Get("Web.NewEvent")
                 </a>
             </div>
         </Actions>
@@ -37,7 +37,7 @@
     <PendingInvitations OnInvitationChanged="HandleInvitationChanged" />
 
     <section aria-labelledby="events-list-title" aria-busy="@(_isLoading ? "true" : "false")">
-        <h2 id="events-list-title" class="visually-hidden">Your events</h2>
+        <h2 id="events-list-title" class="visually-hidden">@UiText.Get("Web.YourEvents")</h2>
 
         @if (!string.IsNullOrWhiteSpace(_loadError))
         {
@@ -47,7 +47,7 @@
                         type="button"
                         disabled="@_isLoading"
                         @onclick="RetryLoadAsync">
-                    Try again
+                    @UiText.Get("Web.TryAgain")
                 </button>
             </div>
         }
@@ -58,7 +58,7 @@
                 <p class="mb-2">@_downloadError</p>
                 <button class="btn btn-outline-danger btn-sm" type="button"
                         disabled="@(!RendererInfo.IsInteractive)" @onclick="DownloadEventsAsync">
-                    Try again
+                    @UiText.Get("Web.TryAgain")
                 </button>
             </div>
         }
@@ -72,17 +72,17 @@
         {
             <div class="events-loading" role="status">
                 <div class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></div>
-                <span>Loading events...</span>
+                <span>@UiText.Get("Web.LoadingEvents")</span>
             </div>
         }
         else if (_events?.Any() == false)
         {
             <div class="empty-state">
                 <span class="empty-state-icon" aria-hidden="true"><OpenWishIcon Name="calendar-event" /></span>
-                <h3>No events yet</h3>
-                <p>Create a gift exchange or shared occasion, or accept an invitation, and it will show up here.</p>
+                <h3>@UiText.Get("Web.NoEventsYet")</h3>
+                <p>@UiText.Get("Web.CreateAGiftExchangeOrSharedOccasionOrAcceptAnInvitationAnd")</p>
                 <a href="/events/new" class="btn btn-outline-secondary">
-                    <OpenWishIcon Name="plus-lg" /> Create your first event
+                    <OpenWishIcon Name="plus-lg" /> @UiText.Get("Web.CreateYourFirstEvent")
                 </a>
             </div>
         }
@@ -90,11 +90,11 @@
         {
             <section class="events-group" aria-labelledby="events-upcoming-title">
                 <h3 id="events-upcoming-title" class="events-group-title">
-                    Upcoming <span class="events-group-count">@UpcomingEvents.Count</span>
+                    @UiText.Get("Web.Upcoming") <span class="events-group-count">@UpcomingEvents.Count</span>
                 </h3>
                 @if (UpcomingEvents.Count == 0)
                 {
-                    <p class="events-group-empty">Nothing coming up. <a href="/events/new">Plan your next event</a>.</p>
+                    <p class="events-group-empty">@UiText.Get("Web.NothingComingUp") <a href="/events/new">@UiText.Get("Web.PlanYourNextEvent")</a>.</p>
                 }
                 else
                 {
@@ -113,7 +113,7 @@
             {
                 <section class="events-group events-group-past" aria-labelledby="events-past-title">
                     <h3 id="events-past-title" class="events-group-title">
-                        Past events <span class="events-group-count">@PastEvents.Count</span>
+                        @UiText.Get("Web.PastEvents") <span class="events-group-count">@PastEvents.Count</span>
                     </h3>
                     <div class="row g-3 event-grid">
                         @foreach (var evt in PastEvents)
@@ -166,12 +166,12 @@
         {
             await JSRuntime.InvokeVoidAsync("openWishDownloadText", "events.csv", EventsCsv.Build(_events), "text/csv");
             _downloadError = null;
-            _statusMessage = "Events downloaded as a spreadsheet.";
+            _statusMessage = UiText.Get("Web.EventsDownloadedAsASpreadsheet");
         }
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Could not download events as CSV.");
-            _downloadError = "Your events could not be downloaded.";
+            _downloadError = UiText.Get("Web.YourEventsCouldNotBeDownloaded");
         }
     }
 
@@ -189,7 +189,7 @@
             {
                 if (loadVersion == _loadVersion)
                 {
-                    _loadError = "Sign in again to load your events.";
+                    _loadError = UiText.Get("Web.SignInAgainToLoadYourEvents");
                 }
                 return;
             }
@@ -212,8 +212,8 @@
             if (loadVersion == _loadVersion)
             {
                 _loadError = _events is null
-                    ? "Your events could not be loaded. Try again."
-                    : "Your events could not be refreshed. The events already shown are still available.";
+                    ? UiText.Get("Web.YourEventsCouldNotBeLoadedTryAgain")
+                    : UiText.Get("Web.YourEventsCouldNotBeRefreshedTheEventsAlreadyShownAreStill");
             }
         }
         finally

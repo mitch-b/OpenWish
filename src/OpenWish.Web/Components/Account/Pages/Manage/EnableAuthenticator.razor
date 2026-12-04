@@ -10,7 +10,7 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<EnableAuthenticator> Logger
 
-<PageTitle>Set up authenticator app</PageTitle>
+<PageTitle>@UiText.Get("Web.SetUpAuthenticatorApp")</PageTitle>
 
 @if (recoveryCodes is not null)
 {
@@ -19,40 +19,39 @@
 else
 {
     <StatusMessage Message="@message" />
-    <h2>Set up authenticator app</h2>
-    <p class="account-lead">Connect any authenticator app that supports time-based one-time passwords (TOTP).</p>
+    <h2>@UiText.Get("Web.SetUpAuthenticatorApp")</h2>
+    <p class="account-lead">@UiText.Get("Web.ConnectAnyAuthenticatorAppThatSupportsTimeBasedOneTimePasswordsTOTP")</p>
     <ol class="authenticator-steps">
             <li>
-                <h3>Get an authenticator app</h3>
+                <h3>@UiText.Get("Web.GetAnAuthenticatorApp")</h3>
                 <p>
-                    Install an authenticator app such as Microsoft Authenticator for
-                    <a href="https://go.microsoft.com/fwlink/?Linkid=825072">Android</a> and
-                    <a href="https://go.microsoft.com/fwlink/?Linkid=825073">iOS</a> or
-                    Google Authenticator for
-                    <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2&amp;hl=en">Android</a> and
-                    <a href="https://itunes.apple.com/us/app/google-authenticator/id388497605?mt=8">iOS</a>.
+                    @UiText.Get("Web.InstallAnAuthenticatorAppSuchAsMicrosoftAuthenticatorFor")
+                    <a href="https://go.microsoft.com/fwlink/?Linkid=825072">@UiText.Get("Web.Android")</a> @UiText.Get("Web.And")
+                    <a href="https://go.microsoft.com/fwlink/?Linkid=825073">@UiText.Get("Web.IOS")</a> @UiText.Get("Web.OrGoogleAuthenticatorFor")
+                    <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2&amp;hl=en">@UiText.Get("Web.Android")</a> @UiText.Get("Web.And")
+                    <a href="https://itunes.apple.com/us/app/google-authenticator/id388497605?mt=8">@UiText.Get("Web.IOS")</a>.
                 </p>
             </li>
             <li>
-                <h3>Add your OpenWish key</h3>
-                <p>Choose the option to enter a setup key, then enter:</p>
+                <h3>@UiText.Get("Web.AddYourOpenWishKey")</h3>
+                <p>@UiText.Get("Web.ChooseTheOptionToEnterASetupKeyThenEnter")</p>
                 <p><kbd id="shared-key" class="d-inline-block text-break">@sharedKey</kbd></p>
-                <p class="form-text">Spaces and letter casing do not matter. Keep this key private.</p>
+                <p class="form-text">@UiText.Get("Web.SpacesAndLetterCasingDoNotMatterKeepThisKeyPrivate")</p>
             </li>
             <li>
-                <h3>Verify the connection</h3>
-                <p id="verification-code-help">Enter the current 6-digit code from your app.</p>
+                <h3>@UiText.Get("Web.VerifyTheConnection")</h3>
+                <p id="verification-code-help">@UiText.Get("Web.EnterTheCurrent6DigitCodeFromYourApp")</p>
                 <EditForm Model="Input" FormName="send-code" OnValidSubmit="OnValidSubmitAsync" method="post">
                     <DataAnnotationsValidator />
                     <ValidationSummary class="text-danger" role="alert" />
                     <div class="form-floating mb-3 account-form">
                         <InputText @bind-Value="Input.Code" id="Input.Code" class="form-control" autocomplete="one-time-code" inputmode="numeric" maxlength="11" aria-describedby="verification-code-help" autofocus placeholder="123456" />
-                        <label for="Input.Code" class="control-label form-label">Verification code</label>
+                        <label for="Input.Code" class="control-label form-label">@UiText.Get("Web.VerificationCode")</label>
                         <ValidationMessage For="() => Input.Code" class="text-danger" />
                     </div>
                     <div class="d-flex flex-column flex-sm-row gap-2 account-actions">
-                        <a class="btn btn-outline-secondary" href="Account/Manage/TwoFactorAuthentication">Back to two-factor settings</a>
-                        <button type="submit" class="btn btn-primary">Verify and enable 2FA</button>
+                        <a class="btn btn-outline-secondary" href="Account/Manage/TwoFactorAuthentication">@UiText.Get("Web.BackToTwoFactorSettings")</a>
+                        <button type="submit" class="btn btn-primary">@UiText.Get("Web.VerifyAndEnable2FA")</button>
                     </div>
                 </EditForm>
             </li>
@@ -87,7 +86,7 @@ else
 
         if (!is2faTokenValid)
         {
-            message = "Error: Verification code is invalid.";
+            message = "Error: " + UiText.Get("Web.VerificationCodeIsInvalid");
             return;
         }
 
@@ -95,7 +94,7 @@ else
         var userId = await UserManager.GetUserIdAsync(user);
         Logger.LogInformation("User with ID '{UserId}' has enabled 2FA with an authenticator app.", userId);
 
-        message = "Your authenticator app is verified and 2FA is on.";
+        message = UiText.Get("Web.YourAuthenticatorAppIsVerifiedAnd2FAIsOn");
 
         if (await UserManager.CountRecoveryCodesAsync(user) == 0)
         {
@@ -144,9 +143,9 @@ else
 
     private sealed class InputModel : IValidatableObject
     {
-        [Required]
+        [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
         [DataType(DataType.Text)]
-        [Display(Name = "verification code")]
+        [Display(Name = nameof(ValidationText.DisplayVerificationCode), ResourceType = typeof(ValidationText))]
         public string Code { get; set; } = "";
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
@@ -155,7 +154,7 @@ else
             if (normalizedCode.Length != 6 || normalizedCode.Any(character => character is < '0' or > '9'))
             {
                 yield return new ValidationResult(
-                    "The verification code must contain exactly 6 digits. Spaces and hyphens are allowed.",
+                    UiText.Get("Web.VerificationCodeFormat"),
                     [nameof(Code)]);
             }
         }

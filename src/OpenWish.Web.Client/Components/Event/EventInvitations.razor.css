@@ -99,6 +99,7 @@
     display: inline-flex;
     align-self: flex-start;
     gap: 0.25rem;
+    max-width: 100%;
     padding: 0.25rem;
     border: 1px solid var(--color-border-muted);
     border-radius: 999px;
@@ -109,7 +110,8 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    min-height: 2.5rem;
+    min-width: 0;
+    min-height: 2.75rem;
     padding: 0.35rem 1rem;
     border: 0;
     border-radius: 999px;
@@ -117,7 +119,11 @@
     color: var(--color-text-muted);
     font-weight: 600;
     font-size: 0.9rem;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+}
+
+.invite-mode-tab ::deep .ow-icon {
+    flex: none;
 }
 
 .invite-mode-tab:hover:not(:disabled) {
@@ -504,6 +510,19 @@
     }
 }
 
+@container (max-width: 22rem) {
+    .invite-mode-tabs {
+        flex-direction: column;
+        align-self: stretch;
+        border-radius: 0.9rem;
+    }
+
+    .invite-mode-tab {
+        justify-content: center;
+        border-radius: 0.65rem;
+    }
+}
+
 @container (max-width: 250px) {
     .invitation-filters {
         grid-template-columns: 1fr;
@@ -548,7 +567,7 @@
     }
 
     .invite-mode-tab {
-        flex: 1 1 0;
+        flex: 1 1 auto;
         justify-content: center;
         padding-inline: 0.5rem;
     }

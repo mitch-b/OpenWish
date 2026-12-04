@@ -2,38 +2,37 @@
 @using System.Diagnostics
 @using Microsoft.AspNetCore.Diagnostics
 
-<PageTitle>Something went wrong | OpenWish</PageTitle>
+<PageTitle>@UiText.Get("Web.ErrorPageTitle")</PageTitle>
 
 <section class="status-page" aria-labelledby="error-title">
     <span class="status-page-mark status-page-mark-danger" aria-hidden="true">
         <OpenWishIcon Name="exclamation-triangle" />
     </span>
-    <h1 id="error-title" tabindex="-1">Something went wrong</h1>
+    <h1 id="error-title" tabindex="-1">@UiText.Get("Web.SomethingWentWrong")</h1>
     <p class="status-page-lead">
-        OpenWish couldn't finish that request. Part of it may already have saved, so check the page
-        before you try again, or head back to your dashboard.
+        @UiText.Get("Web.OpenWishCouldntFinishThatRequestPartOfItMayAlreadyHaveSaved")
     </p>
     <div class="status-page-actions">
         @if (RetryPath is not null)
         {
             <a class="btn btn-primary" href="@RetryPath">
-                <OpenWishIcon Name="arrow-clockwise" /> Try again
+                <OpenWishIcon Name="arrow-clockwise" /> @UiText.Get("Web.TryAgain")
             </a>
             <a class="btn btn-outline-secondary" href="/">
-                <OpenWishIcon Name="house-door" /> Go to dashboard
+                <OpenWishIcon Name="house-door" /> @UiText.Get("Web.GoToDashboard")
             </a>
         }
         else
         {
             <a class="btn btn-primary" href="/">
-                <OpenWishIcon Name="house-door" /> Go to dashboard
+                <OpenWishIcon Name="house-door" /> @UiText.Get("Web.GoToDashboard")
             </a>
         }
     </div>
     @if (ShowRequestId)
     {
         <p class="status-page-reference">
-            If this keeps happening, share this reference with whoever runs your OpenWish:
+            @UiText.Get("Web.IfThisKeepsHappeningShareThisReferenceWithWhoeverRunsYourOpenWish")
             <code>@RequestId</code>
         </p>
     }

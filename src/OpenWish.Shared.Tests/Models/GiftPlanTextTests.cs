@@ -129,7 +129,7 @@ public class GiftPlanTextTests
     }
 
     [Fact]
-    public void Build_FormatsPricesWithTheCurrentCulture()
+    public void Build_KeepsLegacyDollarPricesRegardlessOfCulture()
     {
         var plan = new GiftPlanModel
         {
@@ -138,8 +138,8 @@ public class GiftPlanTextTests
 
         var text = WithCulture("en-GB", () => GiftPlanText.Build(plan, _now));
 
-        Assert.Contains("£30.00", text);
-        Assert.DoesNotContain("$", text);
+        Assert.Contains("$30.00", text);
+        Assert.DoesNotContain("£", text);
     }
 
     [Fact]
@@ -174,7 +174,9 @@ public class GiftPlanTextTests
     private static T WithCulture<T>(string name, Func<T> action)
     {
         var previous = System.Globalization.CultureInfo.CurrentCulture;
-        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(name);
+        var previousUi = System.Globalization.CultureInfo.CurrentUICulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(name);
+        System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.CurrentCulture;
         try
         {
             return action();
@@ -182,6 +184,7 @@ public class GiftPlanTextTests
         finally
         {
             System.Globalization.CultureInfo.CurrentCulture = previous;
+            System.Globalization.CultureInfo.CurrentUICulture = previousUi;
         }
     }
 }

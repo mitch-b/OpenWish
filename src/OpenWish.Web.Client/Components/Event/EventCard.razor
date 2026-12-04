@@ -7,7 +7,7 @@
 
 @if (Event == null)
 {
-    <p>Loading...</p>
+    <p>@UiText.Get("Web.Loading")</p>
 }
 else
 {
@@ -21,11 +21,11 @@ else
                     <span class="card-owner">
                         @if (IsOrganizer)
                         {
-                            <span class="event-role">Organizer</span>
+                            <span class="event-role">@UiText.Get("Web.Organizer")</span>
                         }
                         else
                         {
-                            <span>Hosted by @Event.CreatedBy?.UserName</span>
+                            <span>@UiText.Get("Web.HostedBy") @Event.CreatedBy?.UserName</span>
                         }
                     </span>
                 </div>
@@ -36,7 +36,7 @@ else
                                 type="button"
                                 id="dropdownMenu@(Event.PublicId)"
                                 data-bs-toggle="dropdown"
-                                aria-label="Actions for @Event.Name"
+                                aria-label="@UiText.Get("Web.ActionsFor", Event.Name)"
                                 aria-expanded="false"
                                 @onclick:stopPropagation="true">
                             <OpenWishIcon Name="three-dots-vertical" />
@@ -45,7 +45,7 @@ else
                             <li>
                                 <button class="dropdown-item text-danger"
                                         @onclick="ShowDeleteDialog">
-                                    Delete
+                                    @UiText.Get("Web.Delete")
                                 </button>
                             </li>
                         </ul>
@@ -53,7 +53,7 @@ else
                 }
             </div>
             <div class="event-meta">
-                <span class="event-date"><OpenWishIcon Name="calendar-event" /> <time datetime="@Event.Date.ToString("yyyy-MM-dd")">@Event.Date.ToString("ddd, MMM d, yyyy")</time></span>
+                <span class="event-date"><OpenWishIcon Name="calendar-event" /> <time datetime="@Event.Date.ToString("yyyy-MM-dd")">@Event.Date.ToString(UiText.Get("Date.WeekdayDate"))</time></span>
                 <span class="@(isPast ? "event-countdown event-countdown-past" : "event-countdown")" data-testid="event-countdown">@EventCountdown.Badge(Event.Date, DateTimeOffset.UtcNow)</span>
             </div>
             @if (Event.IsGiftExchange || Event.Budget is > 0)
@@ -65,7 +65,7 @@ else
                     }
                     @if (Event.Budget is > 0)
                     {
-                        <span><OpenWishIcon Name="cash" /> @Event.Budget.Value.ToString("C") budget</span>
+                        <span><OpenWishIcon Name="cash" /> @UiText.Get("Event.CardBudget", UiText.Money(Event.Budget.Value))</span>
                     }
                 </div>
             }
@@ -75,15 +75,15 @@ else
                     <span><OpenWishIcon Name="people" /> @AcceptedParticipantCount @(AcceptedParticipantCount == 1 ? "participant" : "participants")</span>
                     @if (Event.NamesDrawnOn.HasValue)
                     {
-                        <span class="status-ready"><OpenWishIcon Name="check-circle" /> Names drawn</span>
+                        <span class="status-ready"><OpenWishIcon Name="check-circle" /> @UiText.Get("Web.NamesDrawn")</span>
                     }
                     else if (PendingInvitationCount > 0)
                     {
-                        <span class="status-waiting"><OpenWishIcon Name="hourglass-split" /> @PendingInvitationCount waiting to respond</span>
+                        <span class="status-waiting"><OpenWishIcon Name="hourglass-split" /> @UiText.Get("Web.InvitedWaiting", PendingInvitationCount)</span>
                     }
                     else
                     {
-                        <span class="status-waiting"><OpenWishIcon Name="hourglass-split" /> Names not drawn yet</span>
+                        <span class="status-waiting"><OpenWishIcon Name="hourglass-split" /> @UiText.Get("Web.NamesNotDrawnYet")</span>
                     }
                 </div>
             }
@@ -107,18 +107,18 @@ else
                 @if (_deleteCompleted)
                 {
                     <button type="button" class="btn btn-outline-danger d-block mt-2" @onclick="ReloadEvents">
-                        Reload events
+                        @UiText.Get("Web.ReloadEvents")
                     </button>
                 }
             </div>
         }
         @if (_deleteConfirmationStage == DeleteConfirmationStage.First)
         {
-            <p class="mb-0">Select "Continue" to confirm again before deleting.</p>
+            <p class="mb-0">@UiText.Get("Web.ConfirmDeletionContinue")</p>
         }
         else
         {
-            <p class="text-danger mb-0">You can't undo this.</p>
+            <p class="text-danger mb-0">@UiText.Get("Web.YouCantUndoThis")</p>
         }
     </div>
     <div class="modal-footer">
@@ -132,7 +132,7 @@ else
         </button>
         @if (_deleteConfirmationStage == DeleteConfirmationStage.First)
         {
-            <button type="button" class="btn btn-warning" @onclick="ConfirmFirstDeleteStep">Continue</button>
+            <button type="button" class="btn btn-warning" @onclick="ConfirmFirstDeleteStep">@UiText.Get("Web.Continue")</button>
         }
         else if (!_deleteCompleted)
         {
@@ -141,7 +141,7 @@ else
                 {
                     <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
                 }
-                <span>Delete event</span>
+                <span>@UiText.Get("Web.DeleteEvent")</span>
             </button>
         }
     </div>
@@ -166,7 +166,7 @@ else
     public int? InvitationCount { get; set; }
 
     private Dialog _deleteDialog = default!;
-    private string _deleteDialogTitle = "Delete event";
+    private string _deleteDialogTitle = UiText.Get("Web.DeleteEvent");
     private string _deleteDialogMessage = string.Empty;
     private string? _deleteErrorMessage;
     private bool _isDeleting;
@@ -209,8 +209,8 @@ else
 
     private string GiftExchangeStyleLabel =>
         string.Equals(Event?.GiftExchangeStyle, "SecretSanta", StringComparison.Ordinal)
-            ? "Gift exchange · Secret Santa style"
-            : "Gift exchange";
+            ? UiText.Get("Web.GiftExchangeSecretSantaStyle")
+            : UiText.Get("Web.GiftExchange");
 
     private void ShowDeleteDialog()
     {
@@ -227,7 +227,7 @@ else
 
         _deleteConfirmationStage = DeleteConfirmationStage.First;
         _deleteErrorMessage = null;
-        _deleteDialogMessage = $"Deleting {Event.Name} removes its invitations, participants, and drawn names. Linked wishlists and gift ideas stay with their owners.";
+        _deleteDialogMessage = UiText.Get("Web.DeletingRemovesItsInvitationsParticipantsAndDrawnNamesLinkedWishlistsAndGift", Event.Name);
         _deleteDialog.Show();
     }
 
@@ -258,7 +258,7 @@ else
 
         _deleteConfirmationStage = DeleteConfirmationStage.Second;
         _deleteErrorMessage = null;
-        _deleteDialogMessage = $"Permanently delete {Event.Name}? Its linked wishlists and gift ideas won't be deleted.";
+        _deleteDialogMessage = UiText.Get("Web.PermanentlyDeleteItsLinkedWishlistsAndGiftIdeasWontBeDeleted", Event.Name);
         StateHasChanged();
         await Task.Yield();
         await _cancelDeleteButton.FocusAsync();
@@ -281,7 +281,7 @@ else
             {
                 if (string.IsNullOrWhiteSpace(currentUserId))
                 {
-                    _deleteErrorMessage = "Sign in again to delete this event.";
+                    _deleteErrorMessage = UiText.Get("Web.SignInAgainToDeleteThisEvent");
                     return;
                 }
 
@@ -295,12 +295,12 @@ else
                 try
                 {
                     await EventService.GetEventByPublicIdAsync(Event.PublicId, currentUserId);
-                    _deleteErrorMessage = $"We couldn't delete '{Event.Name}'. Try again.";
+                    _deleteErrorMessage = UiText.Get("Web.WeCouldntDeleteTryAgain", Event.Name);
                 }
                 catch (Exception reconciliationException) when (IsMissingEvent(reconciliationException))
                 {
                     _deleteCompleted = true;
-                    _deleteErrorMessage = "Event deleted, but the confirmation response was interrupted. Reload events.";
+                    _deleteErrorMessage = UiText.Get("Web.EventDeletedButTheConfirmationResponseWasInterruptedReloadEvents");
                 }
                 catch (Exception reconciliationException)
                 {
@@ -309,7 +309,7 @@ else
                         "Could not reconcile deletion of event {EventPublicId}",
                         Event.PublicId);
                     _deleteCompleted = true;
-                    _deleteErrorMessage = "The deletion outcome couldn't be confirmed. Reload events before trying again.";
+                    _deleteErrorMessage = UiText.Get("Web.TheDeletionOutcomeCouldntBeConfirmedReloadEventsBeforeTryingAgain");
                 }
                 return;
             }
@@ -326,7 +326,7 @@ else
             catch (Exception ex)
             {
                 Logger.LogError(ex, "Event {EventPublicId} was deleted but the event list did not refresh", Event.PublicId);
-                _deleteErrorMessage = "Event deleted, but the event list couldn't refresh. Reload events.";
+                _deleteErrorMessage = UiText.Get("Web.EventDeletedButTheEventListCouldntRefreshReloadEvents");
             }
         }
         finally

@@ -9,7 +9,7 @@
     }
 
     <fieldset class="mb-3 event-type-fieldset" disabled="@LockEventType" aria-describedby="@(LockEventType ? "event-type-locked-help" : null)">
-        <legend class="form-label fw-bold">What are you planning?</legend>
+        <legend class="form-label fw-bold">@UiText.Get("Web.WhatAreYouPlanning")</legend>
         <div class="event-type-options">
             <button type="button"
                     class="event-type-option @(Model!.IsGiftExchange ? "event-type-option-selected" : string.Empty)"
@@ -18,8 +18,8 @@
                     @onclick="SelectGiftExchange">
                 <span class="event-type-icon" aria-hidden="true"><OpenWishIcon Name="gift" /></span>
                 <span class="event-type-copy">
-                    <strong>Gift exchange</strong>
-                    <small>Invite people, collect wishlists, and draw names privately.</small>
+                    <strong>@UiText.Get("Web.GiftExchange")</strong>
+                    <small>@UiText.Get("Web.InvitePeopleCollectWishlistsAndDrawNamesPrivately")</small>
                 </span>
             </button>
             <button type="button"
@@ -29,8 +29,8 @@
                     @onclick="SelectCelebration">
                 <span class="event-type-icon" aria-hidden="true"><OpenWishIcon Name="stars" /></span>
                 <span class="event-type-copy">
-                    <strong>Birthday or celebration</strong>
-                    <small>Coordinate wishlists without drawing names.</small>
+                    <strong>@UiText.Get("Web.BirthdayOrCelebration")</strong>
+                    <small>@UiText.Get("Web.CoordinateWishlistsWithoutDrawingNames")</small>
                 </span>
             </button>
         </div>
@@ -38,7 +38,7 @@
         {
             <p id="event-type-locked-help" class="form-text event-type-locked-help mb-0">
                 <OpenWishIcon Name="lock" />
-                <span>Names have been drawn. Reset the draw before changing the event type.</span>
+                <span>@UiText.Get("Web.NamesHaveBeenDrawnResetTheDrawBeforeChangingTheEventType")</span>
             </p>
         }
     </fieldset>
@@ -46,16 +46,16 @@
     @if (Model!.IsGiftExchange)
     {
         <fieldset class="mb-3">
-            <legend class="form-label fw-bold">Choose an exchange style</legend>
-            <p class="form-text mt-0">Both styles keep assignments private. Choose the language your group will recognize.</p>
-            <div class="exchange-style-options" role="group" aria-label="Gift exchange style">
+            <legend class="form-label fw-bold">@UiText.Get("Web.ChooseAnExchangeStyle")</legend>
+            <p class="form-text mt-0">@UiText.Get("Web.BothStylesKeepAssignmentsPrivateChooseTheLanguageYourGroupWillRecognize")</p>
+            <div class="exchange-style-options" role="group" aria-label="@UiText.Get("Web.GiftExchangeStyle")">
                 <button type="button"
                         class="exchange-style-option @(IsSecretSantaStyle ? "exchange-style-option-selected" : string.Empty)"
                         aria-pressed="@IsSecretSantaStyle"
                         disabled="@(!RendererInfo.IsInteractive)"
                         @onclick="SelectSecretSantaStyle">
                     <OpenWishIcon Name="stars" />
-                    <span><strong>Secret Santa</strong><small>A private holiday name draw.</small></span>
+                    <span><strong>@UiText.Get("Web.SecretSanta")</strong><small>@UiText.Get("Web.APrivateHolidayNameDraw")</small></span>
                 </button>
                 <button type="button"
                         class="exchange-style-option @(!IsSecretSantaStyle ? "exchange-style-option-selected" : string.Empty)"
@@ -63,14 +63,14 @@
                         disabled="@(!RendererInfo.IsInteractive)"
                         @onclick="SelectGiftExchangeStyle">
                     <OpenWishIcon Name="gift" />
-                    <span><strong>Gift exchange</strong><small>Flexible for any occasion.</small></span>
+                    <span><strong>@UiText.Get("Web.GiftExchange")</strong><small>@UiText.Get("Web.FlexibleForAnyOccasion")</small></span>
                 </button>
             </div>
         </fieldset>
     }
 
     <div class="mb-3">
-        <label for="name" class="form-label fw-bold">Event name</label>
+        <label for="name" class="form-label fw-bold">@UiText.Get("Web.EventName")</label>
         <InputText id="name" class="form-control form-control-lg"
                    autofocus="@AutoFocusName"
                    autocomplete="off"
@@ -87,7 +87,7 @@
             <ValidationMessage For="@(() => EventDate)" class="text-danger" />
         </div>
         <div class="col-md-6">
-            <label for="budget" class="form-label fw-bold">@BudgetLabel <span class="text-muted fw-normal">(optional)</span></label>
+            <label for="budget" class="form-label fw-bold">@BudgetLabel <span class="text-muted fw-normal">@UiText.Get("Web.Optional")</span></label>
             <div class="input-group event-budget-input">
                 <span class="input-group-text" aria-hidden="true">$</span>
                 <InputNumber id="budget" class="form-control" inputmode="decimal"
@@ -98,7 +98,7 @@
     </div>
 
     <div class="mb-3">
-        <label for="description" class="form-label fw-bold">Note for your group <span class="text-muted fw-normal">(optional)</span></label>
+        <label for="description" class="form-label fw-bold">@UiText.Get("Web.NoteForYourGroup") <span class="text-muted fw-normal">@UiText.Get("Web.Optional")</span></label>
         <InputTextArea id="description" class="form-control" rows="3"
             placeholder="@DescriptionPlaceholder" @bind-Value="@Model!.Description" />
         <ValidationMessage For="@(() => Model.Description)" class="text-danger" />
@@ -108,14 +108,14 @@
     {
         <details class="exchange-reveal-choice mb-3">
             <summary>
-                <span>Match reveal <small class="text-muted">(optional)</small></span>
-                <span class="exchange-reveal-summary">@(GiftBoxReveal ? "Gift box" : "Show match") <OpenWishIcon Name="chevron-right" Class="exchange-reveal-chevron" /></span>
+                <span>@UiText.Get("Web.MatchReveal") <small class="text-muted">@UiText.Get("Web.Optional")</small></span>
+                <span class="exchange-reveal-summary">@(GiftBoxReveal ? UiText.Get("Web.GiftBox") : UiText.Get("Web.ShowMatch")) <OpenWishIcon Name="chevron-right" Class="exchange-reveal-chevron" /></span>
             </summary>
             <div class="form-check">
                 <InputCheckbox id="gift-box-reveal" class="form-check-input" @bind-Value="GiftBoxReveal" aria-describedby="gift-box-reveal-help" />
-                <label for="gift-box-reveal" class="form-check-label fw-bold">Let each person unwrap their match</label>
+                <label for="gift-box-reveal" class="form-check-label fw-bold">@UiText.Get("Web.LetEachPersonUnwrapTheirMatch")</label>
             </div>
-            <p id="gift-box-reveal-help" class="form-text mb-0">A gift box for each new draw. Later visits go straight to the match.</p>
+            <p id="gift-box-reveal-help" class="form-text mb-0">@UiText.Get("Web.AGiftBoxForEachNewDrawLaterVisitsGoStraightTo")</p>
         </details>
     }
 
@@ -124,20 +124,20 @@
             @if (IsSubmitting)
             {
                 <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                <span>@(_isEditMode ? "Saving changes..." : "Creating your event...")</span>
+                <span>@(_isEditMode ? UiText.Get("Web.SavingChanges") : UiText.Get("Web.CreatingYourEvent"))</span>
             }
             else if (_isEditMode)
             {
-                <span>Save changes</span>
+                <span>@UiText.Get("Web.SaveChanges")</span>
             }
             else if (Model!.IsGiftExchange)
             {
-                <span>Create and invite people</span>
+                <span>@UiText.Get("Web.CreateAndInvitePeople")</span>
                 <OpenWishIcon Name="arrow-right" Class="ms-2" />
             }
             else
             {
-                <span>Create event</span>
+                <span>@UiText.Get("Web.CreateEvent")</span>
             }
         </button>
     </div>
@@ -168,16 +168,16 @@
     }
     private bool IsSecretSantaStyle => string.Equals(Model?.GiftExchangeStyle, "SecretSanta", StringComparison.Ordinal);
     private string EventNamePlaceholder => IsSecretSantaStyle
-        ? "e.g. Family Secret Santa 2026"
-        : "e.g. Summer cabin gift swap";
+        ? UiText.Get("Web.EGFamilySecretSanta2026")
+        : UiText.Get("Web.EGSummerCabinGiftSwap");
     private string DescriptionPlaceholder => IsSecretSantaStyle
-        ? "Gift guidelines, gathering details, or anything your group should know"
-        : "What you are celebrating, gift guidelines, or anything your group should know";
-    private string DateLabel => Model?.IsGiftExchange == true ? "Gift exchange date" : "Celebration date";
+        ? UiText.Get("Web.GiftGuidelinesGatheringDetailsOrAnythingYourGroupShouldKnow")
+        : UiText.Get("Web.WhatYouAreCelebratingGiftGuidelinesOrAnythingYourGroupShouldKnow");
+    private string DateLabel => Model?.IsGiftExchange == true ? UiText.Get("Web.GiftExchangeDate") : UiText.Get("Web.CelebrationDate");
     private string DateHelpText => Model?.IsGiftExchange == true
-        ? "When gifts will be exchanged. Shown in each participant's local time."
-        : "Shown in each participant's local time.";
-    private string BudgetLabel => Model?.IsGiftExchange == true ? "Suggested budget per gift" : "Suggested budget";
+        ? UiText.Get("Web.WhenGiftsWillBeExchangedShownInEachParticipantsLocalTime")
+        : UiText.Get("Web.ShownInEachParticipantsLocalTime");
+    private string BudgetLabel => Model?.IsGiftExchange == true ? UiText.Get("Web.SuggestedBudgetPerGift") : UiText.Get("Web.SuggestedBudget");
 
     private void SelectGiftExchange()
     {

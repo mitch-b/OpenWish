@@ -5,13 +5,13 @@
 
 @rendermode InteractiveServer
 
-<PageTitle>Friends</PageTitle>
+<PageTitle>@UiText.Get("Web.Friends")</PageTitle>
 
 <div class="container page-shell">
-    <PageHeader Title="Friends"
-                Description="Connect with friends and choose who you share wishlists with." />
+    <PageHeader Title="@UiText.Get("Web.Friends")"
+                Description="@UiText.Get("Web.ConnectWithFriendsAndChooseWhoYouShareWishlistsWith")" />
 
-    <PageSections Label="Friends sections" Items="Sections" Active="@ActiveSection">
+    <PageSections Label="@UiText.Get("Web.FriendsSections")" Items="Sections" Active="@ActiveSection">
         <div class="page-section-panel" hidden="@(ActiveSection != "friends")">
             <FriendList @ref="_friendList" OnFriendRemoved="HandleFriendRemoved" />
         </div>
@@ -32,13 +32,13 @@
 </div>
 
 @code {
-    private static readonly PageSection[] Sections =
+    private static PageSection[] Sections =>
     [
-        new("friends", "My friends", "people"),
-        new("requests", "Requests", "envelope"),
-        new("invite", "Invite friends", "person-plus"),
-        new("in-person", "Connect in person", "people"),
-        new("circles", "Circles", "people"),
+        new("friends", UiText.Get("Web.MyFriends"), "people"),
+        new("requests", UiText.Get("Web.Requests"), "envelope"),
+        new("invite", UiText.Get("Web.InviteFriends"), "person-plus"),
+        new("in-person", UiText.Get("Web.ConnectInPerson"), "people"),
+        new("circles", UiText.Get("Web.Circles"), "people"),
     ];
 
     [SupplyParameterFromQuery(Name = "section")] public string? Section { get; set; }

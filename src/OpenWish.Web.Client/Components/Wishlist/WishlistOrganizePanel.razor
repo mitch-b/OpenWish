@@ -7,8 +7,8 @@
 <section class="organize @(_isOpen ? "is-open" : string.Empty)" aria-labelledby="organize-title" data-testid="organize-panel">
     <div class="organize-header">
         <div class="organize-heading">
-            <h2 id="organize-title" class="h6">Organize ideas</h2>
-            <p class="organize-intro">Select ideas to move or copy them to another list, set a priority, or tidy up in one step.</p>
+            <h2 id="organize-title" class="h6">@UiText.Get("Web.OrganizeIdeas")</h2>
+            <p class="organize-intro">@UiText.Get("Web.SelectIdeasToMoveOrCopyThemToAnotherListSetA")</p>
         </div>
         <button id="organize-toggle"
                 type="button"
@@ -17,7 +17,7 @@
                 aria-controls="organize-body"
                 disabled="@(Items.Count == 0 || !RendererInfo.IsInteractive)"
                 @onclick="Toggle">
-            <OpenWishIcon Name="list-check" /> @(_isOpen ? "Done" : "Select ideas")
+            <OpenWishIcon Name="list-check" /> @(_isOpen ? UiText.Get("Wishlist.DoneSelecting") : UiText.Get("Wishlist.SelectIdeas"))
         </button>
     </div>
 
@@ -31,8 +31,8 @@
                        checked="@AllSelected"
                        disabled="@_isBusy"
                        @onchange="ToggleAll" />
-                <label for="organize-select-all">@(Items.Count > MaxBatch ? $"Select first {MaxBatch} ideas" : $"Select all {Items.Count} {(Items.Count == 1 ? "idea" : "ideas")}")</label>
-                <span class="organize-count" role="status" aria-live="polite">@_selected.Count selected@(_selected.Count >= MaxBatch ? $" (limit {MaxBatch} at a time)" : string.Empty)</span>
+                <label for="organize-select-all">@(Items.Count > MaxBatch ? UiText.Get("Web.SelectFirstIdeas", MaxBatch) : UiText.Get("Web.SelectAll", Items.Count, (Items.Count == 1 ? "idea" : "ideas")))</label>
+                <span class="organize-count" role="status" aria-live="polite">@_selected.Count selected@(_selected.Count >= MaxBatch ? UiText.Get("Web.LimitAtATime", MaxBatch) : string.Empty)</span>
             </div>
 
             <ul class="organize-list">
@@ -49,26 +49,26 @@
                             <span class="organize-name">@item.Name</span>
                             @if (item.IsPinned)
                             {
-                                <span class="organize-tag">Most wanted</span>
+                                <span class="organize-tag">@UiText.Get("Web.MostWanted")</span>
                             }
                             @if (item.Priority.HasValue)
                             {
-                                <span class="organize-tag">@PriorityText(item.Priority.Value) priority</span>
+                                <span class="organize-tag">@UiText.Get("Wishlist.IdeaPriority", PriorityText(item.Priority.Value))</span>
                             }
                         </label>
                     </li>
                 }
             </ul>
 
-            <div class="organize-actions" role="group" aria-label="Actions for selected ideas">
+            <div class="organize-actions" role="group" aria-label="@UiText.Get("Web.ActionsForSelectedIdeas")">
                 <div class="organize-action">
-                    <label for="organize-target">Move or copy to</label>
+                    <label for="organize-target">@UiText.Get("Web.MoveOrCopyTo")</label>
                     <div class="organize-inline">
                         <select id="organize-target" class="form-select" disabled="@_isBusy" @bind="_targetId">
-                            <option value="">Choose a list</option>
+                            <option value="">@UiText.Get("Web.ChooseAList")</option>
                             @foreach (var list in Lists)
                             {
-                                <option value="@list.PublicId">@list.Name@(list.PublicId == WishlistId ? " (this list)" : string.Empty)</option>
+                                <option value="@list.PublicId">@list.Name@(list.PublicId == WishlistId ? UiText.Get("Web.ThisList") : string.Empty)</option>
                             }
                         </select>
                         <button id="organize-move"
@@ -76,71 +76,71 @@
                                 class="btn btn-outline-primary"
                                 disabled="@(!CanTransfer(copy: false))"
                                 @onclick="() => TransferAsync(false)">
-                            Move
+                            @UiText.Get("Web.Move")
                         </button>
                         <button id="organize-copy"
                                 type="button"
                                 class="btn btn-outline-primary"
                                 disabled="@(!CanTransfer(copy: true))"
                                 @onclick="() => TransferAsync(true)">
-                            Copy
+                            @UiText.Get("Web.Copy")
                         </button>
                     </div>
                 </div>
 
                 <div class="organize-action">
-                    <label for="organize-priority">Priority</label>
+                    <label for="organize-priority">@UiText.Get("Web.Priority2")</label>
                     <div class="organize-inline">
                         <select id="organize-priority" class="form-select" disabled="@_isBusy" @bind="_priority">
-                            <option value="1">High</option>
-                            <option value="2">Medium</option>
-                            <option value="3">Low</option>
+                            <option value="1">@UiText.Get("Web.High")</option>
+                            <option value="2">@UiText.Get("Web.Medium")</option>
+                            <option value="3">@UiText.Get("Web.Low")</option>
                         </select>
                         <button id="organize-set-priority"
                                 type="button"
                                 class="btn btn-outline-primary"
                                 disabled="@(_selected.Count == 0 || _isBusy)"
                                 @onclick="() => UpdateAsync(BulkWishlistItemAction.SetPriority)">
-                            Set priority
+                            @UiText.Get("Web.SetPriority")
                         </button>
                     </div>
                 </div>
 
                 <div class="organize-action">
-                    <span class="organize-label">Most wanted</span>
+                    <span class="organize-label">@UiText.Get("Web.MostWanted")</span>
                     <div class="organize-inline">
                         <button id="organize-pin"
                                 type="button"
                                 class="btn btn-outline-primary"
                                 disabled="@(_selected.Count == 0 || _isBusy)"
                                 @onclick="() => UpdateAsync(BulkWishlistItemAction.MarkMostWanted)">
-                            Mark
+                            @UiText.Get("Web.Mark")
                         </button>
                         <button id="organize-unpin"
                                 type="button"
                                 class="btn btn-outline-secondary"
                                 disabled="@(_selected.Count == 0 || _isBusy)"
                                 @onclick="() => UpdateAsync(BulkWishlistItemAction.ClearMostWanted)">
-                            Clear
+                            @UiText.Get("Web.Clear")
                         </button>
                     </div>
                 </div>
 
                 <div class="organize-action">
-                    <span class="organize-label">Remove</span>
+                    <span class="organize-label">@UiText.Get("Web.Remove")</span>
                     @if (_confirmingRemove)
                     {
                         <div class="organize-inline" role="alert">
-                            <span>Remove @_selected.Count @(_selected.Count == 1 ? "idea" : "ideas") permanently?</span>
+                            <span>@UiText.Get("Web.Remove") @_selected.Count @(_selected.Count == 1 ? "idea" : "ideas") permanently?</span>
                             <button id="organize-remove-confirm"
                                     type="button"
                                     class="btn btn-danger"
                                     disabled="@_isBusy"
                                     @onclick="() => UpdateAsync(BulkWishlistItemAction.Remove)">
-                                Yes, remove
+                                @UiText.Get("Web.YesRemove")
                             </button>
                             <button type="button" class="btn btn-outline-secondary" disabled="@_isBusy" @onclick="() => _confirmingRemove = false">
-                                Keep them
+                                @UiText.Get("Web.KeepThem")
                             </button>
                         </div>
                     }
@@ -152,7 +152,7 @@
                                     class="btn btn-outline-danger"
                                     disabled="@(_selected.Count == 0 || _isBusy)"
                                     @onclick="() => _confirmingRemove = true">
-                                Remove selected
+                                @UiText.Get("Web.RemoveSelected")
                             </button>
                         </div>
                     }
@@ -224,7 +224,7 @@
             }
             catch (Exception ex) when (ex is HttpRequestException or UnauthorizedAccessException)
             {
-                _error = "Your other lists could not be loaded. You can still change priority or remove ideas.";
+                _error = UiText.Get("Web.YourOtherListsCouldNotBeLoadedYouCanStillChangePriority");
             }
         }
     }
@@ -285,7 +285,7 @@
                     Copy = copy
                 },
                 CurrentUserId);
-            return $"{(copy ? "Copied" : "Moved")} {Count(result.AffectedCount)} to {result.TargetWishlistName}.";
+            return UiText.Get("Web.To2", (copy ? "Copied" : "Moved"), Count(result.AffectedCount), result.TargetWishlistName);
         });
     }
 
@@ -310,10 +310,10 @@
             var count = Count(result.AffectedCount);
             return action switch
             {
-                BulkWishlistItemAction.SetPriority => $"Set {count} to {PriorityText(int.Parse(_priority)).ToLowerInvariant()} priority.",
-                BulkWishlistItemAction.MarkMostWanted => $"Marked {count} as most wanted.",
-                BulkWishlistItemAction.ClearMostWanted => $"Cleared most wanted on {count}.",
-                _ => $"Removed {count}."
+                BulkWishlistItemAction.SetPriority => UiText.Get("Web.SetToPriority", count, PriorityText(int.Parse(_priority)).ToLowerInvariant()),
+                BulkWishlistItemAction.MarkMostWanted => UiText.Get("Web.MarkedAsMostWanted2", count),
+                BulkWishlistItemAction.ClearMostWanted => UiText.Get("Web.ClearedMostWantedOn", count),
+                _ => UiText.Get("Web.Removed", count)
             };
         });
     }
@@ -335,7 +335,7 @@
         }
         catch (Exception ex) when (ex is HttpRequestException or KeyNotFoundException or UnauthorizedAccessException)
         {
-            _error = "That change could not be saved. Refresh your ideas and try again.";
+            _error = UiText.Get("Web.ThatChangeCouldNotBeSavedRefreshYourIdeasAndTryAgain");
             _selected.Clear();
             await OnChanged.InvokeAsync(string.Empty);
         }
@@ -349,8 +349,8 @@
 
     private static string PriorityText(int priority) => priority switch
     {
-        1 => "High",
-        2 => "Medium",
-        _ => "Low"
+        1 => UiText.Get("Wishlist.PriorityHigh"),
+        2 => UiText.Get("Wishlist.PriorityMedium"),
+        _ => UiText.Get("Wishlist.PriorityLow")
     };
 }

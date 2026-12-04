@@ -4,6 +4,29 @@
     border-bottom: 1px solid var(--color-nav-header-border);
 }
 
+.language-switcher {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding-inline: 0.8rem;
+}
+
+.language-switcher select {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+}
+
+.language-switcher button {
+    display: grid;
+    flex: 0 0 2.75rem;
+    min-height: 2.75rem;
+    place-items: center;
+    padding: 0;
+    color: var(--color-nav-text);
+    font-size: 1rem;
+}
+
 .navbar-brand {
     display: inline-flex;
     align-items: center;

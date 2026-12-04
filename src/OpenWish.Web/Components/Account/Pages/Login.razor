@@ -16,34 +16,34 @@
 @inject IWebHostEnvironment Environment
 @inject IOptions<OpenWishSettings> OpenWishSettings
 
-<PageTitle>Sign in</PageTitle>
+<PageTitle>@UiText.Get("Web.SignIn")</PageTitle>
 
 <div class="auth-page auth-page-login">
 <header class="auth-heading">
     <span class="auth-mark"><OpenWishIcon Name="gift" /></span>
     <div>
-        <h1>Welcome back</h1>
-        <p>@(string.IsNullOrWhiteSpace(InvitedEmail) ? "Sign in to your wishlists, events, and gift exchanges." : "Sign in with your invited email. We'll bring you back to your invitation.")</p>
+        <h1>@UiText.Get("Web.WelcomeBack")</h1>
+        <p>@(string.IsNullOrWhiteSpace(InvitedEmail) ? UiText.Get("Web.SignInToYourWishlistsEventsAndGiftExchanges") : UiText.Get("Web.SignInWithYourInvitedEmailWellBringYouBackToYour"))</p>
     </div>
 </header>
 <p class="guest-access-choice" data-guest-access-choice data-testid="login-without-account" hidden>
     <OpenWishIcon Name="person-circle" />
-    <span>No account yet? <a href="/guest" data-enhance-nav="false">Continue without an account</a> to accept and see your own match.</span>
+    <span>@UiText.Get("Web.NoAccountYet") <a href="/guest" data-enhance-nav="false">@UiText.Get("Web.ContinueWithoutAnAccount")</a> @UiText.Get("Web.ToAcceptAndSeeYourOwnMatch")</span>
 </p>
         <section class="auth-card">
             <ExternalLoginPicker />
             <StatusMessage Message="@errorMessage" />
             <EditForm Model="Input" method="post" OnValidSubmit="LoginUser" FormName="login">
                 <DataAnnotationsValidator />
-                <h2>Sign in with email</h2>
+                <h2>@UiText.Get("Web.SignInWithEmail")</h2>
                 <ValidationSummary class="text-danger" role="alert" />
                 <div class="mb-3">
-                    <label for="Input.Email" class="form-label">Email</label>
+                    <label for="Input.Email" class="form-label">@UiText.Get("Web.Email")</label>
                     <InputText type="email" inputmode="email" @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
                     <ValidationMessage For="() => Input.Email" class="text-danger" />
                 </div>
                 <div class="mb-2">
-                    <label for="Input.Password" class="form-label">Password</label>
+                    <label for="Input.Password" class="form-label">@UiText.Get("Web.Password")</label>
                     <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" />
                     <ValidationMessage For="() => Input.Password" class="text-danger" />
                 </div>
@@ -53,45 +53,45 @@
                                        id="remember-me"
                                        class="darker-border-checkbox form-check-input"
                                        aria-describedby="remember-me-help" />
-                        Remember me
+                        @UiText.Get("Account.RememberMe")
                     </label>
                     <div id="remember-me-help" class="form-text">
-                        Keep me signed in on this device. Avoid this on shared devices.
+                        @UiText.Get("Web.KeepMeSignedInOnThisDeviceAvoidThisOnSharedDevices")
                     </div>
                 </div>
-                <button type="submit" class="w-100 btn btn-lg btn-primary">Sign in</button>
+                <button type="submit" class="w-100 btn btn-lg btn-primary">@UiText.Get("Web.SignIn")</button>
                 <div class="auth-help">
-                    <h3 class="h6">Need help signing in?</h3>
+                    <h3 class="h6">@UiText.Get("Web.NeedHelpSigningIn")</h3>
                     <ul>
-                        <li><a href="Account/ForgotPassword">Reset your password</a></li>
-                        <li><a href="@(NavigationManager.GetUriWithQueryParameters("Account/ResendEmailConfirmation", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl, ["email"] = InvitedEmail }))">Resend your confirmation email</a></li>
+                        <li><a href="Account/ForgotPassword">@UiText.Get("Web.ResetYourPassword")</a></li>
+                        <li><a href="@(NavigationManager.GetUriWithQueryParameters("Account/ResendEmailConfirmation", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl, ["email"] = InvitedEmail }))">@UiText.Get("Web.ResendYourConfirmationEmail")</a></li>
                     </ul>
                 </div>
             </EditForm>
         </section>
         <p class="auth-switch">
-            New to OpenWish?
-            <a data-enhance-nav="false" data-carry-guest-access href="@(NavigationManager.GetUriWithQueryParameters("Account/Register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl, ["email"] = InvitedEmail }))">Create an account</a>
+            @UiText.Get("Web.NewToOpenWish")
+            <a data-enhance-nav="false" data-carry-guest-access href="@(NavigationManager.GetUriWithQueryParameters("Account/Register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl, ["email"] = InvitedEmail }))">@UiText.Get("Web.CreateAnAccount")</a>
         </p>
 
 @if (Environment.IsDevelopment() && OpenWishSettings.Value.EnableDevelopmentLogin)
 {
     <section class="mt-4 demo-account-panel">
         <div class="alert alert-info">
-            <h2 class="h4">Local demo accounts</h2>
-            <p>Choose a seeded persona. No password is required in this isolated Development environment.</p>
+            <h2 class="h4">@UiText.Get("Web.LocalDemoAccounts")</h2>
+            <p>@UiText.Get("Web.ChooseASeededPersonaNoPasswordIsRequiredInThisIsolatedDevelopment")</p>
             <div class="d-flex flex-wrap gap-2">
                 <form method="post" action="@BuildDevelopmentLoginUrl("owner")">
-                    <button type="submit" class="btn btn-primary">Sign in as AlexDemo (organizer)</button>
+                    <button type="submit" class="btn btn-primary">@UiText.Get("Web.SignInAsAlexDemoOrganizer")</button>
                 </form>
                 <form method="post" action="@BuildDevelopmentLoginUrl("friend")">
-                    <button type="submit" class="btn btn-outline-primary">Sign in as JordanDemo (friend)</button>
+                    <button type="submit" class="btn btn-outline-primary">@UiText.Get("Web.SignInAsJordanDemoFriend")</button>
                 </form>
                 <form method="post" action="@BuildDevelopmentLoginUrl("friend2")">
-                    <button type="submit" class="btn btn-outline-primary">Sign in as CaseyDemo (friend)</button>
+                    <button type="submit" class="btn btn-outline-primary">@UiText.Get("Web.SignInAsCaseyDemoFriend")</button>
                 </form>
                 <form method="post" action="@BuildDevelopmentLoginUrl("guest")">
-                    <button type="submit" class="btn btn-outline-primary">Sign in as TaylorDemo (invitee)</button>
+                    <button type="submit" class="btn btn-outline-primary">@UiText.Get("Web.SignInAsTaylorDemoInvitee")</button>
                 </form>
             </div>
         </div>
@@ -157,21 +157,23 @@
         }
         else
         {
-            errorMessage = "Error: We couldn't sign you in. Check your email and password, or use the reset password link below.";
+            errorMessage = "Error: " + UiText.Get("Web.WeCouldntSignYouInCheckYourEmailAndPasswordOrUse");
         }
     }
 
     private sealed class InputModel
     {
-        [Required]
-        [EmailAddress]
+        [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
+        [EmailAddress(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.EmailAddress))]
+        [Display(Name = nameof(ValidationText.DisplayEmail), ResourceType = typeof(ValidationText))]
         public string Email { get; set; } = "";
 
-        [Required]
+        [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
         [DataType(DataType.Password)]
+        [Display(Name = nameof(ValidationText.DisplayPassword), ResourceType = typeof(ValidationText))]
         public string Password { get; set; } = "";
 
-        [Display(Name = "Remember me?")]
+        [Display(Name = nameof(ValidationText.DisplayRemember), ResourceType = typeof(ValidationText))]
         public bool RememberMe { get; set; }
     }
 }

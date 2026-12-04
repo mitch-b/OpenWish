@@ -4,15 +4,15 @@
 
 @if (_error)
 {
-    <p class="text-muted" role="status">Couldn't load linked gift ideas. Deleting the event won't delete them.</p>
+    <p class="text-muted" role="status">@UiText.Get("Web.CouldntLoadLinkedGiftIdeasDeletingTheEventWontDeleteThem")</p>
 }
 else if (_wishlists is null)
 {
-    <p role="status">Loading linked gift ideas...</p>
+    <p role="status">@UiText.Get("Web.LoadingLinkedGiftIdeas")</p>
 }
 else
 {
-    <DeleteGiftPreview Wishlists="@_wishlists" Heading="Gift ideas from linked wishlists (kept)" />
+    <DeleteGiftPreview Wishlists="@_wishlists" Heading="@UiText.Get("Web.GiftIdeasFromLinkedWishlistsKept")" />
 }
 
 @code {

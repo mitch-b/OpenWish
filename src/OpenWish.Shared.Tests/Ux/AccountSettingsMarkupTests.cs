@@ -98,6 +98,6 @@ public class AccountSettingsMarkupTests
 
         var root = directory?.FullName
             ?? throw new DirectoryNotFoundException("Could not locate OpenWish.slnx.");
-        return File.ReadAllText(Path.Combine([root, "OpenWish.Web", "Components", "Account", .. segments]));
+        return MarkupSource.Read(Path.Combine([root, "OpenWish.Web", "Components", "Account", .. segments]));
     }
 }

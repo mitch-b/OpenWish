@@ -244,7 +244,7 @@ public class FriendJoinServiceTests
     {
         public List<(string UserId, string Message)> Sent { get; } = [];
 
-        public Task<NotificationModel> CreateNotificationAsync(string userId, string message)
+        public Task<NotificationModel> CreateNotificationAsync(string userId, string message, NotificationText? text = null)
         {
             Sent.Add((userId, message));
             return Task.FromResult(new NotificationModel());
@@ -252,7 +252,7 @@ public class FriendJoinServiceTests
 
         public Task<IEnumerable<NotificationModel>> GetUserNotificationsAsync(string userId, bool includeRead = false) => throw new NotImplementedException();
         public Task<int> GetUnreadNotificationCountAsync(string userId) => throw new NotImplementedException();
-        public Task<NotificationModel> CreateNotificationAsync(string senderUserId, string targetUserId, string title, string message, string type, NotificationActionModel? action = null) => throw new NotImplementedException();
+        public Task<NotificationModel> CreateNotificationAsync(string senderUserId, string targetUserId, string title, string message, string type, NotificationActionModel? action = null, NotificationText? text = null) => throw new NotImplementedException();
         public Task<bool> MarkNotificationAsReadAsync(string notificationPublicId, string userId) => throw new NotImplementedException();
         public Task<bool> MarkAllNotificationsAsReadAsync(string userId) => throw new NotImplementedException();
         public Task<bool> DeleteNotificationAsync(string notificationPublicId, string userId) => throw new NotImplementedException();

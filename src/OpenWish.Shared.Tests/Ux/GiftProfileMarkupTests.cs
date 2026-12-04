@@ -57,6 +57,6 @@ public class GiftProfileMarkupTests
         }
 
         var root = directory?.FullName ?? throw new DirectoryNotFoundException("Could not locate OpenWish.slnx.");
-        return File.ReadAllText(Path.Combine([root, .. parts])).Replace("\r\n", "\n", StringComparison.Ordinal);
+        return MarkupSource.Read(Path.Combine([root, .. parts])).Replace("\r\n", "\n", StringComparison.Ordinal);
     }
 }

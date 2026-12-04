@@ -21,13 +21,13 @@
                 <span class="pending-invitations-icon" aria-hidden="true"><OpenWishIcon Name="envelope" /></span>
                 <div>
                     <h2 class="pending-invitations-title" id="pending-invitations-title">
-                        Pending invitations
+                        @UiText.Get("Web.PendingInvitations")
                         @if (_invitations?.Any() == true)
                         {
                             <span class="pending-invitations-count">@_invitations.Count()</span>
                         }
                     </h2>
-                    <p class="pending-invitations-hint">Accept to see the event and share your wishlist with the group.</p>
+                    <p class="pending-invitations-hint">@UiText.Get("Web.AcceptToSeeTheEventAndShareYourWishlistWithTheGroup")</p>
                 </div>
             </div>
 
@@ -35,7 +35,7 @@
             {
                 <div class="pending-invitations-loading" role="status">
                     <div class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></div>
-                    <span>Loading invitations...</span>
+                    <span>@UiText.Get("Web.LoadingInvitations")</span>
                 </div>
             }
             else if (!string.IsNullOrWhiteSpace(_loadError))
@@ -44,7 +44,7 @@
                     <p class="mb-2">@_loadError</p>
                     <button class="btn btn-outline-danger btn-sm" type="button"
                             disabled="@(!RendererInfo.IsInteractive)" @onclick="LoadInvitations">
-                        Try again
+                        @UiText.Get("Web.TryAgain")
                     </button>
                 </div>
             }
@@ -63,7 +63,7 @@
                                 <p class="pending-invitation-meta">
                                     @if (invitation.Event?.Date != null)
                                     {
-                                        <span><OpenWishIcon Name="calendar-event" /> @invitation.Event.Date.ToString("ddd, MMM d, yyyy")</span>
+                                        <span><OpenWishIcon Name="calendar-event" /> @invitation.Event.Date.ToString(UiText.Get("Date.WeekdayDate"))</span>
                                         @if (!EventCountdown.IsPast(invitation.Event.Date, DateTimeOffset.UtcNow))
                                         {
                                             <span class="pending-invitation-countdown">@EventCountdown.Badge(invitation.Event.Date, DateTimeOffset.UtcNow)</span>
@@ -71,7 +71,7 @@
                                     }
                                     @if (!string.IsNullOrEmpty(invitation.Event?.CreatedBy?.UserName))
                                     {
-                                        <span>Invited by @invitation.Event.CreatedBy.UserName</span>
+                                        <span>@UiText.Get("Web.InvitedBy") @invitation.Event.CreatedBy.UserName</span>
                                     }
                                 </p>
                             </div>
@@ -80,15 +80,15 @@
                                 {
                                     <div id="decline-invitation-@invitation.PublicId" role="group"
                                          class="pending-invitation-confirm"
-                                         aria-label="Confirm declining @(invitation.Event?.Name ?? "this event")">
-                                        <p class="pending-invitation-confirm-text">Decline this invitation? It will be removed from your list.</p>
+                                         aria-label="@UiText.Get("Web.ConfirmDecliningEvent", invitation.Event?.Name ?? UiText.Get("Web.ThisEvent"))">
+                                        <p class="pending-invitation-confirm-text">@UiText.Get("Web.DeclineThisInvitationItWillBeRemovedFromYourList")</p>
                                         <button class="btn btn-outline-secondary"
                                                 type="button"
                                                 aria-expanded="true"
                                                 aria-controls="decline-invitation-@invitation.PublicId"
                                                 @onclick="CancelDecline"
                                                 disabled="@(!RendererInfo.IsInteractive || IsProcessing(invitation.PublicId))">
-                                            Keep invitation
+                                            @UiText.Get("Web.KeepInvitation")
                                         </button>
                                         <button class="btn btn-danger"
                                                 type="button"
@@ -97,11 +97,11 @@
                                             @if (IsProcessing(invitation.PublicId) && _processingAction == "decline")
                                             {
                                                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                                                <span>Declining...</span>
+                                                <span>@UiText.Get("Web.Declining")</span>
                                             }
                                             else
                                             {
-                                                <span>Confirm decline</span>
+                                                <span>@UiText.Get("Web.ConfirmDecline")</span>
                                             }
                                         </button>
                                     </div>
@@ -114,7 +114,7 @@
                                             aria-controls="decline-invitation-@invitation.PublicId"
                                             @onclick="() => ConfirmDecline(invitation.PublicId)"
                                             disabled="@(!RendererInfo.IsInteractive || IsProcessing(invitation.PublicId))">
-                                        Decline
+                                        @UiText.Get("Web.Decline")
                                     </button>
                                     <button class="btn btn-primary"
                                             type="button"
@@ -123,12 +123,12 @@
                                         @if (IsProcessing(invitation.PublicId) && _processingAction == "accept")
                                         {
                                             <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                                            <span>Accepting...</span>
+                                            <span>@UiText.Get("Web.Accepting")</span>
                                         }
                                         else
                                         {
                                             <OpenWishIcon Name="check-lg" />
-                                            <span>Accept</span>
+                                            <span>@UiText.Get("Web.Accept")</span>
                                         }
                                     </button>
                                 }
@@ -175,7 +175,7 @@
             _userId ??= await UserContextService.GetUserIdAsync();
             if (string.IsNullOrWhiteSpace(_userId))
             {
-                _loadError = "Sign in again to load pending invitations.";
+                _loadError = UiText.Get("Web.SignInAgainToLoadPendingInvitations");
                 return;
             }
 
@@ -185,7 +185,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load pending event invitations.");
-            _loadError = "Pending invitations could not be loaded. Try again.";
+            _loadError = UiText.Get("Web.PendingInvitationsCouldNotBeLoadedTryAgain");
         }
         finally
         {
@@ -210,7 +210,7 @@
             var success = await EventService.AcceptEventInvitationByPublicIdAsync(invitation.PublicId, _userId);
             if (!success)
             {
-                _actionError = $"{GetEventName(invitation)} could not be accepted. Try again.";
+                _actionError = UiText.Get("Web.CouldNotBeAcceptedTryAgain", GetEventName(invitation));
                 return;
             }
 
@@ -229,7 +229,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to accept event invitation {InvitationPublicId}.", invitation.PublicId);
-            _actionError = $"{GetEventName(invitation)} could not be accepted. Try again.";
+            _actionError = UiText.Get("Web.CouldNotBeAcceptedTryAgain", GetEventName(invitation));
         }
         finally
         {
@@ -252,7 +252,7 @@
             var success = await EventService.RejectEventInvitationByPublicIdAsync(invitation.PublicId, _userId);
             if (!success)
             {
-                _actionError = $"{GetEventName(invitation)} could not be declined. Try again.";
+                _actionError = UiText.Get("Web.CouldNotBeDeclinedTryAgain", GetEventName(invitation));
                 return;
             }
 
@@ -267,7 +267,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to decline event invitation {InvitationPublicId}.", invitation.PublicId);
-            _actionError = $"{GetEventName(invitation)} could not be declined. Try again.";
+            _actionError = UiText.Get("Web.CouldNotBeDeclinedTryAgain", GetEventName(invitation));
         }
         finally
         {
@@ -282,5 +282,5 @@
     private void CancelDecline() => _pendingDeclinePublicId = null;
 
     private static string GetEventName(EventUserModel invitation) =>
-        invitation.Event?.Name ?? "This invitation";
+        invitation.Event?.Name ?? UiText.Get("Web.ThisInvitation");
 }

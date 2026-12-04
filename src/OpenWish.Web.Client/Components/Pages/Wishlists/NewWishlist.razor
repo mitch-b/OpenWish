@@ -10,14 +10,14 @@
 
 @rendermode InteractiveServer
 
-<PageTitle>Create a wishlist</PageTitle>
+<PageTitle>@UiText.Get("Web.CreateAWishlist")</PageTitle>
 
 <div class="container page-shell">
-    <PageHeader Title="Create a wishlist"
-                Description="Name your list, keep it private to start, then add your first idea.">
+    <PageHeader Title="@UiText.Get("Web.CreateAWishlist")"
+                Description="@UiText.Get("Web.NameYourListKeepItPrivateToStartThenAddYourFirst")">
         <Actions>
             <a href="/wishlists" class="btn btn-outline-secondary page-header-back">
-                <OpenWishIcon Name="arrow-left" /> Back to wishlists
+                <OpenWishIcon Name="arrow-left" /> @UiText.Get("Web.BackToWishlists")
             </a>
         </Actions>
     </PageHeader>
@@ -58,7 +58,7 @@
             if (userId is null)
             {
                 Logger.LogError("Could not determine UserId from new Wishlist page.");
-                _errorMessage = "We couldn't confirm your account. Please sign in again.";
+                _errorMessage = UiText.Get("Web.WeCouldntConfirmYourAccountPleaseSignInAgain");
                 return;
             }
 
@@ -69,7 +69,7 @@
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to create wishlist");
-            _errorMessage = "We couldn't create the wishlist. Review the details and try again.";
+            _errorMessage = UiText.Get("Web.WeCouldntCreateTheWishlistReviewTheDetailsAndTryAgain");
         }
         finally
         {

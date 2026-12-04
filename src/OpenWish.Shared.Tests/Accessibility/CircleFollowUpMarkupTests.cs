@@ -72,6 +72,6 @@ public class CircleFollowUpMarkupTests
         var root = directory?.FullName
             ?? throw new DirectoryNotFoundException("Could not locate OpenWish.slnx.");
         var relative = segments[0] is "Services" ? segments : ["Components", .. segments];
-        return File.ReadAllText(Path.Combine([root, "OpenWish.Web.Client", .. relative]));
+        return MarkupSource.Read(Path.Combine([root, "OpenWish.Web.Client", .. relative]));
     }
 }

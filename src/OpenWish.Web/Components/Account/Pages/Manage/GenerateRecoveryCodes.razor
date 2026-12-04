@@ -8,7 +8,7 @@
 @inject IdentityRedirectManager RedirectManager
 @inject ILogger<GenerateRecoveryCodes> Logger
 
-<PageTitle>Replace recovery codes</PageTitle>
+<PageTitle>@UiText.Get("Web.ReplaceRecoveryCodes")</PageTitle>
 
 @if (recoveryCodes is not null)
 {
@@ -16,17 +16,17 @@
 }
 else
 {
-    <h2>Replace recovery codes</h2>
+    <h2>@UiText.Get("Web.ReplaceRecoveryCodes")</h2>
     <div class="alert alert-warning" role="alert">
-        <strong>Your current recovery codes will stop working immediately.</strong>
-        The authenticator app connected to your account will continue to work.
+        <strong>@UiText.Get("Web.YourCurrentRecoveryCodesWillStopWorkingImmediately")</strong>
+        @UiText.Get("Web.TheAuthenticatorAppConnectedToYourAccountWillContinueToWork")
     </div>
-    <p>Replace the codes only if you have lost them, used most of them, or believe someone else has seen them.</p>
+    <p>@UiText.Get("Web.ReplaceTheCodesOnlyIfYouHaveLostThemUsedMostOf")</p>
     <form @formname="generate-recovery-codes" @onsubmit="OnSubmitAsync" method="post">
         <AntiforgeryToken />
         <div class="d-flex flex-column flex-sm-row gap-2 account-actions">
-            <a class="btn btn-outline-secondary" href="Account/Manage/TwoFactorAuthentication">Keep current recovery codes</a>
-            <button class="btn btn-danger" type="submit">Replace recovery codes</button>
+            <a class="btn btn-outline-secondary" href="Account/Manage/TwoFactorAuthentication">@UiText.Get("Web.KeepCurrentRecoveryCodes")</a>
+            <button class="btn btn-danger" type="submit">@UiText.Get("Web.ReplaceRecoveryCodes")</button>
         </div>
     </form>
 }
@@ -54,7 +54,7 @@ else
     {
         var userId = await UserManager.GetUserIdAsync(user);
         recoveryCodes = await UserManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 10);
-        message = "Your new recovery codes are ready. Your previous codes no longer work.";
+        message = UiText.Get("Web.YourNewRecoveryCodesAreReadyYourPreviousCodesNoLongerWork");
 
         Logger.LogInformation("User with ID '{UserId}' has generated new 2FA recovery codes.", userId);
     }

@@ -1,4 +1,4 @@
-using System.Globalization;
+using OpenWish.Shared.Localization;
 
 namespace OpenWish.Shared.Dashboard;
 
@@ -10,27 +10,27 @@ public static class NotificationTime
         var elapsed = now - date;
         if (elapsed < TimeSpan.FromMinutes(1))
         {
-            return "Just now";
+            return UiText.Get("Relative.Now");
         }
 
         if (elapsed < TimeSpan.FromHours(1))
         {
-            return $"{(int)elapsed.TotalMinutes} min ago";
+            return UiText.Get("Relative.MinutesAgo", (int)elapsed.TotalMinutes);
         }
 
         if (elapsed < TimeSpan.FromDays(1))
         {
             var hours = (int)elapsed.TotalHours;
-            return hours == 1 ? "1 hour ago" : $"{hours} hours ago";
+            return UiText.Plural("Relative.HoursAgo", hours);
         }
 
         if (elapsed < TimeSpan.FromDays(7))
         {
             var days = (int)elapsed.TotalDays;
-            return days == 1 ? "1 day ago" : $"{days} days ago";
+            return UiText.Plural("Relative.DaysAgo", days);
         }
 
-        var format = date.Year == now.Year ? "MMM d" : "MMM d, yyyy";
-        return date.UtcDateTime.ToString(format, CultureInfo.InvariantCulture);
+        var format = date.Year == now.Year ? "Date.MonthDayShort" : "Date.ShortDate";
+        return date.UtcDateTime.ToString(UiText.Get(format));
     }
 }

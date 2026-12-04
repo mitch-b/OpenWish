@@ -1,5 +1,5 @@
-using System.Globalization;
 using System.Text;
+using OpenWish.Shared.Localization;
 
 namespace OpenWish.Shared.Models;
 
@@ -32,7 +32,7 @@ public static class WishlistText
 
         if (ideas.Count == 0)
         {
-            builder.Append("No ideas yet.\n");
+            builder.Append(UiText.Get("Copy.NoWishlistIdeas")).Append('\n');
         }
 
         if (!string.IsNullOrWhiteSpace(wishlistUrl))
@@ -45,7 +45,6 @@ public static class WishlistText
 
     private static string FormatPrice(decimal price)
     {
-        var text = price.ToString("C", CultureInfo.GetCultureInfo("en-US"));
-        return text.EndsWith(".00", StringComparison.Ordinal) ? text[..^3] : text;
+        return UiText.Money(price, includeCents: price != decimal.Truncate(price));
     }
 }

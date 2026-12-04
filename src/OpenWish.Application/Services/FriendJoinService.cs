@@ -190,7 +190,8 @@ public class FriendJoinService(IDbContextFactory<ApplicationDbContext> contextFa
 
         try
         {
-            await _notificationService.CreateNotificationAsync(ownerId, $"{redeemerName} connected with you in person.");
+            await _notificationService.CreateNotificationAsync(ownerId, $"{redeemerName} connected with you in person.",
+                new NotificationText("InPerson", redeemerName));
         }
         catch
         {

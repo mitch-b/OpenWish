@@ -13,8 +13,8 @@
         <div class="social-heading">
             <span class="social-heading-icon"><OpenWishIcon Name="people" /></span>
             <div>
-                <h2 id="friend-suggestions-heading">People you already share with</h2>
-                <p>Suggested only because you're in the same events or wishlists. Nobody else is shown.</p>
+                <h2 id="friend-suggestions-heading">@UiText.Get("Web.PeopleYouAlreadyShareWith")</h2>
+                <p>@UiText.Get("Web.SuggestedOnlyBecauseYoureInTheSameEventsOrWishlistsNobodyElse")</p>
             </div>
         </div>
 
@@ -34,17 +34,17 @@
                         <button class="btn btn-outline-primary"
                                 type="button"
                                 disabled="@(!RendererInfo.IsInteractive || _sendingTo is not null)"
-                                aria-label="Send friend request to @suggestion.UserName"
+                                aria-label="@UiText.Get("Web.SendRequestTo", suggestion.UserName)"
                                 @onclick="() => SendRequest(suggestion)">
                             @if (_sendingTo == suggestion.UserId)
                             {
                                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                                <span>Sending request...</span>
+                                <span>@UiText.Get("Web.SendingRequest")</span>
                             }
                             else
                             {
                                 <OpenWishIcon Name="person-plus" />
-                                <span>Add friend</span>
+                                <span>@UiText.Get("Web.AddFriend")</span>
                             }
                         </button>
                     </li>
@@ -107,13 +107,13 @@
         {
             await FriendService.SendFriendRequestAsync(_userId, suggestion.UserId);
             _suggestions.Remove(suggestion);
-            _statusMessage = $"Friend request sent to {suggestion.UserName}. Follow it under Sent requests.";
+            _statusMessage = UiText.Get("Web.FriendRequestSentToFollowItUnderSentRequests", suggestion.UserName);
             await OnRequestSent.InvokeAsync();
         }
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Friend request from a suggestion failed.");
-            _errorMessage = $"We couldn't send a request to {suggestion.UserName}. Try again.";
+            _errorMessage = UiText.Get("Web.WeCouldntSendARequestToTryAgain", suggestion.UserName);
         }
         finally
         {

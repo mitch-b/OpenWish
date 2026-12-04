@@ -15,7 +15,7 @@
     <button class="btn btn-link text-decoration-none notification-bell @(_unreadCount > 0 ? "has-unread" : null)"
             @onclick="ToggleFlyout"
             @onclick:stopPropagation="true"
-            aria-label="@(_unreadCount > 0 ? $"Notifications, {_unreadCount} unread" : "Notifications")"
+            aria-label="@(_unreadCount > 0 ? UiText.Get("Web.NotificationsUnread", _unreadCount) : UiText.Get("Web.Notifications"))"
             aria-expanded="@(_isVisible ? "true" : "false")"
             aria-controls="notification-flyout"
             disabled="@(!RendererInfo.IsInteractive)"
@@ -43,7 +43,7 @@
             <div class="notification-sheet">
                 <div class="notification-header">
                     <div class="notification-header-text">
-                        <h2 class="notification-heading" id="notification-flyout-title">Notifications</h2>
+                        <h2 class="notification-heading" id="notification-flyout-title">@UiText.Get("Web.Notifications")</h2>
                         <p class="notification-subheading" id="notification-flyout-description">@GetSummary()</p>
                     </div>
                     @if (_notifications?.Any(n => !n.IsRead) == true)
@@ -57,19 +57,19 @@
                             @if (_isMarkingAll)
                             {
                                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                                <span>Marking as read…</span>
+                                <span>@UiText.Get("Web.MarkingAsRead")</span>
                             }
                             else
                             {
                                 <OpenWishIcon Name="check-lg" />
-                                <span>Mark all as read</span>
+                                <span>@UiText.Get("Web.MarkAllAsRead")</span>
                             }
                         </button>
                     }
                     <button type="button"
                             class="btn btn-sm notification-icon-button notification-close"
                             id="notification-close-button"
-                            aria-label="Close notifications"
+                            aria-label="@UiText.Get("Web.CloseNotifications")"
                             data-dialog-close
                             data-dialog-initial-focus="@(_notifications?.Any(n => !n.IsRead) != true)"
                             @onclick="CloseFlyout">
@@ -94,12 +94,12 @@
                     {
                         <div class="notification-state" role="status">
                             <div class="spinner-border spinner-border-sm" aria-hidden="true"></div>
-                            <p class="notification-state-text">Loading notifications…</p>
+                            <p class="notification-state-text">@UiText.Get("Web.LoadingNotifications")</p>
                         </div>
                     }
                     else if (_notifications?.Any() == true)
                     {
-                        <ul class="notification-list" aria-label="Notifications">
+                        <ul class="notification-list" aria-label="@UiText.Get("Web.Notifications")">
                             @foreach (var notification in _notifications.Take(_visibleCount))
                             {
                                 <li class="notification-item @(notification.IsRead ? "read" : "unread")">
@@ -108,7 +108,7 @@
                                         <p class="notification-title">
                                             @if (!notification.IsRead)
                                             {
-                                                <span class="visually-hidden">Unread: </span>
+                                                <span class="visually-hidden">@UiText.Get("Web.Unread") </span>
                                             }
                                             @(string.IsNullOrWhiteSpace(notification.Title) ? "Notification" : notification.Title)
                                         </p>
@@ -118,7 +118,7 @@
                                         }
                                         <time class="notification-date"
                                               datetime="@notification.Date.UtcDateTime.ToString("O")"
-                                              title="@notification.Date.UtcDateTime.ToString("MMM d, yyyy HH:mm") UTC">@NotificationTime.Describe(notification.Date, DateTimeOffset.UtcNow)</time>
+                                              title="@notification.Date.UtcDateTime.ToString(UiText.Get("Date.UtcDateShort")) UTC">@NotificationTime.Describe(notification.Date, DateTimeOffset.UtcNow)</time>
                                         @if (notification.Action is { } action && ((action.Options?.Count ?? 0) > 0 || !string.IsNullOrWhiteSpace(action.NavigateTo)))
                                         {
                                             <div class="notification-cta">
@@ -166,8 +166,8 @@
                                         {
                                             <button type="button"
                                                     class="btn btn-sm notification-icon-button notification-mark-read"
-                                                    aria-label="@($"Mark {GetNotificationName(notification)} as read")"
-                                                    title="Mark as read"
+                                                    aria-label="@(UiText.Get("Web.MarkAsRead2", GetNotificationName(notification)))"
+                                                    title="@UiText.Get("Web.MarkAsRead")"
                                                     disabled="@_isMarkingRead"
                                                     @onclick="() => MarkReadFromButton(notification)"
                                                     @onclick:stopPropagation="true">
@@ -176,8 +176,8 @@
                                         }
                                         <button type="button"
                                                 class="btn btn-sm notification-icon-button notification-delete"
-                                                aria-label="Delete notification"
-                                                title="Delete"
+                                                aria-label="@UiText.Get("Web.DeleteNotification")"
+                                                title="@UiText.Get("Web.Delete")"
                                                 @onclick="() => ShowDeleteConfirmation(notification)"
                                                 @onclick:stopPropagation="true">
                                             <OpenWishIcon Name="trash3" />
@@ -190,8 +190,8 @@
                         @if (_notifications.Count() > _visibleCount)
                         {
                             <div class="notification-more">
-                                <p class="notification-more-text">Showing @_visibleCount of @_notifications.Count()</p>
-                                <button type="button" class="btn btn-sm btn-outline-primary" @onclick="ShowMore">Show more</button>
+                                <p class="notification-more-text">@UiText.Get("Web.Showing") @_visibleCount of @_notifications.Count()</p>
+                                <button type="button" class="btn btn-sm btn-outline-primary" @onclick="ShowMore">@UiText.Get("Web.ShowMore")</button>
                             </div>
                         }
                     }
@@ -199,8 +199,8 @@
                     {
                         <div class="notification-state notification-empty">
                             <span class="notification-empty-icon" aria-hidden="true"><OpenWishIcon Name="bell" /></span>
-                            <p class="notification-empty-title">You're all caught up</p>
-                            <p class="notification-state-text">Event invitations and updates from your friends and lists will show up here.</p>
+                            <p class="notification-empty-title">@UiText.Get("Web.YoureAllCaughtUp")</p>
+                            <p class="notification-state-text">@UiText.Get("Web.EventInvitationsAndUpdatesFromYourFriendsAndListsWillShowUp")</p>
                         </div>
                     }
                 </div>
@@ -223,11 +223,11 @@
         <div class="modal-dialog modal-sm" @onclick:stopPropagation="true">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="modal-title h6" id="notification-delete-title">Delete notification</h2>
+                    <h2 class="modal-title h6" id="notification-delete-title">@UiText.Get("Web.DeleteNotification")</h2>
                 </div>
                 <div class="modal-body">
                     <p class="mb-0" id="notification-delete-description">
-                        Delete “@GetNotificationName(_notificationToDelete)”? This cannot be undone.
+                        @UiText.Get("Web.Delete2")@GetNotificationName(_notificationToDelete)”? This cannot be undone.
                     </p>
                     @if (!string.IsNullOrWhiteSpace(_errorMessage))
                     {
@@ -240,7 +240,7 @@
                     <button type="button" class="btn btn-outline-secondary"
                             data-dialog-close
                             data-dialog-initial-focus
-                            @onclick="CancelDelete">Keep notification</button>
+                            @onclick="CancelDelete">@UiText.Get("Web.KeepNotification")</button>
                     <button type="button" class="btn btn-danger" @onclick="ConfirmDelete" disabled="@_isDeleting">
                         @if (_isDeleting)
                         {
@@ -336,7 +336,7 @@
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Logger.LogError(ex, "Unable to load notifications for user {UserId}.", _userId);
-                _errorMessage = "Notifications could not be loaded. Refresh the page and try again.";
+                _errorMessage = UiText.Get("Web.NotificationsCouldNotBeLoadedRefreshThePageAndTryAgain");
                 _notifications = new List<NotificationModel>();
             }
             finally
@@ -386,7 +386,7 @@
         {
             _focusFlyoutCloseAfterRender = true;
         }
-        _statusMessage = $"Showing {Math.Min(_visibleCount, _notifications?.Count() ?? 0)} notifications.";
+        _statusMessage = UiText.Get("Web.ShowingNotifications", Math.Min(_visibleCount, _notifications?.Count() ?? 0));
     }
 
     private async Task MarkReadFromButton(NotificationModel notification)
@@ -401,8 +401,8 @@
     private static string? GetInvitationOutcome(NotificationModel notification) =>
         notification.Action?.Parameters.TryGetValue("invitationStatus", out var status) == true
             ? string.Equals(status, "Accepted", StringComparison.OrdinalIgnoreCase)
-                ? "You accepted this invitation"
-                : "You declined this invitation"
+                ? UiText.Get("Web.YouAcceptedThisInvitation")
+                : UiText.Get("Web.YouDeclinedThisInvitation")
             : null;
 
     private async Task OpenNotification(NotificationModel notification, string route)
@@ -428,18 +428,18 @@
             {
                 notification.IsRead = true;
                 await LoadNotificationCount();
-                _statusMessage = "Notification marked as read.";
+                _statusMessage = UiText.Get("Web.NotificationMarkedAsRead");
                 StateHasChanged();
             }
             else
             {
-                _errorMessage = "This notification could not be marked as read. Try again.";
+                _errorMessage = UiText.Get("Web.ThisNotificationCouldNotBeMarkedAsReadTryAgain");
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             Logger.LogError(ex, "Unable to mark notification {NotificationPublicId} as read.", notification.PublicId);
-            _errorMessage = "This notification could not be marked as read. Try again.";
+            _errorMessage = UiText.Get("Web.ThisNotificationCouldNotBeMarkedAsReadTryAgain");
         }
         finally
         {
@@ -469,7 +469,7 @@
 
                 if (success)
                 {
-                    _statusMessage = "All notifications marked as read.";
+                    _statusMessage = UiText.Get("Web.AllNotificationsMarkedAsRead");
                 }
                 else
                 {
@@ -479,7 +479,7 @@
                     // the user with an error message. Local state is still reconciled
                     // above so the flyout and its "Mark all as read" button do not keep
                     // showing stale unread notifications.
-                    _statusMessage = "All notifications are already read.";
+                    _statusMessage = UiText.Get("Web.AllNotificationsAreAlreadyRead");
                 }
                 _focusFlyoutCloseAfterRender = true;
                 StateHasChanged();
@@ -487,7 +487,7 @@
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Logger.LogError(ex, "Unable to mark all notifications as read for user {UserId}.", _userId);
-                _errorMessage = "Notifications could not be marked as read. Try again.";
+                _errorMessage = UiText.Get("Web.NotificationsCouldNotBeMarkedAsReadTryAgain");
             }
             finally
             {
@@ -501,23 +501,23 @@
     {
         if (_isLoading || _notifications is null)
         {
-            return "Loading your updates";
+            return UiText.Get("Web.LoadingYourUpdates");
         }
 
         var unread = _notifications.Count(n => !n.IsRead);
         return unread switch
         {
-            0 when !_notifications.Any() => "Updates and invitations",
-            0 => "All caught up",
-            1 => "1 unread",
+            0 when !_notifications.Any() => UiText.Get("Web.UpdatesAndInvitations"),
+            0 => UiText.Get("Web.AllCaughtUp"),
+            1 => UiText.Get("Web.1Unread"),
             _ => $"{unread} unread"
         };
     }
 
     private static string GetOpenLabel(string route) =>
-        route.StartsWith("/events/", StringComparison.OrdinalIgnoreCase) ? "Open event"
-        : route.StartsWith("/wishlists/", StringComparison.OrdinalIgnoreCase) ? "Open wishlist"
-        : route.StartsWith("/friends", StringComparison.OrdinalIgnoreCase) ? "Open friends"
+        route.StartsWith("/events/", StringComparison.OrdinalIgnoreCase) ? UiText.Get("Web.OpenEvent")
+        : route.StartsWith("/wishlists/", StringComparison.OrdinalIgnoreCase) ? UiText.Get("Web.OpenWishlist")
+        : route.StartsWith("/friends", StringComparison.OrdinalIgnoreCase) ? UiText.Get("Web.OpenFriends")
         : "Open";
 
     private void ShowDeleteConfirmation(NotificationModel notification)
@@ -553,7 +553,7 @@
             var success = await NotificationService.DeleteNotificationAsync(notificationIdToDelete, _userId);
             if (!success)
             {
-                _errorMessage = "This notification could not be deleted. Refresh the page and try again.";
+                _errorMessage = UiText.Get("Web.ThisNotificationCouldNotBeDeletedRefreshThePageAndTryAgain");
                 Logger.LogWarning(
                     "Notification {NotificationPublicId} could not be deleted for user {UserId}.",
                     notificationIdToDelete,
@@ -566,7 +566,7 @@
             await JSRuntime.InvokeVoidAsync("openWishDeactivateDialog", "notification-delete-dialog");
             _showDeleteConfirmation = false;
             _notificationToDelete = null;
-            _statusMessage = "Notification deleted.";
+            _statusMessage = UiText.Get("Web.NotificationDeleted");
             _focusFlyoutCloseAfterRender = true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -576,7 +576,7 @@
                 "Unable to delete notification {NotificationPublicId} for user {UserId}.",
                 notificationIdToDelete,
                 _userId);
-            _errorMessage = "This notification could not be deleted. Refresh the page and try again.";
+            _errorMessage = UiText.Get("Web.ThisNotificationCouldNotBeDeletedRefreshThePageAndTryAgain");
         }
         finally
         {
@@ -655,13 +655,13 @@
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 Logger.LogError(ex, "Unable to update invitation from notification {NotificationPublicId}.", notification.PublicId);
-                _errorMessage = "The invitation could not be updated. Try again.";
+                _errorMessage = UiText.Get("Web.TheInvitationCouldNotBeUpdatedTryAgain");
                 return true;
             }
 
             if (!success)
             {
-                _errorMessage = "The invitation could not be updated. Try again.";
+                _errorMessage = UiText.Get("Web.TheInvitationCouldNotBeUpdatedTryAgain");
                 return true;
             }
 
@@ -674,7 +674,7 @@
                 }
                 else
                 {
-                    _errorMessage = "The invitation was updated, but its notification could not be marked as read.";
+                    _errorMessage = UiText.Get("Web.TheInvitationWasUpdatedButItsNotificationCouldNotBeMarkedAs");
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -683,12 +683,12 @@
                     ex,
                     "Invitation was updated, but notification {NotificationPublicId} could not be marked as read.",
                     notification.PublicId);
-                _errorMessage = "The invitation was updated, but its notification could not be marked as read.";
+                _errorMessage = UiText.Get("Web.TheInvitationWasUpdatedButItsNotificationCouldNotBeMarkedAs");
             }
 
             await LoadNotificationCount();
             notification.Action!.Parameters["invitationStatus"] = accept ? "Accepted" : "Rejected";
-            _statusMessage = accept ? "Invitation accepted." : "Invitation declined.";
+            _statusMessage = accept ? UiText.Get("Web.InvitationAccepted") : UiText.Get("Web.InvitationDeclined2");
 
             if (accept && !string.IsNullOrWhiteSpace(notification.Action?.NavigateTo))
             {
@@ -742,7 +742,7 @@
     }
 
     private static string GetNotificationName(NotificationModel notification) =>
-        !string.IsNullOrWhiteSpace(notification.Title) ? notification.Title : "this notification";
+        !string.IsNullOrWhiteSpace(notification.Title) ? notification.Title : UiText.Get("Web.ThisNotification");
 
     public async ValueTask DisposeAsync()
     {

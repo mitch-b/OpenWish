@@ -16,13 +16,13 @@
 
 @rendermode InteractiveServer
 
-<PageTitle>@(_wishlist is null ? "Manage wishlist" : $"Manage {_wishlist.Name}")</PageTitle>
+<PageTitle>@(_wishlist is null ? UiText.Get("Web.ManageWishlist") : UiText.Get("Web.ManageNamedWishlist", _wishlist.Name))</PageTitle>
 
 <div class="container page-shell">
-<PageHeader Title="Manage wishlist" Description="@_wishlist?.Name">
+<PageHeader Title="@UiText.Get("Web.ManageWishlist")" Description="@_wishlist?.Name">
     <Actions>
         <a href="/wishlists/@WishlistId" class="btn btn-outline-secondary page-header-back">
-            <OpenWishIcon Name="arrow-left" /> Back to wishlist
+            <OpenWishIcon Name="arrow-left" /> @UiText.Get("Web.BackToWishlist")
         </a>
     </Actions>
 </PageHeader>
@@ -31,7 +31,7 @@
 {
     <div class="loading-state" role="status">
         <span class="spinner-border text-primary" aria-hidden="true"></span>
-        <span>Loading wishlist settings...</span>
+        <span>@UiText.Get("Web.LoadingWishlistSettings")</span>
     </div>
 }
 else if (_loadErrorMessage is not null)
@@ -39,28 +39,28 @@ else if (_loadErrorMessage is not null)
     <div class="alert alert-danger" role="alert">
         <p class="mb-2">@_loadErrorMessage</p>
         <button class="btn btn-outline-danger" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="LoadWishlistAsync">
-            Try again
+            @UiText.Get("Web.TryAgain")
         </button>
     </div>
 }
 else if (_wishlist is null)
 {
     <div class="alert alert-danger" role="alert">
-        This wishlist is unavailable. Return to your wishlists and try again.
+        @UiText.Get("Web.ThisWishlistIsUnavailableReturnToYourWishlistsAndTryAgain")
     </div>
 }
 else if (!_isOwner)
 {
     <div class="alert alert-danger" role="alert">
-        You don't have permission to manage this wishlist.
+        @UiText.Get("Web.YouDontHavePermissionToManageThisWishlist")
     </div>
 }
 else
 {
-    <PageSections Label="Wishlist settings sections" Items="Sections" Active="@ActiveSection">
+    <PageSections Label="@UiText.Get("Web.WishlistSettingsSections")" Items="Sections" Active="@ActiveSection">
         <div class="page-section-panel manage-wishlist-details" hidden="@(ActiveSection != "details")">
-            <h2 class="h4">Wishlist details</h2>
-            <p class="manage-wishlist-intro">Rename the list, pick an icon, and choose who can see it.</p>
+            <h2 class="h4">@UiText.Get("Web.WishlistDetails")</h2>
+            <p class="manage-wishlist-intro">@UiText.Get("Web.RenameTheListPickAnIconAndChooseWhoCanSeeIt")</p>
             <WishlistForm Model="_wishlist" OnSubmit="HandleSubmit" IsSubmitting="@_savingDetails">
                 <StatusContent>
                     @if (!string.IsNullOrEmpty(_detailsStatusMessage))
@@ -81,37 +81,37 @@ else
 
         <div class="page-section-panel friends-access-card" hidden="@(ActiveSection != "sharing")"
              aria-busy="@(_loadingFriendsWithAccess || _loadingAvailableFriends || _sharingBusy ? "true" : "false")">
-            <h2 class="h4">Who can see this?</h2>
+            <h2 class="h4">@UiText.Get("Web.WhoCanSeeThis")</h2>
 
             <div class="visibility-status">
                 @if (_wishlist.IsPrivate)
                 {
-                    <span class="status-badge status-private"><OpenWishIcon Name="lock" /> Private</span>
+                    <span class="status-badge status-private"><OpenWishIcon Name="lock" /> @UiText.Get("Web.Private")</span>
                 }
                 else if (_wishlist.IsFriendsOnly)
                 {
-                    <span class="status-badge status-specific"><OpenWishIcon Name="person-check" /> Specific friends</span>
+                    <span class="status-badge status-specific"><OpenWishIcon Name="person-check" /> @UiText.Get("Web.SpecificFriends")</span>
                 }
                 else
                 {
-                    <span class="status-badge status-all"><OpenWishIcon Name="people" /> All friends</span>
+                    <span class="status-badge status-all"><OpenWishIcon Name="people" /> @UiText.Get("Web.AllFriends")</span>
                 }
                 @if (!_loadingFriendsWithAccess && _friendsLoadErrorMessage is null && _friendsWithAccess.Count > 0)
                 {
-                    <span class="friend-count">@_friendsWithAccess.Count friend@(_friendsWithAccess.Count != 1 ? "s" : "") can see this</span>
+                    <span class="friend-count">@UiText.Plural("Wishlists.VisibleToFriends", _friendsWithAccess.Count)</span>
                 }
             </div>
             <p class="manage-wishlist-intro" data-testid="sharing-summary">
                 @SharingSummary
                 <a href="@DetailsSectionHref" class="manage-wishlist-change-link"
-                   data-enhance-nav="@(RendererInfo.IsInteractive ? null : "false")">Change visibility</a>
+                   data-enhance-nav="@(RendererInfo.IsInteractive ? null : "false")">@UiText.Get("Web.ChangeVisibility")</a>
             </p>
 
             @if (_loadingFriendsWithAccess)
             {
                 <div class="loading-state" role="status">
                     <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
-                    <span>Loading who can see this list...</span>
+                    <span>@UiText.Get("Web.LoadingWhoCanSeeThisList")</span>
                 </div>
             }
             else if (_friendsLoadErrorMessage is not null)
@@ -121,7 +121,7 @@ else
                     <button class="btn btn-outline-danger" type="button"
                             disabled="@(!RendererInfo.IsInteractive)"
                             @onclick="RefreshFriendsWithAccessAsync">
-                        Try again
+                        @UiText.Get("Web.TryAgain")
                     </button>
                 </div>
             }
@@ -132,8 +132,8 @@ else
                     <div class="empty-state-card">
                         <div class="empty-icon"><OpenWishIcon Name="person-check" /></div>
                         <div>
-                            <h3 class="h6">No one has access yet</h3>
-                            <p>Choose friends or a circle below when you're ready to share.</p>
+                            <h3 class="h6">@UiText.Get("Web.NoOneHasAccessYet")</h3>
+                            <p>@UiText.Get("Web.ChooseFriendsOrACircleBelowWhenYoureReadyToShare")</p>
                         </div>
                     </div>
                 }
@@ -142,10 +142,10 @@ else
                     <div class="empty-state-card">
                         <div class="empty-icon"><OpenWishIcon Name="people" /></div>
                         <div>
-                            <h3 class="h6">Add friends to share this list</h3>
-                            <p>Once you add friends, they'll be able to see this wishlist.</p>
+                            <h3 class="h6">@UiText.Get("Web.AddFriendsToShareThisList")</h3>
+                            <p>@UiText.Get("Web.OnceYouAddFriendsTheyllBeAbleToSeeThisWishlist")</p>
                             <a href="/friends?section=invite" class="btn btn-primary">
-                                <OpenWishIcon Name="person-plus" /> Find friends
+                                <OpenWishIcon Name="person-plus" /> @UiText.Get("Web.FindFriends")
                             </a>
                         </div>
                     </div>
@@ -153,7 +153,7 @@ else
             }
             else
             {
-                <ul class="friends-grid" aria-label="Friends who can see this list">
+                <ul class="friends-grid" aria-label="@UiText.Get("Web.FriendsWhoCanSeeThisList")">
                     @foreach (var friend in _friendsWithAccess)
                     {
                         <li class="friend-chip">
@@ -161,10 +161,10 @@ else
                                 @((friend.UserName ?? friend.Email ?? "?")[0].ToString().ToUpper())
                             </span>
                             <span class="friend-chip-text">
-                                <span class="friend-name">@(friend.UserName ?? friend.Email ?? "Unknown")</span>
+                                <span class="friend-name">@(friend.UserName ?? friend.Email ?? UiText.Get("Web.UnknownFriend"))</span>
                                 @if (CircleNamesFor(friend) is { Count: > 0 } viaCircles)
                                 {
-                                    <span class="badge circle-badge" data-testid="friend-via-circle">via @CircleRules.JoinNames(viaCircles)</span>
+                                    <span class="badge circle-badge" data-testid="friend-via-circle">@UiText.Get("Web.Via") @CircleRules.JoinNames(viaCircles)</span>
                                 }
                             </span>
                             @if (_wishlist.IsFriendsOnly || _wishlist.IsPrivate)
@@ -174,8 +174,8 @@ else
                                         type="button"
                                         @onclick="() => RemoveFriendAccess(friend.Id!)"
                                         disabled="@(_sharingBusy || !RendererInfo.IsInteractive)"
-                                        aria-label="Remove access for @friendName"
-                                        title="Remove access">
+                                        aria-label="@UiText.Get("Web.RemoveFriendAccess", friendName)"
+                                        title="@UiText.Get("Web.RemoveAccess")">
                                     <OpenWishIcon Name="x-lg" />
                                 </button>
                             }
@@ -188,7 +188,7 @@ else
             {
                 <div class="loading-state" role="status">
                     <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
-                    <span>Loading friends to share with...</span>
+                    <span>@UiText.Get("Web.LoadingFriendsToShareWith")</span>
                 </div>
             }
             else if (_friendsLoadErrorMessage is null &&
@@ -200,7 +200,7 @@ else
                     <button class="btn btn-outline-danger" type="button"
                             disabled="@(!RendererInfo.IsInteractive)"
                             @onclick="RefreshAvailableFriendsAsync">
-                        Try again
+                        @UiText.Get("Web.TryAgain")
                     </button>
                 </div>
             }
@@ -211,18 +211,18 @@ else
                 <div class="add-friend-section">
                     <h3 class="add-friend-header">
                         <OpenWishIcon Name="person-plus" />
-                        <span>Add a friend</span>
+                        <span>@UiText.Get("Web.AddAFriend")</span>
                     </h3>
                     <div class="add-friend-form">
-                        <label class="form-label" for="friend-access-select">Friend to share with</label>
+                        <label class="form-label" for="friend-access-select">@UiText.Get("Web.FriendToShareWith")</label>
                         <select id="friend-access-select"
                                 class="form-select friend-select"
                                 @bind="_selectedFriendToShareId"
                                 disabled="@_sharingBusy">
-                            <option value="">Choose a friend...</option>
+                            <option value="">@UiText.Get("Web.ChooseAFriend")</option>
                             @foreach (var friend in _availableFriendsToShare)
                             {
-                                <option value="@friend.Id">@(friend.UserName ?? friend.Email ?? "Unknown")</option>
+                                <option value="@friend.Id">@(friend.UserName ?? friend.Email ?? UiText.Get("Web.UnknownFriend"))</option>
                             }
                         </select>
                         <button class="btn btn-primary btn-add"
@@ -232,12 +232,12 @@ else
                             @if (_sharingBusy)
                             {
                                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                                <span>Sharing...</span>
+                                <span>@UiText.Get("Web.Sharing")</span>
                             }
                             else
                             {
                                 <OpenWishIcon Name="share" />
-                                <span>Share</span>
+                                <span>@UiText.Get("Web.Share")</span>
                             }
                         </button>
                     </div>
@@ -249,12 +249,12 @@ else
                 <div class="add-friend-section circle-share-section" data-testid="circle-share">
                     <h3 class="add-friend-header">
                         <OpenWishIcon Name="people-fill" />
-                        <span>Share with a circle</span>
+                        <span>@UiText.Get("Web.ShareWithACircle")</span>
                     </h3>
                     @if (_circles.Count == 0)
                     {
-                        <p class="text-muted mb-0">Group friends into a circle, like Family, to share this list with all of them at once.
-                            <a href="/friends?section=circles">Create a circle</a></p>
+                        <p class="text-muted mb-0">@UiText.Get("Web.GroupFriendsIntoACircleLikeFamilyToShareThisListWith")
+                            <a href="/friends?section=circles">@UiText.Get("Web.CreateACircle")</a></p>
                     }
                     else
                     {
@@ -267,8 +267,8 @@ else
                                         <span><strong>@circle.Name</strong> (@circle.Members.Count) can see this list, including friends who join later.</span>
                                         <button type="button" class="btn btn-outline-secondary btn-sm"
                                                 disabled="@(_circleBusy || !RendererInfo.IsInteractive)"
-                                                aria-label="Stop sharing with @circle.Name"
-                                                @onclick="() => UnshareWithCircleAsync(circle)">Stop sharing</button>
+                                                aria-label="@UiText.Get("Web.StopSharingWithCircle", circle.Name)"
+                                                @onclick="() => UnshareWithCircleAsync(circle)">@UiText.Get("Web.StopSharing")</button>
                                     </li>
                                 }
                             </ul>
@@ -277,10 +277,10 @@ else
                         @if (AvailableCircles.Count > 0)
                         {
                             <div class="add-friend-form">
-                                <label class="form-label" for="circle-share-select">Circle to share with</label>
+                                <label class="form-label" for="circle-share-select">@UiText.Get("Web.CircleToShareWith")</label>
                                 <select id="circle-share-select" class="form-select friend-select"
                                         @bind="_selectedCircleId" disabled="@_circleBusy">
-                                    <option value="">Choose a circle...</option>
+                                    <option value="">@UiText.Get("Web.ChooseACircle")</option>
                                     @foreach (var circle in AvailableCircles)
                                     {
                                         <option value="@circle.PublicId">@circle.Name (@circle.Members.Count)</option>
@@ -292,12 +292,12 @@ else
                                     @if (_circleBusy)
                                     {
                                         <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                                        <span>Sharing...</span>
+                                        <span>@UiText.Get("Web.Sharing")</span>
                                     }
                                     else
                                     {
                                         <OpenWishIcon Name="share" />
-                                        <span>Share with circle</span>
+                                        <span>@UiText.Get("Web.ShareWithCircle")</span>
                                     }
                                 </button>
                             </div>
@@ -322,8 +322,8 @@ else
         </div>
 
         <div class="page-section-panel" hidden="@(ActiveSection != "event")" aria-busy="@(_loadingEvents || _eventBusy ? "true" : "false")">
-            <h2 class="h4">Event connection</h2>
-            <p class="manage-wishlist-intro">Connect this list to a gift exchange or celebration so it appears with that event.</p>
+            <h2 class="h4">@UiText.Get("Web.EventConnection")</h2>
+            <p class="manage-wishlist-intro">@UiText.Get("Web.ConnectThisListToAGiftExchangeOrCelebrationSoItAppears")</p>
 
             @if (!string.IsNullOrEmpty(_eventStatusMessage))
             {
@@ -341,7 +341,7 @@ else
                     <p class="mb-2">@_eventLoadErrorMessage</p>
                     <button class="btn btn-outline-danger" type="button"
                             disabled="@(!RendererInfo.IsInteractive)"
-                            @onclick="RefreshEventsAsync">Try again</button>
+                            @onclick="RefreshEventsAsync">@UiText.Get("Web.TryAgain")</button>
                 </div>
             }
 
@@ -349,7 +349,7 @@ else
             {
                 <div class="loading-state" role="status">
                     <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
-                    <span>Loading event connections...</span>
+                    <span>@UiText.Get("Web.LoadingEventConnections")</span>
                 </div>
             }
             else if (_attachedEvent is not null)
@@ -359,19 +359,19 @@ else
                     <div class="manage-wishlist-event-info">
                         <div class="manage-wishlist-event-name">@_attachedEvent.Name</div>
                         <div class="manage-wishlist-event-meta">
-                            <span>@_attachedEvent.Date.ToString("MMMM d, yyyy")</span>
+                            <span>@_attachedEvent.Date.ToString(UiText.Get("Date.LongDate"))</span>
                             @if (_attachedEvent.Budget.HasValue)
                             {
-                                <span>Budget @_attachedEvent.Budget.Value.ToString("C")</span>
+                                <span>@UiText.Get("Web.Budget2") @UiText.Money(_attachedEvent.Budget.Value)</span>
                             }
                         </div>
                     </div>
                     <div class="manage-wishlist-event-actions">
-                        <a href="/events/@_attachedEvent.PublicId" class="btn btn-outline-primary">View event</a>
+                        <a href="/events/@_attachedEvent.PublicId" class="btn btn-outline-primary">@UiText.Get("Web.ViewEvent")</a>
                         <button class="btn btn-outline-secondary"
                                 type="button"
                                 disabled="@(_eventBusy || !RendererInfo.IsInteractive)"
-                                aria-label="Remove this wishlist from @_attachedEvent.Name"
+                                aria-label="@UiText.Get("Web.RemoveWishlistFromEvent", _attachedEvent.Name)"
                                 @onclick="DetachFromEventAsync">
                             @(_eventBusy ? "Removing..." : "Remove")
                         </button>
@@ -380,28 +380,28 @@ else
                 @if (_wishlist.IsPrivate)
                 {
                     <p class="manage-wishlist-note" data-testid="private-event-note">
-                        <OpenWishIcon Name="lock" /> This list is private, so event participants can't see it.
-                        <a href="@DetailsSectionHref" data-enhance-nav="@(RendererInfo.IsInteractive ? null : "false")">Change visibility</a>
+                        <OpenWishIcon Name="lock" /> @UiText.Get("Web.ThisListIsPrivateSoEventParticipantsCantSeeIt")
+                        <a href="@DetailsSectionHref" data-enhance-nav="@(RendererInfo.IsInteractive ? null : "false")">@UiText.Get("Web.ChangeVisibility")</a>
                     </p>
                 }
             }
             else if (_eventLoadErrorMessage is null && _wishlist.IsPrivate)
             {
                 <p class="manage-wishlist-note" data-testid="private-event-note">
-                    <OpenWishIcon Name="lock" /> Private lists can't be connected to an event. Share this list with friends first.
-                    <a href="@DetailsSectionHref" data-enhance-nav="@(RendererInfo.IsInteractive ? null : "false")">Change visibility</a>
+                    <OpenWishIcon Name="lock" /> @UiText.Get("Web.PrivateListsCantBeConnectedToAnEventShareThisListWith")
+                    <a href="@DetailsSectionHref" data-enhance-nav="@(RendererInfo.IsInteractive ? null : "false")">@UiText.Get("Web.ChangeVisibility")</a>
                 </p>
             }
             else if (_eventLoadErrorMessage is null && _availableEvents.Any())
             {
                 <div class="manage-wishlist-event-attach">
-                    <label class="form-label" for="event-connection-select">Attach to an event</label>
+                    <label class="form-label" for="event-connection-select">@UiText.Get("Web.AttachToAnEvent")</label>
                     <div class="manage-wishlist-event-attach-row">
                         <select id="event-connection-select"
                                 class="form-select"
                                 @bind="_selectedEventId"
                                 disabled="@_eventBusy">
-                            <option value="">Choose an event...</option>
+                            <option value="">@UiText.Get("Web.ChooseAnEvent")</option>
                             @foreach (var evt in _availableEvents)
                             {
                                 <option value="@evt.PublicId">@GetEventOptionLabel(evt)</option>
@@ -421,25 +421,25 @@ else
                 <div class="empty-state-card">
                     <div class="empty-icon"><OpenWishIcon Name="calendar-event" /></div>
                     <div>
-                        <h3 class="h6">No events to connect yet</h3>
-                        <p>Create or join an event, then come back to connect this list.</p>
+                        <h3 class="h6">@UiText.Get("Web.NoEventsToConnectYet")</h3>
+                        <p>@UiText.Get("Web.CreateOrJoinAnEventThenComeBackToConnectThisList")</p>
                         <a href="/events/new" class="btn btn-outline-secondary">
-                            <OpenWishIcon Name="plus-lg" /> Create an event
+                            <OpenWishIcon Name="plus-lg" /> @UiText.Get("Web.CreateAnEvent")
                         </a>
                     </div>
                 </div>
             }
         </div>
         <div class="page-section-panel" hidden="@(ActiveSection != "delete")">
-            <h2 class="h4">Delete wishlist</h2>
+            <h2 class="h4">@UiText.Get("Web.DeleteWishlist")</h2>
             <div class="manage-wishlist-danger-zone">
-                <p>Deleting <strong>@_wishlist.Name</strong> removes it and all of its gift ideas, for you and everyone it's shared with. This can't be undone.</p>
+                <p>@UiText.Get("Web.Deleting") <strong>@_wishlist.Name</strong> @UiText.Get("Web.RemovesItAndAllOfItsGiftIdeasForYouAndEveryone")</p>
                 <button id="manage-wishlist-delete"
                         class="btn btn-outline-danger"
                         type="button"
                         disabled="@(!RendererInfo.IsInteractive)"
                         @onclick="ShowDeleteDialog">
-                    <OpenWishIcon Name="trash" /> Delete wishlist
+                    <OpenWishIcon Name="trash" /> @UiText.Get("Web.DeleteWishlist")
                 </button>
             </div>
         </div>
@@ -452,23 +452,23 @@ else
                       IsBusy="@_isDeleting"
                       ErrorMessage="@_deleteErrorMessage"
                       CloseOnConfirm="false"
-                      ConfirmLabel="Delete wishlist">
+                      ConfirmLabel="@UiText.Get("Web.DeleteWishlist")">
     <Preview>
         @if (_wishlist is not null)
         {
-            <DeleteGiftPreview Wishlists="@((WishlistModel[])[_wishlist])" Heading="Gift ideas that will be deleted" IncludeOwnerHistory="true" />
+            <DeleteGiftPreview Wishlists="@((WishlistModel[])[_wishlist])" Heading="@UiText.Get("Web.GiftIdeasThatWillBeDeleted")" IncludeOwnerHistory="true" />
         }
     </Preview>
 </WishlistDeleteDialog>
 
 
 @code {
-    private static readonly PageSection[] Sections =
+    private static PageSection[] Sections =>
     [
-        new("details", "Wishlist details", "gear"),
-        new("sharing", "Sharing", "people"),
-        new("event", "Event connection", "calendar-event"),
-        new("delete", "Delete wishlist", "trash"),
+        new("details", UiText.Get("Web.WishlistDetails"), "gear"),
+        new("sharing", UiText.Get("Web.SharingSection"), "people"),
+        new("event", UiText.Get("Web.EventConnection"), "calendar-event"),
+        new("delete", UiText.Get("Web.DeleteWishlist"), "trash"),
     ];
 
     [SupplyParameterFromQuery(Name = "section")] public string? Section { get; set; }
@@ -525,9 +525,9 @@ else
 
     private string SharingSummary => _wishlist switch
     {
-        { IsPrivate: true } => "Only you can see this list.",
-        { IsFriendsOnly: true } => "Only the friends and circles you choose can see this list.",
-        _ => "Everyone in your friend list can see this list.",
+        { IsPrivate: true } => UiText.Get("Web.OnlyYouCanSeeThisList2"),
+        { IsFriendsOnly: true } => UiText.Get("Web.OnlyTheFriendsAndCirclesYouChooseCanSeeThisList"),
+        _ => UiText.Get("Web.EveryoneInYourFriendListCanSeeThisList"),
     };
 
     private List<CircleModel> AvailableCircles =>
@@ -562,7 +562,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to load wishlist management for {WishlistId}", WishlistId);
-            _loadErrorMessage = "We couldn't load this wishlist's settings. Try again.";
+            _loadErrorMessage = UiText.Get("Web.WeCouldntLoadThisWishlistsSettingsTryAgain");
         }
         finally
         {
@@ -596,13 +596,13 @@ else
         ChangeCircleSharingAsync(
             _selectedCircleId,
             circle => CircleService.ShareWishlistAsync(_currentUserId!, circle, WishlistId),
-            circle => $"Shared with {circle.Name}. Friends who join it later will see this list too.");
+            circle => UiText.Get("Web.SharedWithFriendsWhoJoinItLaterWillSeeThisListToo", circle.Name));
 
     private Task UnshareWithCircleAsync(CircleModel circle) =>
         ChangeCircleSharingAsync(
             circle.PublicId,
             id => CircleService.UnshareWishlistAsync(_currentUserId!, id, WishlistId),
-            updated => $"Stopped sharing with {updated.Name}.");
+            updated => UiText.Get("Web.StoppedSharingWith", updated.Name));
 
     private async Task ChangeCircleSharingAsync(string circlePublicId, Func<string, Task<CircleModel>> action, Func<CircleModel, string> message)
     {
@@ -629,7 +629,7 @@ else
         catch (Exception ex)
         {
             Logger.LogWarning(ex, "Failed to change circle sharing for wishlist {WishlistId}", WishlistId);
-            _sharingErrorMessage = "We couldn't change sharing for that circle. Try again.";
+            _sharingErrorMessage = UiText.Get("Web.WeCouldntChangeSharingForThatCircleTryAgain");
         }
         finally
         {
@@ -660,7 +660,7 @@ else
             _allFriends.Clear();
             _availableFriendsToShare.Clear();
             _availableFriendsLoadErrorMessage = null;
-            _friendsLoadErrorMessage = "We couldn't load who can see this wishlist. Try again.";
+            _friendsLoadErrorMessage = UiText.Get("Web.WeCouldntLoadWhoCanSeeThisWishlistTryAgain");
             return;
         }
         finally
@@ -703,7 +703,7 @@ else
             Logger.LogWarning(ex, "Failed to load available friends for wishlist {WishlistId}", WishlistId);
             _allFriends.Clear();
             _availableFriendsToShare.Clear();
-            _availableFriendsLoadErrorMessage = "We couldn't load friends to share with. Try again.";
+            _availableFriendsLoadErrorMessage = UiText.Get("Web.WeCouldntLoadFriendsToShareWithTryAgain");
         }
         finally
         {
@@ -727,7 +727,7 @@ else
             await WishlistService.ShareWishlistByPublicIdAsync(WishlistId, _selectedFriendToShareId, "View");
 
             var friendName = _allFriends.FirstOrDefault(f => f.Id == _selectedFriendToShareId)?.UserName ?? "Friend";
-            _sharingStatusMessage = $"Access granted to {friendName}.";
+            _sharingStatusMessage = UiText.Get("Web.AccessGrantedTo", friendName);
             _selectedFriendToShareId = "";
 
             await RefreshFriendsWithAccessAsync();
@@ -735,7 +735,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to add friend access for wishlist {WishlistId}", WishlistId);
-            _sharingErrorMessage = "Failed to grant access. Please try again.";
+            _sharingErrorMessage = UiText.Get("Web.FailedToGrantAccessPleaseTryAgain");
         }
         finally
         {
@@ -774,11 +774,11 @@ else
             {
                 if (removed)
                 {
-                    _sharingStatusMessage = $"Access removed for {friendName}.";
+                    _sharingStatusMessage = UiText.Get("Web.AccessRemovedFor", friendName);
                 }
                 else
                 {
-                    _sharingErrorMessage = $"{friendName} no longer has direct access to this list.";
+                    _sharingErrorMessage = UiText.Get("Web.NoLongerHasDirectAccessToThisList", friendName);
                 }
             }
             else if (viaCircles.Count > 0)
@@ -786,22 +786,22 @@ else
                 var circleNames = CircleRules.JoinNames(viaCircles);
                 if (removed)
                 {
-                    _sharingStatusMessage = $"Direct access removed for {friendName}, who still sees this list through {circleNames}.";
+                    _sharingStatusMessage = UiText.Get("Web.DirectAccessRemovedForWhoStillSeesThisListThrough", friendName, circleNames);
                 }
                 else
                 {
-                    _sharingErrorMessage = $"{friendName} sees this list through {circleNames}. Stop sharing with the circle or remove {friendName} from it to end their access.";
+                    _sharingErrorMessage = UiText.Get("Web.SeesThisListThroughStopSharingWithTheCircleOrRemoveFrom", friendName, circleNames, friendName);
                 }
             }
             else
             {
-                _sharingErrorMessage = $"{friendName} still has access to this list. Try again.";
+                _sharingErrorMessage = UiText.Get("Web.StillHasAccessToThisListTryAgain", friendName);
             }
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to remove friend access for wishlist {WishlistId}", WishlistId);
-            _sharingErrorMessage = "Failed to remove access. Please try again.";
+            _sharingErrorMessage = UiText.Get("Web.FailedToRemoveAccessPleaseTryAgain");
         }
         finally
         {
@@ -822,7 +822,7 @@ else
 
         if (string.IsNullOrWhiteSpace(_currentUserId))
         {
-            _detailsErrorMessage = "Sign in again to update this wishlist.";
+            _detailsErrorMessage = UiText.Get("Web.SignInAgainToUpdateThisWishlist");
             return;
         }
 
@@ -838,13 +838,13 @@ else
             _wishlist = await WishlistService.GetWishlistByPublicIdAsync(WishlistId, _currentUserId);
             _sharingStatusMessage = null;
             _sharingErrorMessage = null;
-            _detailsStatusMessage = "Changes saved.";
+            _detailsStatusMessage = UiText.Get("Web.ChangesSaved");
             await RefreshFriendsWithAccessAsync();
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to save wishlist details for {WishlistId}", WishlistId);
-            _detailsErrorMessage = "We couldn't save your changes. Check your connection and try again.";
+            _detailsErrorMessage = UiText.Get("Web.WeCouldntSaveYourChangesCheckYourConnectionAndTryAgain");
         }
         finally
         {
@@ -857,8 +857,8 @@ else
         _deleteErrorMessage = null;
         // ShowAsync renders the title and message before the dialog opens.
         return deleteDialog.ShowAsync(
-            "Delete wishlist",
-            $"Delete {_wishlist?.Name} and all of its gift ideas? Everyone it's shared with loses access. This can't be undone.",
+            UiText.Get("Web.DeleteWishlist"),
+            UiText.Get("Web.DeleteSharedWishlistPrompt", _wishlist?.Name),
             "manage-wishlist-delete"
         );
     }
@@ -881,7 +881,7 @@ else
         catch (Exception ex)
         {
             Logger.LogError(ex, "Error deleting wishlist {WishlistId}", WishlistId);
-            _deleteErrorMessage = "We couldn't delete this wishlist. Check your connection and try again.";
+            _deleteErrorMessage = UiText.Get("Web.WeCouldntDeleteThisWishlistCheckYourConnectionAndTryAgain");
         }
         finally
         {
@@ -924,7 +924,7 @@ else
         {
             Logger.LogWarning(ex, "Failed to load events for wishlist {WishlistId}", WishlistId);
             _availableEvents.Clear();
-            _eventLoadErrorMessage = "We couldn't load event connections. Try again.";
+            _eventLoadErrorMessage = UiText.Get("Web.WeCouldntLoadEventConnectionsTryAgain");
 
             if (AttachedEventPublicId is string eventPublicId)
             {
@@ -964,7 +964,7 @@ else
             await EventService.AttachWishlistByPublicIdAsync(selectedEvent.PublicId, WishlistId, _currentUserId);
             _wishlist.Event = selectedEvent;
             _attachedEvent = selectedEvent;
-            _eventStatusMessage = $"Attached to '{_attachedEvent.Name}'.";
+            _eventStatusMessage = UiText.Get("Web.AttachedTo", _attachedEvent.Name);
             _selectedEventId = null;
         });
     }
@@ -987,7 +987,7 @@ else
                 _wishlist.EventId = null;
                 _wishlist.Event = null;
                 _attachedEvent = null;
-                _eventStatusMessage = $"Removed this wishlist from '{eventName}'.";
+                _eventStatusMessage = UiText.Get("Web.RemovedThisWishlistFrom", eventName);
             }
         });
     }
@@ -1011,17 +1011,17 @@ else
         catch (HttpRequestException ex)
         {
             Logger.LogError(ex, "Network error updating events for wishlist {WishlistId}", WishlistId);
-            _eventErrorMessage = "We couldn't reach the server. Please try again.";
+            _eventErrorMessage = UiText.Get("Web.WeCouldntReachTheServerPleaseTryAgain");
         }
         catch (UnauthorizedAccessException ex)
         {
             Logger.LogWarning(ex, "Unauthorized attempt to modify event assignment for wishlist {WishlistId}", WishlistId);
-            _eventErrorMessage = "You do not have permission to update event associations.";
+            _eventErrorMessage = UiText.Get("Web.YouDoNotHavePermissionToUpdateEventAssociations");
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Unexpected error updating event association for wishlist {WishlistId}", WishlistId);
-            _eventErrorMessage = "We couldn't update the event connection. Try again.";
+            _eventErrorMessage = UiText.Get("Web.WeCouldntUpdateTheEventConnectionTryAgain");
         }
         finally
         {
@@ -1032,9 +1032,9 @@ else
 
     private static string GetEventOptionLabel(EventModel evt)
     {
-        return $"{evt.Name} ({evt.Date:MMM d, yyyy})";
+        return $"{evt.Name} ({evt.Date.ToString(UiText.Get("Date.ShortDate"))})";
     }
 
     private static string GetFriendName(ApplicationUserModel friend) =>
-        friend.UserName ?? friend.Email ?? "this friend";
+        friend.UserName ?? friend.Email ?? UiText.Get("Web.ThisFriend");
 }

@@ -10,14 +10,14 @@
 @inject NavigationManager NavigationManager
 @inject ILogger<ConfirmEmail> Logger
 
-<PageTitle>Confirm email</PageTitle>
+<PageTitle>@UiText.Get("Web.ConfirmEmail")</PageTitle>
 
 <div class="auth-page auth-page-compact">
     <header class="auth-heading">
         <span class="auth-mark"><OpenWishIcon Name="envelope" /></span>
         <div>
-            <h1>@(_confirmed ? "Your email is confirmed" : "Confirm your email")</h1>
-            <p>@(_confirmed ? "One last step: sign in to continue where you left off." : "Use the latest confirmation link from your email.")</p>
+            <h1>@(_confirmed ? UiText.Get("Web.YourEmailIsConfirmed") : UiText.Get("Web.ConfirmYourEmail"))</h1>
+            <p>@(_confirmed ? UiText.Get("Web.OneLastStepSignInToContinueWhereYouLeftOff") : UiText.Get("Web.UseTheLatestConfirmationLinkFromYourEmail"))</p>
         </div>
     </header>
     <section class="auth-card">
@@ -25,12 +25,12 @@
         <div class="auth-actions">
         @if (_confirmed)
         {
-            <a class="btn btn-primary" href="@LoginUrl" data-enhance-nav="false">Sign in and continue</a>
+            <a class="btn btn-primary" href="@LoginUrl" data-enhance-nav="false">@UiText.Get("Web.SignInAndContinue")</a>
         }
         else
         {
-            <a class="btn btn-primary" href="@ResendUrl" data-enhance-nav="false">Send a new confirmation link</a>
-            <a class="btn btn-outline-secondary" href="@LoginUrl" data-enhance-nav="false">Back to sign in</a>
+            <a class="btn btn-primary" href="@ResendUrl" data-enhance-nav="false">@UiText.Get("Web.SendANewConfirmationLink")</a>
+            <a class="btn btn-outline-secondary" href="@LoginUrl" data-enhance-nav="false">@UiText.Get("Web.BackToSignIn")</a>
         }
         </div>
     </section>
@@ -70,7 +70,7 @@
         if (user is null)
         {
             HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
-            statusMessage = "Error: This confirmation link is no longer available. Request a new one below.";
+            statusMessage = "Error: " + UiText.Get("Web.ThisConfirmationLinkIsNoLongerAvailableRequestANewOneBelow");
         }
         else
         {
@@ -83,12 +83,12 @@
                 {
                     _email = user.Email;
                 }
-                statusMessage = result.Succeeded ? "Thank you for confirming your email." : "Error: This confirmation link is invalid or has expired. Request a new one below.";
+                statusMessage = result.Succeeded ? UiText.Get("Web.ThankYouForConfirmingYourEmail") : "Error: " + UiText.Get("Web.ThisConfirmationLinkIsInvalidOrHasExpiredRequestANewOne");
             }
             catch (FormatException ex)
             {
                 Logger.LogWarning(ex, "Invalid email confirmation code received");
-                statusMessage = "Error: This confirmation link isn't valid. Request a new one below.";
+                statusMessage = "Error: " + UiText.Get("Web.ThisConfirmationLinkIsntValidRequestANewOneBelow");
             }
         }
     }

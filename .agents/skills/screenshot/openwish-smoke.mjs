@@ -7316,6 +7316,62 @@ async function verifyPageSections(browser, manifest, results) {
   ] });
 }
 
+async function verifyUkrainianLocalization(browser, manifest, results) {
+  for (const mobile of [false, true]) {
+    const context = await browser.newContext({ ...(mobile ? devices["iPhone 13"] : {}), locale: "uk-UA" });
+    try {
+      const page = await context.newPage();
+      await page.goto(`${baseUrl}/Account/Register?email=family%40example.test`);
+      await page.getByRole("button", { name: "Створити обліковий запис", exact: true }).waitFor();
+      if (await page.locator("html").getAttribute("lang") !== "uk") throw new Error("Ukrainian browser culture was not detected.");
+      const switchLanguage = async (culture, language) => {
+        const toggle = page.locator(".navbar-toggler");
+        if (await toggle.isVisible() && !(await toggle.isChecked())) await toggle.check();
+        const switcher = page.locator("[data-language-switcher]");
+        const url = page.url();
+        await switcher.locator("select").selectOption(culture);
+        await switcher.locator("button").click();
+        // The guest page removes the access fragment after it initializes on the new document.
+        await page.waitForFunction(
+          expected => document.documentElement.lang === expected.language && location.href === expected.url,
+          { language, url }
+        );
+      };
+
+      await switchLanguage("en-US", "en");
+      await page.reload();
+      await page.getByRole("button", { name: "Create account", exact: true }).waitFor();
+      await switchLanguage("uk-UA", "uk");
+
+      await page.goto(`${baseUrl}/guest#access=${"A".repeat(64)}`);
+      const guestAccess = page.locator("[data-guest-access]");
+      await guestAccess.waitFor();
+      await switchLanguage("en-US", "en");
+      await guestAccess.waitFor();
+      await switchLanguage("uk-UA", "uk");
+
+      await login(context, "owner", ownerEmail);
+      await page.goto(`${baseUrl}/wishlists/${manifest.wishlistPublicId}?section=items`);
+      await page.getByRole("heading", { level: 1, name: "Family Gift Ideas", exact: true }).waitFor();
+      await page.getByText("Скопіювати посилання", { exact: true }).first().waitFor({ state: "attached" });
+      await page.screenshot({ path: path.join(evidenceDirectory, `ukrainian-${mobile ? "mobile" : "desktop"}.png`), fullPage: true });
+
+      await page.locator("#add-wishlist-item").click();
+      await page.getByRole("dialog", { name: "Додати ідею", exact: true }).waitFor();
+      await page.keyboard.press("Escape");
+      await switchLanguage("en-US", "en");
+      await page.getByText("Copy link", { exact: true }).first().waitFor({ state: "attached" });
+    } finally {
+      await context.close();
+    }
+  }
+  results.push({ scenario: "ukrainian-localization", assertions: [
+    "browser language sets the first render, and the selected language wins after reload",
+    "language selection preserves the private guest link and survives signing in on desktop and mobile",
+    "wishlist editing stays localized after the interactive circuit connects"
+  ] });
+}
+
 await fs.mkdir(evidenceDirectory, { recursive: true });
 await fs.mkdir(walkthroughDirectory, { recursive: true });
 
@@ -7352,7 +7408,7 @@ try {
 
   const selectedScenario = process.env.OPENWISH_BROWSER_SCENARIO;
   const shard = process.env.OPENWISH_BROWSER_SHARD;
-  if (selectedScenario && !["connected-app", "family-exchange", "first-match", "account-free-guests"].includes(selectedScenario)) {
+  if (selectedScenario && !["connected-app", "family-exchange", "first-match", "account-free-guests", "ukrainian-localization"].includes(selectedScenario)) {
     throw new Error(`Unknown browser scenario: ${selectedScenario}`);
   }
   if (shard && !["core", "independent"].includes(shard)) {
@@ -7363,6 +7419,7 @@ try {
   }
   if (!selectedScenario && shard !== "core") {
     results.push(await runJourney("responsive-sweep", () => verifyResponsiveSweep(browser, { baseUrl, manifest, outputDirectory: evidenceDirectory })));
+    await runJourney("ukrainian-localization", () => verifyUkrainianLocalization(browser, manifest, results));
   }
   if (!selectedScenario && shard !== "independent") {
     await runJourney("app-install", () => verifyAppInstall(browser, results));
@@ -7390,7 +7447,9 @@ try {
     await runJourney("registration-and-first-match", () => verifyFirstMatchOpening(browser, results));
     await runJourney("account-free-guests", () => verifyAccountFreeGuests(browser, results));
   }
-  if (selectedScenario === "account-free-guests") {
+  if (selectedScenario === "ukrainian-localization") {
+    await runJourney("ukrainian-localization", () => verifyUkrainianLocalization(browser, manifest, results));
+  } else if (selectedScenario === "account-free-guests") {
     await runJourney("account-free-guests", () => verifyAccountFreeGuests(browser, results));
   } else if (selectedScenario === "first-match") {
     await runJourney("registration-and-first-match", () => verifyFirstMatchOpening(browser, results));

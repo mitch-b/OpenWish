@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>You're offline - OpenWish</title>
+    <script src="/offline.js" defer></script>
     <style>
         :root { color-scheme: light dark; }
         body {
@@ -43,9 +44,16 @@
 <body>
     <main>
         <img src="icons/app/openwish-192.png" alt="" width="64" height="64" />
-        <h1>You're offline</h1>
-        <p>OpenWish needs a connection to show your wishlists and events. Your gift ideas and plans are safe on the server. Reconnect, then try again.</p>
-        <a href="/">Try again</a>
+        <div id="offline-en">
+            <h1>You're offline</h1>
+            <p>OpenWish needs a connection to show your wishlists and events. Your gift ideas and plans are safe on the server. Reconnect, then try again.</p>
+            <a href="/">Try again</a>
+        </div>
+        <div id="offline-uk" lang="uk" hidden>
+            <h1>Немає з’єднання</h1>
+            <p>Щоб переглянути списки бажань і події, OpenWish потрібен доступ до інтернету. Ваші ідеї та плани збережено. Відновіть з’єднання й спробуйте ще раз.</p>
+            <a href="/">Спробувати ще раз</a>
+        </div>
     </main>
 </body>
 </html>

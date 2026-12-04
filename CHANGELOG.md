@@ -4,6 +4,27 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-11-23
+
+### Added
+
+- Wishlist owners can archive lists from Wishlists > Archive. Archived lists
+  are hidden from friends, contributors, event participants, and connected
+  apps, and restoring a list brings back its sharing permissions.
+- Deleting a wishlist or event previews the gift ideas you can see before you
+  confirm. Deleting an event keeps its linked wishlists and ideas with their
+  owners.
+
+### Improved
+
+- Integrations uses the standard page layout, with Connected apps first and a
+  separate MCP section for AI assistant setup.
+- The navigation uses the same gift mark as the favicon.
+
+### Fixed
+
+- **Cancel reservation** stays legible on hover in light and dark themes.
+
 ## [0.21.3] - 2026-11-22
 
 ### Changed

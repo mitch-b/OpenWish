@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.22.0",
+    "date": "2026-11-23",
+    "title": "Archive old wishlists",
+    "summary": "Put old lists aside without losing ideas or sharing settings, and see what a deletion removes first.",
+    "highlights": [
+      "Archive a wishlist to hide it from everyone else, and restore it any time.",
+      "Deleting a wishlist or event previews the gift ideas you can see first.",
+      "Deleting an event keeps its linked wishlists and ideas.",
+      "Integrations has separate Connected apps and MCP sections."
+    ]
+  },
+  {
     "version": "0.21.3",
     "date": "2026-11-22",
     "title": "Faster interactive pages",

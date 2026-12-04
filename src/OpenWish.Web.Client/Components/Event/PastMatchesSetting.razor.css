@@ -1,0 +1,47 @@
+.past-matches h4 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.past-matches-intro {
+    max-width: 62ch;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.past-matches-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.past-matches-field {
+    flex: 1 1 18rem;
+    min-width: 0;
+    max-width: 28rem;
+}
+
+.past-matches-save {
+    min-height: 44px;
+    min-width: 6rem;
+}
+
+.past-matches-message {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.75rem;
+    color: var(--color-success-text);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+@media (max-width: 640px) {
+    .past-matches-save {
+        flex: 1 1 100%;
+    }
+}

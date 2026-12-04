@@ -16,6 +16,10 @@ public interface IEventService
     Task<bool> AcceptInvitationForParticipantAsync(string eventPublicId, string participantPublicId, OrganizerAcceptInvitationRequest request, string ownerId);
     /// <summary>Creates a new undrawn event from an existing one, copying details, pending invitations, and pairing rules. Organizer only.</summary>
     Task<EventModel> RunEventAgainByPublicIdAsync(string eventPublicId, RunEventAgainRequest request, string ownerId);
+    /// <summary>Lists the organizer's other drawn gift exchanges whose matches this event's draw can avoid. Organizer only.</summary>
+    Task<IReadOnlyList<PastExchangeOptionModel>> GetPastExchangeOptionsByPublicIdAsync(string eventPublicId, string ownerId);
+    /// <summary>Chooses the past exchange whose matches the next draw must not repeat, or clears it with null. Organizer only; unavailable after the draw.</summary>
+    Task<PastExchangeOptionModel?> SetAvoidedPastExchangeByPublicIdAsync(string eventPublicId, string? previousEventPublicId, string ownerId);
 
     /// <summary>Creates a new event owned by the specified user.</summary>
     /// <param name="evt">The event model containing name, description, and other details.</param>

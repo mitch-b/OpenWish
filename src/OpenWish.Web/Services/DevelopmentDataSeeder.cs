@@ -147,6 +147,13 @@ public sealed class DevelopmentDataSeeder(
                     entity => EF.Property<int?>(entity, "CopiedFromEventId"),
                     (int?)null),
                 cancellationToken);
+        await context.Events
+            .Where(entity => seededEventDatabaseIds.Contains(EF.Property<int?>(entity, "AvoidPairingsFromEventId").GetValueOrDefault()))
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    entity => EF.Property<int?>(entity, "AvoidPairingsFromEventId"),
+                    (int?)null),
+                cancellationToken);
         await context.Wishlists
             .Where(entity => entity.EventId.HasValue && seededEventDatabaseIds.Contains(entity.EventId.Value))
             .ExecuteUpdateAsync(

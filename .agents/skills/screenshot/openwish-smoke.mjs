@@ -5242,6 +5242,10 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     await panel.getByTestId("run-again-cancel").click();
     await panel.getByTestId("run-again-name").waitFor({ state: "detached" });
     await panel.getByTestId("run-again-open").click();
+    if (!await panel.getByTestId("run-again-avoid").isChecked()) {
+      throw new Error("Running a drawn exchange again did not default to avoiding its matches.");
+    }
+    await screenshot(owner.page, "run-again-form.png", false, false, "[data-testid='run-again']");
     await panel.getByTestId("run-again-name").fill(newName);
     await panel.getByTestId("run-again-date").fill(nextYearIso);
     await panel.getByTestId("run-again-submit").click();
@@ -5266,6 +5270,36 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     await owner.page.getByTestId("avoid-last-year").waitFor({ state: "visible" });
     await settle(owner.page);
     await screenshot(owner.page, "run-again-result.png", true);
+
+    // Past matches: organizer-only, changeable any time before the draw.
+    assertStatus(await api(jordan.context, "GET", `/api/events/${newEventId}/past-exchanges`), 403, "A participant listing past exchanges");
+    assertStatus(await api(taylor.context, "GET", `/api/events/${newEventId}/past-exchanges`), 404, "A non-member listing past exchanges");
+    assertStatus(
+      await api(jordan.context, "PUT", `/api/events/${newEventId}/avoid-past-pairings`, { previousEventPublicId: null }),
+      403,
+      "A participant changing past matches");
+    const pastOptions = await readJson(await api(owner.context, "GET", `/api/events/${newEventId}/past-exchanges`), "Past exchanges");
+    if (!pastOptions.some(option => option.publicId === pastEventId) || pastOptions.some(option => option.publicId === newEventId)) {
+      throw new Error(`Past exchange options were wrong: ${JSON.stringify(pastOptions)}`);
+    }
+    await owner.page.getByTestId("avoid-last-year").getByRole("link", { name: "Change past matches" }).click();
+    const pastMatches = owner.page.getByTestId("past-matches");
+    const pastSelect = pastMatches.getByTestId("past-matches-select");
+    await pastSelect.and(owner.page.locator("select:enabled")).waitFor({ state: "visible" });
+    if (await pastSelect.inputValue() !== pastEventId) {
+      throw new Error("Past matches did not preselect the exchange that was run again.");
+    }
+    await pastSelect.selectOption("");
+    await pastMatches.getByTestId("past-matches-save").click();
+    await pastMatches.getByTestId("past-matches-message").getByText("Repeat matches are allowed.").waitFor({ state: "visible" });
+    if ((await readJson(await api(owner.context, "GET", `/api/events/${newEventId}`), "Repeats allowed")).avoidsPreviousPairings) {
+      throw new Error("Allowing repeat matches did not save.");
+    }
+    await pastSelect.selectOption(pastEventId);
+    await pastMatches.getByTestId("past-matches-save").click();
+    await pastMatches.getByTestId("past-matches-message").getByText("No one will draw the same person").waitFor({ state: "visible" });
+    await settle(owner.page);
+    await screenshot(owner.page, "past-matches.png", false, false, "[data-testid='past-matches']");
 
     const created = await readJson(await api(owner.context, "GET", `/api/events/${newEventId}`), "Copied event");
     const copiedMembers = created.eventUsers.filter(member => member.user?.userName !== "AlexDemo");
@@ -5340,6 +5374,10 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     await ownerMobile.page.getByTestId("avoid-last-year").waitFor({ state: "visible" });
     await assertNoHorizontalScroll(ownerMobile.page, "run it again");
     await screenshot(ownerMobile.page, "run-again-mobile.png", true);
+    await goto(ownerMobile.page, `/events/${newEventId}?section=gift-exchange`, newName);
+    await ownerMobile.page.getByTestId("past-matches-select").and(ownerMobile.page.locator("select:enabled")).waitFor({ state: "visible" });
+    await assertNoHorizontalScroll(ownerMobile.page, "past matches");
+    await screenshot(ownerMobile.page, "past-matches-mobile.png", false, false, "[data-testid='past-matches']");
 
     assertStatus(await api(owner.context, "POST", `/api/events/${newEventId}/draw-names`), 200, "Drawing the copied exchange");
     const receivers = {};
@@ -5354,6 +5392,25 @@ async function verifyOccasionsJourney(browser, manifest, results) {
         Object.entries(receivers).some(([giver, receiver]) => !receiver || giver === receiver)) {
       throw new Error(`The new draw was not a valid exchange: ${JSON.stringify(receivers)}`);
     }
+    await goto(owner.page, `/events/${newEventId}?section=event-wishlists`, newName);
+    const setupAfterDraw = owner.page.locator(".gift-exchange-setup");
+    await setupAfterDraw.getByText("Next: Add your wishlist").waitFor({ state: "visible" });
+    if (await owner.page.getByRole("navigation", { name: "Event sections" }).getByRole("link", { name: "Exchange setup", exact: true }).count()) {
+      throw new Error("The exchange setup tab stayed after the draw instead of moving into Wishlists.");
+    }
+    await settle(owner.page);
+    await screenshot(owner.page, "setup-after-draw.png", false, false, ".gift-exchange-setup");
+
+    // The section menu follows the page on wide screens.
+    const scrolled = await owner.page.evaluate(() => {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+      return window.scrollY;
+    });
+    const menuBox = await owner.page.locator(".page-sections-menu").boundingBox();
+    if (scrolled < 400 || !menuBox || menuBox.y < 0 || menuBox.y > 120) {
+      throw new Error(`The section menu did not stay in view while scrolling ${scrolled}px: ${JSON.stringify(menuBox)}`);
+    }
+    await screenshot(owner.page, "sticky-section-menu.png", false, true);
     await goto(owner.page, `/events/${newEventId}`, newName);
     if (await owner.page.getByTestId("avoid-last-year").count() !== 0) {
       throw new Error("The fresh-pairings note stayed after names were drawn.");

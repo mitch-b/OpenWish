@@ -348,18 +348,13 @@
 }
 
 .settings-theme {
-    justify-content: space-between;
-    padding-right: 0.25rem;
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
 }
 
-.settings-theme-label {
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    color: var(--color-text-muted);
-    font-size: 0.9rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.settings-theme ::deep .theme-segmented {
+    flex: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .settings-logout {

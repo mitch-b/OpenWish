@@ -76,22 +76,25 @@
     </div>
 
     <div class="form-actions">
-        <button type="submit" class="btn btn-primary" disabled="@(IsBusy || !RendererInfo.IsInteractive)">
-            @if (IsSubmitting)
-            {
-                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
-                <span>@(IsEditing ? UiText.Get("Web.SavingChanges") : UiText.Get("Web.AddingItem"))</span>
-            }
-            else
-            {
-                <span>@(IsEditing ? UiText.Get("Web.SaveChanges") : UiText.Get("Web.AddItem"))</span>
-            }
-        </button>
-        @if (OnSubmitAndAddAnother.HasDelegate)
+        @if (OffersAddAnother)
         {
-            <button type="button" class="btn btn-outline-primary" data-testid="add-another-item" disabled="@(IsBusy || !RendererInfo.IsInteractive)" @onclick="HandleAddAnother">
-                <OpenWishIcon Name="plus-lg" />
-                <span>@UiText.Get("Web.AddAndAddAnother")</span>
+            <AddItemSplitButton Disabled="@(IsBusy || !RendererInfo.IsInteractive)"
+                                IsSubmitting="@IsSubmitting"
+                                @bind-PreferAddAnother="_preferAddAnother"
+                                OnChoose="@RunActionAsync" />
+        }
+        else
+        {
+            <button type="submit" class="btn btn-primary" disabled="@(IsBusy || !RendererInfo.IsInteractive)">
+                @if (IsSubmitting)
+                {
+                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                    <span>@(IsEditing ? UiText.Get("Web.SavingChanges") : UiText.Get("Web.AddingItem"))</span>
+                }
+                else
+                {
+                    <span>@(IsEditing ? UiText.Get("Web.SaveChanges") : UiText.Get("Web.AddItem"))</span>
+                }
             </button>
         }
         @if (OnCancel.HasDelegate)
@@ -118,7 +121,9 @@
     private InputText? _nameInput;
     private InputNumber<decimal?>? _priceInput;
     private bool _isImporting;
+    private bool _preferAddAnother = true;
     private bool IsBusy => IsSubmitting || _isImporting;
+    private bool OffersAddAnother => !IsEditing && OnSubmitAndAddAnother.HasDelegate;
 
     private void SuggestStore() => ItemCaptureHints.SuggestStore(Model);
 
@@ -129,13 +134,11 @@
             return;
         }
 
-        if (OnSubmit.HasDelegate)
-        {
-            await OnSubmit.InvokeAsync(Model);
-        }
+        await SaveAsync(OffersAddAnother && _preferAddAnother);
     }
 
-    private async Task HandleAddAnother()
+    // The menu's alternate action skips the native submit, so it validates here first.
+    private async Task RunActionAsync(bool addAnother)
     {
         if (IsBusy || _form?.EditContext is not { } editContext)
         {
@@ -148,7 +151,19 @@
             return;
         }
 
-        await OnSubmitAndAddAnother.InvokeAsync(Model);
+        await SaveAsync(addAnother);
+    }
+
+    private async Task SaveAsync(bool addAnother)
+    {
+        if (addAnother && OnSubmitAndAddAnother.HasDelegate)
+        {
+            await OnSubmitAndAddAnother.InvokeAsync(Model);
+        }
+        else if (OnSubmit.HasDelegate)
+        {
+            await OnSubmit.InvokeAsync(Model);
+        }
     }
 
     // Move to the first field that needs attention, scrolling it into view on a small screen.

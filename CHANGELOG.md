@@ -4,6 +4,19 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-05
+
+### Improved
+
+- Adding an idea uses one split button. It defaults to **Add and add another**
+  so you can keep going; the arrow beside it offers **Add item**. Whichever you
+  choose becomes the default the next time you add, on the Add an item page
+  and in the wishlist dialog. Escape or a click outside closes its menu.
+- The account menu shows your name with your email underneath, shortened when
+  it is long, and the sidebar no longer scrolls sideways for long addresses.
+  The language confirm button appears only after you choose a different
+  language.
+
 ## [0.24.0] - 2026-12-05
 
 ### Added

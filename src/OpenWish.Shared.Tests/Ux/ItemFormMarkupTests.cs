@@ -41,8 +41,42 @@ public class ItemFormMarkupTests
         Assert.Contains("@media (max-width: 575.98px)", css);
         Assert.Contains("calc(100dvh - 0.5rem)", css);
         Assert.Contains("env(safe-area-inset-bottom", css);
-        Assert.Contains(".modal-footer:has([data-testid=\"add-another-item\"])", css);
+        Assert.Contains(".modal-footer ::deep .add-split", css);
         Assert.Contains("prefers-reduced-motion", css);
+    }
+
+    [Theory]
+    [InlineData("WishlistItemForm.razor")]
+    [InlineData("WishlistItemModal.razor")]
+    public void AddingIdeasUsesOneSplitButtonThatRunsTheRememberedAction(string component)
+    {
+        var markup = ReadComponent([.. _wishlistComponents, component]);
+
+        Assert.Contains("<AddItemSplitButton", markup);
+        Assert.Contains("@bind-PreferAddAnother=\"_preferAddAnother\"", markup);
+        Assert.Contains("OnChoose=\"@RunActionAsync\"", markup);
+        Assert.Contains("_preferAddAnother = true", markup);
+        Assert.Contains("editContext.Validate()", markup);
+        Assert.DoesNotContain("btn-outline-primary", markup);
+    }
+
+    [Fact]
+    public void AddItemSplitButtonDefaultsToAddAnotherAndRemembersTheLastChoice()
+    {
+        var button = ReadComponent([.. _wishlistComponents, "AddItemSplitButton.razor"]);
+        var script = ReadComponent("OpenWish.Web", "wwwroot", "app.js");
+
+        Assert.Contains("public bool PreferAddAnother { get; set; } = true;", button);
+        Assert.Contains("type=\"submit\"", button);
+        Assert.Contains("\"openWishReadAddItemAction\"", button);
+        Assert.Contains("\"openWishSaveAddItemAction\"", button);
+        Assert.Contains("stored != AddOneValue", button);
+        Assert.Contains("aria-label=\"More add options\"", button);
+        Assert.Contains("aria-expanded=\"@(_menuOpen ? \"true\" : \"false\")\"", button);
+        Assert.Contains("aria-controls=\"@_menuId\"", button);
+        Assert.Contains("_alternateOption.FocusAsync()", button);
+        Assert.Contains("\"[data-split-action][data-open]\"", script);
+        Assert.Contains("event.stopPropagation();\n    toggle.click();", script);
     }
 
     [Fact]

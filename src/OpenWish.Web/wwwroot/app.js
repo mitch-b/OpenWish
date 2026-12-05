@@ -452,6 +452,49 @@ document.addEventListener("click", event => {
     }
 });
 
+window.openWishReadAddItemAction = function (key) {
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+};
+
+window.openWishSaveAddItemAction = function (key, value) {
+    try {
+        localStorage.setItem(key, value);
+    } catch {
+        // Private browsing can block storage; the choice still applies to this visit.
+    }
+};
+
+// Captured first so Escape closes an open add-item menu without also closing its dialog.
+document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !(event.target instanceof Element)) {
+        return;
+    }
+
+    const split = event.target.closest("[data-split-action][data-open]");
+    const toggle = split?.querySelector("[data-split-toggle]");
+    if (!(toggle instanceof HTMLButtonElement)) {
+        return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    toggle.click();
+    toggle.focus();
+}, true);
+
+document.addEventListener("click", event => {
+    const target = event.target instanceof Node ? event.target : null;
+    for (const split of document.querySelectorAll("[data-split-action][data-open]")) {
+        if (!target || !split.contains(target)) {
+            split.querySelector("[data-split-toggle]")?.click();
+        }
+    }
+});
+
 document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || event.defaultPrevented) {
         return;

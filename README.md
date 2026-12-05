@@ -150,7 +150,7 @@ one step.
 Connect an AI assistant or a trusted app, choose which lists it may use, and
 disconnect it whenever you like.
 
-<img src=".docs/images/walkthrough/connected-apps.png" alt="Integrations page on its Connected apps section, beside the MCP section for AI assistants, with a Studio Notebook connection limited to one allowed list" width="900">
+<img src=".docs/images/walkthrough/integrations-mcp.png" alt="Integrations page opening on its MCP section, with the server address to copy into an AI assistant and a Connected apps section beside it" width="900">
 
 ### Built for the phone in a store aisle
 

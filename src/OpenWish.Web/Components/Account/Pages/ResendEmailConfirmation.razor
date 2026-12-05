@@ -4,12 +4,16 @@
 @using System.Text
 @using System.Text.Encodings.Web
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.RateLimiting
 @using Microsoft.AspNetCore.WebUtilities
 @using OpenWish.Data.Entities
 @using OpenWish.Web.Services
 
 @inject UserManager<ApplicationUser> UserManager
+@attribute [EnableRateLimiting(AccountEmailThrottle.SubmissionPolicy)]
+
 @inject IEmailSender<ApplicationUser> EmailSender
+@inject AccountEmailThrottle AccountEmails
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
 @inject IBaseUriService BaseUriService
@@ -75,10 +79,13 @@
 
     private async Task OnValidSubmitAsync()
     {
+        message = UiText.Get("Web.VerificationEmailSentPleaseCheckYourEmail");
+
         var user = await UserManager.FindByEmailAsync(Input.Email.Trim());
-        if (user is null)
+        var email = user?.Email;
+        if (user is null || string.IsNullOrWhiteSpace(email) || await UserManager.IsEmailConfirmedAsync(user) ||
+            !AccountEmails.TryAcquire(email))
         {
-            message = UiText.Get("Web.VerificationEmailSentPleaseCheckYourEmail");
             return;
         }
 
@@ -88,9 +95,7 @@
         var callbackUrl = NavigationManager.GetUriWithQueryParameters(
             BaseUriService.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
             new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code, ["returnUrl"] = ReturnUrl });
-        await EmailSender.SendConfirmationLinkAsync(user, Input.Email, callbackUrl);
-
-        message = UiText.Get("Web.VerificationEmailSentPleaseCheckYourEmail");
+        await EmailSender.SendConfirmationLinkAsync(user, email, callbackUrl);
     }
 
     private sealed class InputModel

@@ -7361,7 +7361,13 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
           await settings.locator("summary").click();
         }
         const switcher = settings.locator("[data-language-switcher]");
+        const pendingChoice = await switcher.locator("select").evaluate(select =>
+          !select.options[select.selectedIndex].defaultSelected);
+        if (!pendingChoice && await switcher.locator("button").isVisible()) {
+          throw new Error("The language apply button was visible before a different language was chosen.");
+        }
         await switcher.locator("select").selectOption(culture);
+        await switcher.locator("button").waitFor({ state: "visible" });
         return switcher.locator("button");
       };
       const switchLanguage = async (culture, language) => {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using OpenWish.Shared.Localization;
 
 namespace OpenWish.Shared.Models;
@@ -23,7 +24,23 @@ public static class PublicDisplayName
             return name;
         }
         // Email-as-username accounts have no separate name; show their handle, not their email.
-        var handle = userName?.Split('@')[0].Replace('.', ' ').Replace('_', ' ').Replace('-', ' ');
-        return From(handle, UiText.Get("Web.InvitedGuest"));
+        return From(Handle(userName), UiText.Get("Web.InvitedGuest"));
     }
+
+    /// <summary>Names the signed-in person for their own account menu, e.g. "jamie.rivera@…" becomes "Jamie Rivera".</summary>
+    public static string ForAccount(string? userName)
+    {
+        var name = From(userName, string.Empty);
+        if (name.Length > 0)
+        {
+            return name;
+        }
+        var handle = From(Handle(userName), string.Empty);
+        return handle.Length > 0
+            ? CultureInfo.InvariantCulture.TextInfo.ToTitleCase(handle)
+            : userName?.Trim() ?? string.Empty;
+    }
+
+    private static string? Handle(string? userName) =>
+        userName?.Split('@')[0].Replace('.', ' ').Replace('_', ' ').Replace('-', ' ');
 }

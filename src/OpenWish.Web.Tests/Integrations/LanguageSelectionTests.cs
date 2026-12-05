@@ -73,6 +73,8 @@ public sealed partial class LanguageSelectionTests(OpenWishAppFactory factory)
         Assert.DoesNotContain(" open", accountPane.Groups["attributes"].Value, StringComparison.Ordinal);
         Assert.Contains("settings-summary active", accountPane.Value, StringComparison.Ordinal);
         Assert.DoesNotContain("settings-summary active", homePane.Value, StringComparison.Ordinal);
+        Assert.Matches(@"class=""settings-summary-title""[^>]*>AlexDemo</span>", homePane.Value);
+        Assert.Matches(@"class=""settings-summary-email""[^>]*>playwright-owner@openwish\.local</span>", homePane.Value);
     }
 
     [GeneratedRegex(@"<details class=""settings-pane""(?<attributes>[^>]*)>.*?</details>", RegexOptions.Singleline)]

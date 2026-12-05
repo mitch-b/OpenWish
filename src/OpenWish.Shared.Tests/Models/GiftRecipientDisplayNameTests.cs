@@ -19,4 +19,13 @@ public class GiftRecipientDisplayNameTests
         Assert.Equal(expected, name);
         Assert.DoesNotContain("@", name);
     }
+
+    [Theory]
+    [InlineData("AlexDemo", "AlexDemo")]
+    [InlineData("jamie.rivera@example.test", "Jamie Rivera")]
+    [InlineData("robin_lee-smith@example.test", "Robin Lee Smith")]
+    public void AccountName_ShowsANameRatherThanTheSignInEmail(string userName, string expected)
+    {
+        Assert.Equal(expected, PublicDisplayName.ForAccount(userName));
+    }
 }

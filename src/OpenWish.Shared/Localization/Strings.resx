@@ -2673,8 +2673,14 @@
   <data name="Web.Events" xml:space="preserve">
     <value>Events</value>
   </data>
+  <data name="Web.EventsByDate" xml:space="preserve">
+    <value>Events by date</value>
+  </data>
   <data name="Web.EventsDownloadedAsASpreadsheet" xml:space="preserve">
     <value>Events downloaded as a spreadsheet.</value>
+  </data>
+  <data name="Web.EventsMoveHereAfterTheirDatePasses" xml:space="preserve">
+    <value>Events move here after their date passes.</value>
   </data>
   <data name="Web.EveryMatchIsCancelledIncludingAnyPeopleHaveAlreadySeenThisCant" xml:space="preserve">
     <value>Every match is cancelled, including any people have already seen. This can't be undone.</value>
@@ -3957,6 +3963,9 @@
   <data name="Web.NoParticipantsYet" xml:space="preserve">
     <value>No participants yet.</value>
   </data>
+  <data name="Web.NoPastEventsYet" xml:space="preserve">
+    <value>No past events yet.</value>
+  </data>
   <data name="Web.NoPrice" xml:space="preserve">
     <value>No price</value>
   </data>
@@ -4281,8 +4290,8 @@
   <data name="Web.PasswordUpdated" xml:space="preserve">
     <value>Password updated</value>
   </data>
-  <data name="Web.PastEvents" xml:space="preserve">
-    <value>Past events</value>
+  <data name="Web.Past" xml:space="preserve">
+    <value>Past</value>
   </data>
   <data name="Web.PasteALinkOrNameAnIdea" xml:space="preserve">
     <value>Paste a link or name an idea</value>
@@ -5972,6 +5981,9 @@
   </data>
   <data name="Web.ViewMyGiftPlan" xml:space="preserve">
     <value>View my gift plan</value>
+  </data>
+  <data name="Web.ViewPastEvents" xml:space="preserve">
+    <value>View past events</value>
   </data>
   <data name="Web.ViewProduct" xml:space="preserve">
     <value>View product</value>

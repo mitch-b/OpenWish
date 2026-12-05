@@ -1714,6 +1714,22 @@ async function verifyOwnerJourney(browser, manifest, results) {
   await page.locator(".event-card-link", { hasText: "Holiday Gift Exchange" })
     .waitFor({ state: "visible" });
   await screenshot(page, "events.png");
+  const eventTabs = page.getByRole("tablist", { name: "Events by date" });
+  const upcomingEventsTab = eventTabs.getByRole("tab", { name: /^Upcoming/ });
+  const pastEventsTab = eventTabs.getByRole("tab", { name: /^Past/ });
+  await pastEventsTab.click();
+  await page.waitForURL(url => url.pathname === "/events" && url.searchParams.get("tab") === "past");
+  await page.getByRole("tabpanel", { name: /^Past/ }).waitFor({ state: "visible" });
+  if (await page.locator(".event-card-link", { hasText: "Holiday Gift Exchange" }).isVisible()) {
+    throw new Error("The Past events tab still showed an upcoming event.");
+  }
+  await screenshot(page, "events-past.png");
+  await pastEventsTab.press("ArrowLeft");
+  await page.waitForURL(url => url.pathname === "/events" && !url.searchParams.has("tab"));
+  if (!(await upcomingEventsTab.evaluate(element => element === document.activeElement))) {
+    throw new Error("Arrow-key navigation did not move focus to the Upcoming events tab.");
+  }
+  await page.locator(".event-card-link", { hasText: "Holiday Gift Exchange" }).waitFor({ state: "visible" });
 
   await visit(page, `/events/${manifest.eventPublicId}`, "Holiday Gift Exchange", visitedRoutes);
   const match = page.locator(".gift-match");

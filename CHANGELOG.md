@@ -8,13 +8,18 @@ All notable user-facing changes to OpenWish are documented here.
 
 ### Added
 
-- OpenWish is available in Ukrainian. Choose **Українська** in the
-  navigation; the first visit follows the browser language, and the choice is
+- OpenWish is available in Ukrainian. Choose **Українська** from the language
+  setting; the first visit follows the browser language, and the choice is
   remembered in that browser. Invitations, account emails, and gift-exchange
   updates use the sender's language.
 
 ### Improved
 
+- The sidebar ends with **What's new** and one account button. It opens a
+  compact menu with Account settings, Language, a Dark theme switch, and Log
+  out; signed-out visitors see it as **Settings** with language and theme.
+  Escape or a click outside closes it.
+- The version number and GitHub link moved to the What's new page header.
 - Events splits into **Upcoming** and **Past** tabs with counts. It opens on
   Upcoming, and the Past tab has its own link (`?tab=past`).
 - Integrations opens on the MCP section for connecting an AI assistant;

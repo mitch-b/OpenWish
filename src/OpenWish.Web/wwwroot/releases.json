@@ -2,14 +2,16 @@
   {
     "version": "0.24.0",
     "date": "2026-12-05",
-    "title": "OpenWish in Ukrainian",
-    "summary": "Use OpenWish in Ukrainian, with wishlist privacy applied everywhere and Integrations opening on AI assistant setup.",
+    "title": "Settings in one place, and OpenWish in Ukrainian",
+    "summary": "Account, language, and theme live in one sidebar menu, OpenWish speaks Ukrainian, and Events and Integrations open on what matters most.",
     "highlights": [
-      "Choose Українська in the navigation; OpenWish follows your browser language on first visit.",
+      "Account settings, language, a dark theme switch, and Log out share one account menu at the bottom of the sidebar.",
+      "Choose Українська from the language setting; OpenWish follows your browser language on first visit.",
       "Switching languages keeps your place, including after account forms and on invitation pages.",
-      "Comments, reservations, and activity follow each idea's privacy and surprise settings.",
       "Events shows Upcoming and Past tabs with counts, opening on Upcoming.",
-      "Integrations opens on MCP setup; Connected apps is one tap away."
+      "Integrations opens on MCP setup; Connected apps is one tap away.",
+      "Comments, reservations, and activity follow each idea's privacy and surprise settings.",
+      "The version number and GitHub link are now on What's new."
     ]
   },
   {

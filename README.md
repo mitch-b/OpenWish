@@ -150,11 +150,13 @@ one step.
 Connect an AI assistant or a trusted app, choose which lists it may use, and
 disconnect it whenever you like.
 
-<img src=".docs/images/walkthrough/connected-apps.png" alt="Integrations page with an MCP address to copy for AI assistants and a Studio Notebook connection limited to one allowed list" width="900">
+<img src=".docs/images/walkthrough/connected-apps.png" alt="Integrations page on its Connected apps section, beside the MCP section for AI assistants, with a Studio Notebook connection limited to one allowed list" width="900">
 
 ### Built for the phone in a store aisle
 
 The same lists, matches, and quick capture work on a phone, in light or dark.
+OpenWish follows your device theme by default; pick Light, Dark, or System
+from the account menu.
 
 <table>
   <tr>
@@ -163,6 +165,8 @@ The same lists, matches, and quick capture work on a phone, in light or dark.
     <td><img src=".docs/images/walkthrough/quick-add-mobile.png" alt="Add to a wishlist on a phone, with a field for a link or idea and tips for adding ideas from a phone or computer" width="260"></td>
   </tr>
 </table>
+
+<img src=".docs/images/walkthrough/theme-choice-dark.png" alt="The Friends page in the dark theme with the account menu open, showing Account settings, the language picker, and Light, Dark, and System theme buttons with Dark selected" width="900">
 
 ## Built with dependable, portable tools
 

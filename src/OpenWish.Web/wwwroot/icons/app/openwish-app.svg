@@ -1,29 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>OpenWish</title>
   <defs>
-    <linearGradient id="ink" x2="1" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#48347b"/>
-      <stop offset=".53" stop-color="#241941"/>
-      <stop offset="1" stop-color="#120f22"/>
+    <linearGradient id="ow-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6f60e8"/>
+      <stop offset="1" stop-color="#4f40c4"/>
     </linearGradient>
-    <radialGradient id="light" cx=".34" cy=".21" r=".72">
-      <stop stop-color="#a383f1" stop-opacity=".34"/>
-      <stop offset="1" stop-color="#a383f1" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="box" x2="1" y2="1">
-      <stop stop-color="#fff8ff"/>
-      <stop offset="1" stop-color="#c7afff"/>
+    <linearGradient id="ow-lid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9d90fa"/>
+      <stop offset="1" stop-color="#7869ee"/>
     </linearGradient>
-    <linearGradient id="ribbon" x2="1" y2="1">
-      <stop stop-color="#ffc5e5"/>
-      <stop offset="1" stop-color="#ec83bc"/>
+    <linearGradient id="ow-ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff8db0"/>
+      <stop offset="1" stop-color="#e0517a"/>
     </linearGradient>
   </defs>
-  <path fill="url(#ink)" d="M0 0h512v512H0z"/>
-  <path fill="url(#light)" d="M0 0h512v512H0z"/>
-  <path d="M256 210c-32 0-74-7-74-34a24 24 0 0 1 25-25c24 0 39 28 49 59Zm0 0c32 0 74-7 74-34a24 24 0 0 0-25-25c-24 0-39 28-49 59Z"
-        fill="none" stroke="url(#ribbon)" stroke-width="16" stroke-linejoin="round"/>
-  <rect x="164" y="236" width="184" height="128" rx="23" fill="url(#box)"/>
-  <path fill="#6b459c" opacity=".25" d="M164 252h184v20H164z"/>
-  <rect x="152" y="208" width="208" height="51" rx="16" fill="url(#box)"/>
-  <path fill="url(#ribbon)" d="M241 208h30v156h-30z"/>
+  <path fill="url(#ow-ribbon)" d="M256 152c-14-38-40-84-86-92-34-6-62 16-60 48 2 34 40 48 84 48h62Zm0 0c14-38 40-84 86-92 34-6 62 16 60 48-2 34-40 48-84 48h-62Z"/>
+  <rect x="72" y="246" width="368" height="226" rx="34" fill="url(#ow-body)"/>
+  <rect x="40" y="152" width="432" height="112" rx="30" fill="url(#ow-lid)"/>
+  <path fill="url(#ow-ribbon)" d="M224 152h64v320h-64z"/>
 </svg>

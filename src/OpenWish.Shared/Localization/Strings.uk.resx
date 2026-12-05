@@ -5916,12 +5916,6 @@
   <data name="Web.UseAnExistingAccount" xml:space="preserve">
     <value>Скористатися наявним обліковим записом</value>
   </data>
-  <data name="Web.UseDarkTheme" xml:space="preserve">
-    <value>Використовуйте темну тему</value>
-  </data>
-  <data name="Web.UseLightTheme" xml:space="preserve">
-    <value>Використовуйте світлу тему</value>
-  </data>
   <data name="Web.UseTheAddressThatReceivedYourInvitationSoWeCanFindIt" xml:space="preserve">
     <value>Введіть адресу, на яку отримали запрошення, щоб ми могли його знайти.</value>
   </data>
@@ -7563,7 +7557,16 @@
   <data name="Web.Settings" xml:space="preserve">
     <value>Налаштування</value>
   </data>
-  <data name="Web.DarkTheme" xml:space="preserve">
-    <value>Темна тема</value>
+  <data name="Web.Theme" xml:space="preserve">
+    <value>Тема</value>
+  </data>
+  <data name="Web.ThemeLight" xml:space="preserve">
+    <value>Світла</value>
+  </data>
+  <data name="Web.ThemeDark" xml:space="preserve">
+    <value>Темна</value>
+  </data>
+  <data name="Web.ThemeSystem" xml:space="preserve">
+    <value>Системна</value>
   </data>
 </root>

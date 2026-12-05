@@ -1103,14 +1103,14 @@ async function verifyOwnerJourney(browser, manifest, results) {
     throw new Error("The dashboard welcome did not link to the upcoming event.");
   }
   await assertMinimumTouchTarget(openEventAction, "Dashboard welcome action");
-  await page.evaluate(() => window.theme.apply("light"));
+  await page.evaluate(() => window.theme.setPreference("light"));
   await assertNavigationTheme(page, "light");
   await screenshot(page, "home-dashboard.png");
   await screenshot(page, "readme-home.png", false);
-  await page.evaluate(() => window.theme.apply("dark"));
+  await page.evaluate(() => window.theme.setPreference("dark"));
   await assertNavigationTheme(page, "dark");
   await screenshot(page, "navigation-desktop-dark.png");
-  await page.evaluate(() => window.theme.apply("light"));
+  await page.evaluate(() => window.theme.setPreference("system"));
 
   await visit(page, "/wishlists", "Keep your ideas handy and browse lists friends shared.", visitedRoutes);
   const ownedWishlistsResponse = await context.request.get(`${baseUrl}/api/wishlists`);
@@ -2313,18 +2313,32 @@ async function verifyOwnerJourney(browser, manifest, results) {
 
   const settingsMenu = page.locator("[data-settings-pane]");
   if (!(await settingsMenu.evaluate(pane => pane.open))) await settingsMenu.locator("summary").click();
-  const darkThemeSwitch = page.getByRole("checkbox", { name: "Dark theme", exact: true });
-  if (await darkThemeSwitch.isChecked()) throw new Error("The dark theme switch started checked in light mode.");
-  await darkThemeSwitch.evaluate(element => {
-    element.checked = true;
-    element.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  const themeChoice = page.getByRole("radiogroup", { name: "Theme", exact: true });
+  const systemTheme = themeChoice.getByRole("radio", { name: "System", exact: true });
+  const darkTheme = themeChoice.getByRole("radio", { name: "Dark", exact: true });
+  await systemTheme.waitFor({ state: "attached" });
+  await page.waitForFunction(() => !document.querySelector("#theme-choice-system")?.disabled);
+  if (!(await systemTheme.isChecked()) || await themeChoice.getByRole("radio").count() !== 3) {
+    throw new Error("The theme control should offer Light, Dark, and System, starting on System.");
+  }
+  await page.locator('label[for="theme-choice-dark"]').click();
+  await page.waitForFunction(() => localStorage.getItem("theme") === "dark" &&
+    document.documentElement.dataset.theme === "dark");
+  if (!(await darkTheme.isChecked())) throw new Error("Choosing Dark did not select the Dark segment.");
+  await darkTheme.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForFunction(() => localStorage.getItem("theme") === "system");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
+  await screenshot(page, "theme-choice-system.png", false);
+  await page.locator('label[for="theme-choice-dark"]').click();
   await page.waitForFunction(() => localStorage.getItem("theme") === "dark");
-  await page.waitForFunction(() => document.querySelector("#themeToggleSwitch")?.checked &&
-    document.querySelector("#themeToggleSwitch").getAttribute("aria-label") === "Dark theme");
+  await screenshot(page, "theme-choice-dark.png", false);
   const selectedTheme = await page.evaluate(() => localStorage.getItem("theme"));
   if (selectedTheme !== "dark") {
-    throw new Error(`Theme toggle stored '${selectedTheme}' instead of 'dark'.`);
+    throw new Error(`Theme control stored '${selectedTheme}' instead of 'dark'.`);
   }
   await page.reload({ waitUntil: "domcontentloaded" });
   const persistedTheme = await page.evaluate(() => document.documentElement.dataset.theme);
@@ -5912,7 +5926,7 @@ async function verifyMobileJourney(browser, manifest, results) {
   if (await navigationToggle.getAttribute("aria-expanded") !== "false") {
     throw new Error("The closed mobile navigation did not expose its collapsed state.");
   }
-  await page.evaluate(() => window.theme.apply("light"));
+  await page.evaluate(() => window.theme.setPreference("light"));
   await navigationToggle.check({ force: true });
   if (await navigationToggle.getAttribute("aria-expanded") !== "true") {
     throw new Error("Opening mobile navigation did not expose its expanded state.");
@@ -5921,10 +5935,10 @@ async function verifyMobileJourney(browser, manifest, results) {
   await screenshot(page, "navigation-mobile.png");
   await page.locator("#primary-navigation .settings-summary").scrollIntoViewIfNeeded();
   await screenshot(page, "navigation-footer-mobile.png", false, true);
-  await page.evaluate(() => window.theme.apply("dark"));
+  await page.evaluate(() => window.theme.setPreference("dark"));
   await assertNavigationTheme(page, "dark");
   await screenshot(page, "navigation-mobile-dark.png");
-  await page.evaluate(() => window.theme.apply("light"));
+  await page.evaluate(() => window.theme.setPreference("system"));
   await navigationToggle.uncheck({ force: true });
   if (await navigationToggle.getAttribute("aria-expanded") !== "false") {
     throw new Error("Closing mobile navigation did not expose its collapsed state.");

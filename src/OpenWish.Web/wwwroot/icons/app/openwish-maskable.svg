@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>OpenWish</title>
+  <defs>
+    <linearGradient id="ow-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7a6bf0"/>
+      <stop offset="1" stop-color="#4a3bbd"/>
+    </linearGradient>
+    <linearGradient id="ow-box" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e4deff"/>
+    </linearGradient>
+    <linearGradient id="ow-ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9dbb"/>
+      <stop offset="1" stop-color="#e4587f"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#ow-bg)" d="M0 0h512v512H0z"/>
+  <!-- Gift scaled into the 80% maskable safe zone (radius 204.8 around the center). -->
+  <g transform="translate(256 256) scale(.66) translate(-256 -266)">
+    <path fill="url(#ow-ribbon)" d="M256 152c-14-38-40-84-86-92-34-6-62 16-60 48 2 34 40 48 84 48h62Zm0 0c14-38 40-84 86-92 34-6 62 16 60 48-2 34-40 48-84 48h-62Z"/>
+    <rect x="72" y="246" width="368" height="226" rx="34" fill="url(#ow-box)"/>
+    <rect x="40" y="152" width="432" height="112" rx="30" fill="#ffffff"/>
+    <path fill="#c9bfff" opacity=".55" d="M72 264h368v18H72z"/>
+    <path fill="url(#ow-ribbon)" d="M224 152h64v320h-64z"/>
+  </g>
+</svg>

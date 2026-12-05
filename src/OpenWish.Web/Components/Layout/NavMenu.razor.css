@@ -16,8 +16,8 @@
 }
 
 .brand-mark {
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2rem;
+    height: 2rem;
     flex-shrink: 0;
 }
 
@@ -348,48 +348,13 @@
 }
 
 .settings-theme {
-    justify-content: space-between;
-    padding-right: 0.8rem;
+    padding-right: 0.5rem;
+    padding-left: 0.5rem;
 }
 
-.settings-theme-label {
-    display: flex;
+.settings-theme ::deep .theme-segmented {
     flex: 1;
-    align-items: center;
-    gap: 0.7rem;
-    min-height: 2.75rem;
-    margin: 0;
-    color: var(--color-nav-text);
-    cursor: pointer;
-}
-
-.settings-theme ::deep .theme-toggle-track {
-    width: 2.5rem;
-    height: 1.5rem;
-    padding: 0;
-    border-color: var(--color-border-muted);
-    background: var(--color-nav-hover-bg);
-}
-
-.settings-theme ::deep .theme-toggle-track .toggle-icon {
-    display: none;
-}
-
-.settings-theme ::deep .theme-toggle-track .toggle-thumb {
-    left: 0.15rem;
-    width: 1.1rem;
-    height: 1.1rem;
-    background: var(--color-surface);
-    box-shadow: 0 1px 3px rgba(0,0,0,.3);
-}
-
-.settings-theme ::deep .theme-toggle-input:checked + .theme-toggle-track {
-    border-color: var(--color-primary-bg);
-    background: var(--color-primary-bg);
-}
-
-.settings-theme ::deep .theme-toggle-input:checked + .theme-toggle-track .toggle-thumb {
-    left: calc(100% - 1.25rem);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .settings-logout {

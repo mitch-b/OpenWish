@@ -1,7 +1,7 @@
 // Makes OpenWish installable and shows a friendly page when the device is offline.
 // Only the offline page is stored: wishlists, events, and every API response always come from the server.
 const OFFLINE_CACHE_PREFIX = "openwish-offline-";
-const OFFLINE_CACHE = `${OFFLINE_CACHE_PREFIX}v3`;
+const OFFLINE_CACHE = `${OFFLINE_CACHE_PREFIX}v4`;
 const OFFLINE_URL = "offline.html";
 const OFFLINE_SCRIPT = "offline.js";
 const OFFLINE_ASSETS = [OFFLINE_URL, OFFLINE_SCRIPT, "icons/app/openwish-192.png"];

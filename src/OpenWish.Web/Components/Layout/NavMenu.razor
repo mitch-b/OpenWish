@@ -64,20 +64,6 @@
             <OpenWishIcon Name="link-45deg" /> <span>@UiText.Get("Web.Integrations")</span>
           </NavLink>
         </div>
-        <div class="nav-item account-nav-item">
-          <NavLink class="nav-link" href="Account/Manage" Match="@(IsIntegrationsPage ? NavLinkMatch.All : NavLinkMatch.Prefix)">
-            <OpenWishIcon Name="person-circle" /> <span>@context.User.Identity?.Name</span>
-          </NavLink>
-        </div>
-        <div class="nav-item">
-          <form action="Account/Logout" method="post">
-            <AntiforgeryToken />
-            <input type="hidden" name="ReturnUrl" value="@currentUrl" />
-            <button type="submit" class="nav-link">
-              <OpenWishIcon Name="box-arrow-left" /> <span>@UiText.Get("Web.LogOut")</span>
-            </button>
-          </form>
-        </div>
       </Authorized>
       <NotAuthorized>
         <div class="nav-item">
@@ -97,32 +83,78 @@
       <NavLink class="nav-link" href="whats-new">
         <OpenWishIcon Name="stars" /> <span>@UiText.Get("Web.WhatsNew")</span>
       </NavLink>
-      <form class="language-switcher" action="/language" method="post" data-language-switcher>
-        <AntiforgeryToken />
-        <input type="hidden" name="returnUrl" value="@LanguageReturnUrl" />
-        <label for="openwish-language" class="visually-hidden">@UiText.Get("Language")</label>
-        <select id="openwish-language" name="culture" class="form-select form-select-sm">
-          @foreach (var language in UiText.Languages)
-          {
-            <option value="@language.Culture" lang="@language.Tag" selected="@(UiText.Language == language.Tag)">@language.NativeName</option>
-          }
-        </select>
-        <button type="submit" class="btn btn-outline-secondary btn-sm"
-                aria-label="@UiText.Get("ApplyLanguage")" title="@UiText.Get("ApplyLanguage")">
-          <OpenWishIcon Name="check-lg" />
-        </button>
-      </form>
       <div class="nav-footer-utilities">
-        <div class="theme-toggle-host">
-          <ThemeToggle />
-        </div>
+        <p class="nav-link version" title="@UiText.Get("Web.Version") @AppVersionService.GetAppVersion()">
+          <span>@UiText.Get("Web.Version") @AppVersionService.GetAppVersion()</span>
+        </p>
         <a class="nav-utility-link" href="https://github.com/mitch-b/OpenWish" target="_blank" rel="noopener noreferrer" aria-label="@UiText.Get("Web.OpenWishOnGitHubOpensInANewTab")" title="@UiText.Get("Web.OpenWishOnGitHub")">
           <OpenWishIcon Name="github" />
         </a>
       </div>
-      <p class="nav-link version">
-        <span>@UiText.Get("Web.Version") @AppVersionService.GetAppVersion()</span>
-      </p>
+      <details class="settings-pane" data-settings-pane open="@IsAccountPage">
+        <summary class="nav-link settings-summary @(IsAccountPage ? "active" : null)">
+          <AuthorizeView>
+            <Authorized>
+              <OpenWishIcon Name="person-circle" Class="settings-avatar" />
+              <span class="settings-summary-text">
+                <span class="settings-summary-title" title="@context.User.Identity?.Name">@context.User.Identity?.Name</span>
+                <span class="settings-summary-hint">@UiText.Get("Web.Settings") · <span lang="@UiText.Language">@CurrentLanguageName</span></span>
+              </span>
+            </Authorized>
+            <NotAuthorized>
+              <OpenWishIcon Name="gear" Class="settings-avatar" />
+              <span class="settings-summary-text">
+                <span class="settings-summary-title">@UiText.Get("Web.Settings")</span>
+                <span class="settings-summary-hint" lang="@UiText.Language">@CurrentLanguageName</span>
+              </span>
+            </NotAuthorized>
+          </AuthorizeView>
+          <OpenWishIcon Name="chevron-right" Class="settings-chevron" />
+        </summary>
+        <div class="settings-body">
+          <AuthorizeView>
+            <Authorized>
+              <NavLink class="nav-link" href="Account/Manage" Match="@(IsIntegrationsPage ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+                <OpenWishIcon Name="gear" /> <span>@UiText.Get("Web.AccountSettings")</span>
+              </NavLink>
+            </Authorized>
+          </AuthorizeView>
+          <form class="settings-group language-switcher" action="/language" method="post" data-language-switcher>
+            <AntiforgeryToken />
+            <input type="hidden" name="returnUrl" value="@LanguageReturnUrl" />
+            <label for="openwish-language" class="settings-label">@UiText.Get("Language")</label>
+            <div class="language-switcher-controls">
+              <select id="openwish-language" name="culture" class="form-select form-select-sm">
+                @foreach (var language in UiText.Languages)
+                {
+                  <option value="@language.Culture" lang="@language.Tag" selected="@(UiText.Language == language.Tag)">@language.NativeName</option>
+                }
+              </select>
+              <button type="submit" class="btn btn-outline-secondary btn-sm"
+                      aria-label="@UiText.Get("ApplyLanguage")" title="@UiText.Get("ApplyLanguage")">
+                <OpenWishIcon Name="check-lg" />
+              </button>
+            </div>
+          </form>
+          <div class="settings-theme">
+            <span class="settings-label" aria-hidden="true">@UiText.Get("Web.Theme")</span>
+            <div class="theme-toggle-host">
+              <ThemeToggle />
+            </div>
+          </div>
+          <AuthorizeView>
+            <Authorized>
+              <form class="settings-logout" action="Account/Logout" method="post">
+                <AntiforgeryToken />
+                <input type="hidden" name="ReturnUrl" value="@currentUrl" />
+                <button type="submit" class="nav-link">
+                  <OpenWishIcon Name="box-arrow-left" /> <span>@UiText.Get("Web.LogOut")</span>
+                </button>
+              </form>
+            </Authorized>
+          </AuthorizeView>
+        </div>
+      </details>
     </div>
   </nav>
 </div>
@@ -135,6 +167,11 @@
     currentUrl?.TrimEnd('/'),
     "Account/Manage/ConnectedApps",
     StringComparison.OrdinalIgnoreCase);
+  private bool IsAccountPage => !IsIntegrationsPage && currentUrl is not null && (
+    string.Equals(currentUrl.TrimEnd('/'), "Account/Manage", StringComparison.OrdinalIgnoreCase) ||
+    currentUrl.StartsWith("Account/Manage/", StringComparison.OrdinalIgnoreCase));
+  private string CurrentLanguageName => UiText.Languages
+    .FirstOrDefault(language => language.Tag == UiText.Language)?.NativeName ?? UiText.Language;
 
   protected override async Task OnInitializedAsync()
   {

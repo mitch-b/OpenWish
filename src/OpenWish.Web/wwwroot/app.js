@@ -402,6 +402,21 @@ document.addEventListener("change", event => {
 });
 
 document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented || !(event.target instanceof Element)) {
+        return;
+    }
+
+    const settingsPane = event.target.closest("details[data-settings-pane][open]");
+    if (!(settingsPane instanceof HTMLDetailsElement)) {
+        return;
+    }
+
+    event.preventDefault();
+    settingsPane.open = false;
+    settingsPane.querySelector("summary")?.focus();
+});
+
+document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || event.defaultPrevented) {
         return;
     }

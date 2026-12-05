@@ -7545,4 +7545,10 @@
   <data name="Wishlist.ItemNoLongerAvailable" xml:space="preserve">
     <value>"{0}" is no longer available, so it was removed from the list.</value>
   </data>
+  <data name="Web.Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Web.Theme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
 </root>

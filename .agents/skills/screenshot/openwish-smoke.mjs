@@ -2230,6 +2230,8 @@ async function verifyOwnerJourney(browser, manifest, results) {
     throw new Error("Closing notifications left background content inert.");
   }
 
+  const settingsMenu = page.locator("[data-settings-pane]");
+  if (!(await settingsMenu.evaluate(pane => pane.open))) await settingsMenu.locator("summary").click();
   await page.getByRole("checkbox", { name: "Use dark theme" }).evaluate(element => {
     element.checked = true;
     element.dispatchEvent(new Event("change", { bubbles: true }));
@@ -7327,7 +7329,11 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
       const switchLanguage = async (culture, language) => {
         const toggle = page.locator(".navbar-toggler");
         if (await toggle.isVisible() && !(await toggle.isChecked())) await toggle.check();
-        const switcher = page.locator("[data-language-switcher]");
+        const settings = page.locator("[data-settings-pane]");
+        if (!(await settings.evaluate(pane => pane.open))) {
+          await settings.locator("summary").click();
+        }
+        const switcher = settings.locator("[data-language-switcher]");
         const url = page.url();
         await switcher.locator("select").selectOption(culture);
         await switcher.locator("button").click();
@@ -7361,6 +7367,15 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
       await page.keyboard.press("Escape");
       await switchLanguage("en-US", "en");
       await page.getByText("Copy link", { exact: true }).first().waitFor({ state: "attached" });
+      await page.reload();
+      const navigationToggle = page.locator(".navbar-toggler");
+      if (await navigationToggle.isVisible() && !(await navigationToggle.isChecked())) await navigationToggle.check();
+      const accountMenu = page.locator("[data-settings-pane]");
+      if (!(await accountMenu.evaluate(pane => pane.open))) await accountMenu.locator("summary").click();
+      const logOut = accountMenu.getByRole("button", { name: "Log out", exact: true });
+      await logOut.scrollIntoViewIfNeeded();
+      await page.evaluate(() => Promise.all(document.getAnimations().filter(animation => animation instanceof CSSTransition).map(animation => animation.finished)));
+      await page.screenshot({ path: path.join(evidenceDirectory, `account-menu-${mobile ? "mobile" : "desktop"}.png`) });
     } finally {
       await context.close();
     }
@@ -7368,7 +7383,8 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
   results.push({ scenario: "ukrainian-localization", assertions: [
     "browser language sets the first render, and the selected language wins after reload",
     "language selection preserves the private guest link and survives signing in on desktop and mobile",
-    "wishlist editing stays localized after the interactive circuit connects"
+    "wishlist editing stays localized after the interactive circuit connects",
+    "account, language, theme and log out share one bottom menu that opens by keyboard and closes with Escape"
   ] });
 }
 

@@ -46,6 +46,37 @@ public sealed partial class LanguageSelectionTests(OpenWishAppFactory factory)
     }
 
     [Fact]
+    public async Task SettingsPaneGroupsAccountAndLanguageAndOpensOnAccountPages()
+    {
+        using var browser = factory.CreateBrowser();
+        var signedOut = WebUtility.HtmlDecode(await browser.GetPageAsync("/"));
+        var signedOutPane = SettingsPane().Match(signedOut);
+
+        Assert.True(signedOutPane.Success);
+        Assert.DoesNotContain(" open", signedOutPane.Groups["attributes"].Value, StringComparison.Ordinal);
+        Assert.Contains("data-language-switcher", signedOutPane.Value, StringComparison.Ordinal);
+        Assert.DoesNotContain("Account/Logout", signedOutPane.Value, StringComparison.Ordinal);
+
+        await browser.SignInAsync("owner");
+        var home = WebUtility.HtmlDecode(await browser.GetPageAsync("/"));
+        var homePane = SettingsPane().Match(home);
+        var account = WebUtility.HtmlDecode(await browser.GetPageAsync("Account/Manage"));
+        var accountPane = SettingsPane().Match(account);
+
+        Assert.True(homePane.Success);
+        Assert.DoesNotContain(" open", homePane.Groups["attributes"].Value, StringComparison.Ordinal);
+        Assert.Contains("href=\"Account/Manage\"", homePane.Value, StringComparison.Ordinal);
+        Assert.Contains("action=\"Account/Logout\"", homePane.Value, StringComparison.Ordinal);
+        Assert.Contains("data-language-switcher", homePane.Value, StringComparison.Ordinal);
+        Assert.Equal(1, Regex.Count(home, "action=\"Account/Logout\""));
+        Assert.True(accountPane.Success);
+        Assert.Contains(" open", accountPane.Groups["attributes"].Value, StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex(@"<details class=""settings-pane""(?<attributes>[^>]*)>.*?</details>", RegexOptions.Singleline)]
+    private static partial Regex SettingsPane();
+
+    [Fact]
     public async Task ExplicitLanguageOverridesTheBrowserAndRejectsAnUnsafeRedirect()
     {
         using var browser = factory.CreateBrowser();

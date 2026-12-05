@@ -7557,4 +7557,10 @@
   <data name="Wishlist.ItemNoLongerAvailable" xml:space="preserve">
     <value>Ідея «{0}» більше недоступна, тому її прибрано зі списку.</value>
   </data>
+  <data name="Web.Settings" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="Web.DarkTheme" xml:space="preserve">
+    <value>Темна тема</value>
+  </data>
 </root>

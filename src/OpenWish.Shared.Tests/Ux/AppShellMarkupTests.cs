@@ -32,17 +32,20 @@ public class AppShellMarkupTests
     }
 
     [Fact]
-    public void UtilityRow_ShowsOnlyForSignedInPeopleAndGitHubMovesToTheNavigationFooter()
+    public void UtilityRow_ShowsOnlyForSignedInPeopleAndGitHubAndVersionLiveOnWhatsNew()
     {
         var layout = ReadComponent("OpenWish.Web", "Components", "Layout", "MainLayout.razor");
         var navMenu = ReadComponent("OpenWish.Web", "Components", "Layout", "NavMenu.razor");
+        var whatsNew = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "WhatsNew.razor");
 
         Assert.Matches(
             new Regex(@"<Authorized>\s*<div class=""top-row"">\s*<NotificationFlyout />", RegexOptions.Singleline),
             layout);
         Assert.DoesNotContain("github.com", layout, StringComparison.Ordinal);
-        Assert.Contains("aria-label=\"OpenWish on GitHub (opens in a new tab)\"", navMenu, StringComparison.Ordinal);
-        Assert.Contains("<span>Version @AppVersionService.GetAppVersion()</span>", navMenu, StringComparison.Ordinal);
+        Assert.DoesNotContain("github.com", navMenu, StringComparison.Ordinal);
+        Assert.DoesNotContain("AppVersionService", navMenu, StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"OpenWish on GitHub (opens in a new tab)\"", whatsNew, StringComparison.Ordinal);
+        Assert.Contains("Version @AppVersionService.GetAppVersion()", whatsNew, StringComparison.Ordinal);
     }
 
     [Fact]

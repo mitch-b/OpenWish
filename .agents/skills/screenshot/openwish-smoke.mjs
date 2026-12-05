@@ -7447,6 +7447,16 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
       await page.screenshot({ path: path.join(evidenceDirectory, `account-menu-${mobile ? "mobile" : "desktop"}.png`) });
       await page.evaluate(() => document.body.click());
       if (await accountMenu.evaluate(pane => pane.open)) throw new Error("Clicking outside the account menu did not close it.");
+      const accountSummary = accountMenu.locator("summary");
+      await accountSummary.focus();
+      await page.keyboard.press("Enter");
+      if (!(await accountMenu.evaluate(pane => pane.open))) throw new Error("Enter did not open the account menu.");
+      await accountMenu.getByRole("link", { name: "Account settings", exact: true }).focus();
+      await page.keyboard.press("Escape");
+      if (await accountMenu.evaluate(pane => pane.open)) throw new Error("Escape did not close the account menu.");
+      if (!(await accountSummary.evaluate(element => element === document.activeElement))) {
+        throw new Error("Closing the account menu with Escape did not return focus to its button.");
+      }
     } finally {
       await context.close();
     }

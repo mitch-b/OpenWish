@@ -51,6 +51,9 @@
 .nav-scrollable nav {
     display: flex;
     flex-direction: column;
+    /* Bootstrap's .nav wraps; a wrapping column sizes to its widest unbroken label and scrolls sideways. */
+    flex-wrap: nowrap;
+    min-width: 0;
     min-height: 100%;
 }
 
@@ -148,13 +151,29 @@
     outline-offset: 2px;
 }
 
-.settings-summary-title {
+.settings-summary-text {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    gap: 0.1rem;
     min-width: 0;
+}
+
+.settings-summary-title,
+.settings-summary-email {
     overflow: hidden;
-    font-weight: 650;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.settings-summary-title {
+    font-weight: 650;
+}
+
+.settings-summary-email {
+    color: var(--color-nav-text);
+    font-size: 0.8rem;
+    font-weight: 500;
 }
 
 .settings-summary ::deep .ow-icon,
@@ -230,6 +249,7 @@
 }
 
 .language-switcher button {
+    position: relative;
     display: grid;
     flex: 0 0 2.75rem;
     min-height: 2.75rem;
@@ -237,6 +257,94 @@
     padding: 0;
     color: var(--color-nav-text);
     font-size: 1rem;
+}
+
+/* With scripting, the apply button waits until a different language is chosen. */
+@media (scripting: enabled) {
+    .language-switcher:not([data-pending], [data-applying]) .language-apply {
+        display: none;
+    }
+}
+
+.language-switcher[data-pending] .language-apply {
+    border-color: var(--color-success-border);
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+    animation: language-apply-in .22s cubic-bezier(.2, .9, .3, 1.4);
+}
+
+.language-switcher[data-applying] .language-apply,
+.language-switcher[data-applying] .language-apply:hover {
+    border-color: var(--color-success-text);
+    background: var(--color-success-text);
+    color: var(--color-surface);
+    animation: language-apply-pop .42s cubic-bezier(.2, .9, .3, 1.4);
+}
+
+.language-switcher[data-pending] .language-apply ::deep .ow-icon,
+.language-switcher[data-applying] .language-apply ::deep .ow-icon {
+    color: inherit;
+    opacity: 1;
+}
+
+.language-switcher[data-applying] select {
+    border-color: var(--color-success-border);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-success-text) 22%, transparent);
+    transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.language-burst {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 0.4rem;
+    height: 0.4rem;
+    margin: -0.2rem 0 0 -0.2rem;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.language-switcher[data-applying] .language-burst {
+    animation: language-burst .52s ease-out forwards;
+    background: var(--color-success-text);
+    box-shadow:
+        0 -2.1rem 0 -0.05rem var(--color-success-text),
+        1.5rem -1.5rem 0 -0.05rem var(--color-accent),
+        2.1rem 0 0 -0.05rem var(--color-primary-bg),
+        1.5rem 1.5rem 0 -0.05rem var(--color-success-text),
+        0 2.1rem 0 -0.05rem var(--color-accent),
+        -1.5rem 1.5rem 0 -0.05rem var(--color-primary-bg),
+        -2.1rem 0 0 -0.05rem var(--color-success-text),
+        -1.5rem -1.5rem 0 -0.05rem var(--color-accent);
+}
+
+@keyframes language-apply-in {
+    from {
+        opacity: 0;
+        transform: scale(.4) rotate(-20deg);
+    }
+}
+
+@keyframes language-apply-pop {
+    40% {
+        transform: scale(1.18);
+    }
+}
+
+@keyframes language-burst {
+    0% {
+        opacity: 1;
+        transform: scale(.2);
+    }
+
+    70% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1.35);
+    }
 }
 
 .settings-theme {
@@ -334,5 +442,10 @@
 @media (prefers-reduced-motion: reduce) {
     .nav-footer .settings-summary ::deep .settings-chevron {
         transition: none;
+    }
+
+    .language-switcher .language-apply,
+    .language-switcher .language-burst {
+        animation: none !important;
     }
 }

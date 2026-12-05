@@ -1,16 +1,49 @@
 let pendingGuestAccessFragment;
 
+// The apply button appears only once a different language is chosen (CSS hides it while scripting runs).
+function syncLanguageSwitcher(form) {
+    const select = form.querySelector("select");
+    if (!select || form.hasAttribute("data-applying")) return;
+    const current = [...select.options].find(option => option.defaultSelected) ?? select.options[0];
+    form.toggleAttribute("data-pending", select.value !== current?.value);
+}
+
+globalThis.openWishSyncLanguageSwitchers = () => {
+    for (const form of document.querySelectorAll("form[data-language-switcher]")) {
+        form.removeAttribute("data-applying");
+        syncLanguageSwitcher(form);
+    }
+};
+
+for (const type of ["change", "input"]) {
+    document.addEventListener(type, event => {
+        const form = event.target instanceof HTMLSelectElement ? event.target.closest("form[data-language-switcher]") : null;
+        if (form) syncLanguageSwitcher(form);
+    });
+}
+document.addEventListener("DOMContentLoaded", () => globalThis.openWishSyncLanguageSwitchers());
+window.addEventListener("pageshow", () => globalThis.openWishSyncLanguageSwitchers());
+
+const languageCelebration = () => matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? Promise.resolve()
+    : new Promise(resolve => setTimeout(resolve, 520));
+
 document.addEventListener("submit", async event => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement) || !form.matches("[data-language-switcher]")) return;
 
     event.preventDefault();
+    if (form.hasAttribute("data-applying")) return;
+    form.setAttribute("data-applying", "");
     try {
-        const response = await fetch(form.action, {
-            method: "POST",
-            headers: { "X-OpenWish-Language": "reload" },
-            body: new URLSearchParams(new FormData(form))
-        });
+        const [response] = await Promise.all([
+            fetch(form.action, {
+                method: "POST",
+                headers: { "X-OpenWish-Language": "reload" },
+                body: new URLSearchParams(new FormData(form))
+            }),
+            languageCelebration()
+        ]);
         if (response.status !== 204) throw new Error("Language preference was not saved.");
         const destination = new URL(location.href);
         if (pendingGuestAccessFragment && destination.pathname === "/guest" && !destination.hash) {
@@ -24,6 +57,8 @@ document.addEventListener("submit", async event => {
         }
         location.replace(destination);
     } catch {
+        form.removeAttribute("data-applying");
+        syncLanguageSwitcher(form);
         // A native post would redirect without the private invitation fragment, so a guest stays here to retry.
         if ((pendingGuestAccessFragment && location.pathname === "/guest") || globalThis.openWishGuestAccessToken()) return;
         HTMLFormElement.prototype.submit.call(form);

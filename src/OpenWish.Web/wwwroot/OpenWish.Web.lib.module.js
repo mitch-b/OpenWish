@@ -4,6 +4,7 @@
         globalThis.openWishInitializePasswordToggles();
         globalThis.openWishInitializeGuestAccess();
         globalThis.openWishInitializeAppInstall();
+        globalThis.openWishSyncLanguageSwitchers();
     }
     blazor.addEventListener('enhancedload', initializePage);
     initializePage();

@@ -1,6 +1,8 @@
 ﻿@using OpenWish.Web.Services
 @using OpenWish.Web.Client.Components.Shared
 @using OpenWish.Shared.Services
+@using OpenWish.Shared.Models
+@using System.Security.Claims
 @implements IDisposable
 
 @inject NavigationManager NavigationManager
@@ -87,12 +89,18 @@
           <AuthorizeView>
             <Authorized>
               <OpenWishIcon Name="person-circle" Class="settings-avatar" />
-              <span class="settings-summary-title" title="@context.User.Identity?.Name">@context.User.Identity?.Name</span>
+              <span class="settings-summary-text">
+                <span class="settings-summary-title">@PublicDisplayName.ForAccount(context.User.Identity?.Name)</span>
+                @if (AccountEmail(context.User) is { } email)
+                {
+                  <span class="settings-summary-email" title="@email">@email</span>
+                }
+              </span>
               <span class="visually-hidden">@UiText.Get("Web.Settings")</span>
             </Authorized>
             <NotAuthorized>
               <OpenWishIcon Name="gear" Class="settings-avatar" />
-              <span class="settings-summary-title">@UiText.Get("Web.Settings")</span>
+              <span class="settings-summary-text"><span class="settings-summary-title">@UiText.Get("Web.Settings")</span></span>
             </NotAuthorized>
           </AuthorizeView>
           <OpenWishIcon Name="chevron-right" Class="settings-chevron" />
@@ -118,9 +126,10 @@
                 <option value="@language.Culture" lang="@language.Tag" selected="@(UiText.Language == language.Tag)">@language.NativeName</option>
               }
             </select>
-            <button type="submit" class="btn btn-outline-secondary btn-sm"
+            <button type="submit" class="btn btn-outline-secondary btn-sm language-apply"
                     aria-label="@UiText.Get("ApplyLanguage")" title="@UiText.Get("ApplyLanguage")">
               <OpenWishIcon Name="check-lg" />
+              <span class="language-burst" aria-hidden="true"></span>
             </button>
           </form>
           <div class="settings-row settings-theme">
@@ -157,6 +166,16 @@
   private bool IsAccountPage => !IsIntegrationsPage && currentUrl is not null && (
     string.Equals(currentUrl.TrimEnd('/'), "Account/Manage", StringComparison.OrdinalIgnoreCase) ||
     currentUrl.StartsWith("Account/Manage/", StringComparison.OrdinalIgnoreCase));
+
+  private static string? AccountEmail(ClaimsPrincipal user)
+  {
+    var email = user.FindFirst(ClaimTypes.Email)?.Value;
+    if (string.IsNullOrWhiteSpace(email) && user.Identity?.Name?.Contains('@') == true)
+    {
+      email = user.Identity.Name;
+    }
+    return string.IsNullOrWhiteSpace(email) ? null : email;
+  }
 
   protected override async Task OnInitializedAsync()
   {

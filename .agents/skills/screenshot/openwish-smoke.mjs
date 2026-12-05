@@ -7509,6 +7509,11 @@ try {
   if (!selectedScenario && shard !== "core") {
     results.push(await runJourney("responsive-sweep", () => verifyResponsiveSweep(browser, { baseUrl, manifest, outputDirectory: evidenceDirectory })));
     await runJourney("ukrainian-localization", () => verifyUkrainianLocalization(browser, manifest, results));
+    if (!shard) {
+      // CI runs the shards on separate stacks; locally, let the per-IP sign-in
+      // rate-limit window reset so the core shard starts from the same state.
+      await new Promise(resolve => setTimeout(resolve, 61_000));
+    }
   }
   if (!selectedScenario && shard !== "independent") {
     await runJourney("app-install", () => verifyAppInstall(browser, results));

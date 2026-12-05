@@ -236,7 +236,7 @@ fi
 if [[ "$browser_shard" != "core" ]]; then
   for screenshot in invitation-email-desktop invitation-email-mobile invitation-join-choice register-without-account \
     connect-app-consent connect-app-consent-mobile connected-app-ideas connected-app-ideas-mobile \
-    connected-app-edit-note connected-apps connected-apps-mobile connected-apps-mobile-dark \
+    connected-app-edit-note integrations-mcp connected-apps connected-apps-mobile connected-apps-mobile-dark \
     connected-apps-editor connected-apps-editor-mobile connected-apps-editor-dark \
     connected-apps-search-empty connected-apps-empty connected-app-disconnect \
     first-run-checklist friend-suggestions exchange-revealed exchange-revealed-mobile \

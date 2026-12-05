@@ -38,8 +38,6 @@
     --color-nav-active-indicator: #5b4dcc;
     --color-nav-hover-bg: rgba(72,59,137,.08);
     --color-nav-divider: #dedce8;
-    --color-nav-brand-mark-bg: #eeecff;
-    --color-nav-brand-mark-border: #ded9fa;
     --color-nav-header-border: rgba(56,53,77,.12);
     --color-nav-toggle-border: rgba(27,31,35,0.35);
     --color-nav-toggle-bg: rgba(27,31,35,0.08);
@@ -144,8 +142,6 @@
     --color-nav-active-indicator: #b4abff;
     --color-nav-hover-bg: rgba(255,255,255,0.12);
     --color-nav-divider: rgba(255,255,255,0.2);
-    --color-nav-brand-mark-bg: rgba(255,255,255,.08);
-    --color-nav-brand-mark-border: rgba(255,255,255,.14);
     --color-nav-header-border: rgba(255,255,255,.1);
     --color-nav-toggle-border: rgba(255,255,255,0.2);
     --color-nav-toggle-bg: rgba(255,255,255,0.08);

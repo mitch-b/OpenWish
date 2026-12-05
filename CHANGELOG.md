@@ -4,6 +4,25 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-05
+
+### Added
+
+- The theme setting in the account menu is a **Light / Dark / System**
+  choice. **System** follows your device's light or dark setting and switches
+  live when it changes. New visitors start on System; an existing Light or
+  Dark choice is kept.
+
+### Improved
+
+- A new OpenWish icon: a clean gift shape instead of a small gift inside a
+  dark square. It is used for the sidebar, browser tabs, bookmarks, installed
+  app icons, and the README, and stays legible on light and dark browser
+  themes. Raster sizes are generated from the SVG with
+  `scripts/generate-icons.sh`.
+- README screenshots were refreshed to show the current design, including the
+  account menu, Events tabs, and Integrations opening on MCP.
+
 ## [0.24.1] - 2026-12-05
 
 ### Improved

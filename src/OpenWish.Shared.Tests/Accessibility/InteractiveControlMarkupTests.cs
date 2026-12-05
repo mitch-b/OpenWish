@@ -1959,13 +1959,20 @@ public class InteractiveControlMarkupTests
     }
 
     [Fact]
-    public void ThemeToggle_NamesTheThemeThatWillBeApplied()
+    public void ThemeToggle_OffersLightDarkAndSystemAsOneRadioGroup()
     {
         var markup = ReadComponent("OpenWish.Web.Client", "Components", "Shared", "ThemeToggle.razor");
+        var code = ReadComponent("OpenWish.Web.Client", "Components", "Shared", "ThemeToggle.razor.cs");
+        var script = ReadComponent("OpenWish.Web", "wwwroot", "theme.js");
 
-        Assert.Contains("aria-label=\"@(AccessibleName ?? ToggleLabel)\"", markup, StringComparison.Ordinal);
-        Assert.Contains("\"Use light theme\" : \"Use dark theme\"", markup, StringComparison.Ordinal);
-        Assert.DoesNotContain("Toggle dark or light theme", markup, StringComparison.Ordinal);
+        Assert.Contains("role=\"radiogroup\" aria-label=\"Theme\"", markup, StringComparison.Ordinal);
+        Assert.Contains("type=\"radio\" name=\"openwish-theme\"", markup, StringComparison.Ordinal);
+        Assert.Contains("disabled=\"@(!RendererInfo.IsInteractive)\"", markup, StringComparison.Ordinal);
+        Assert.Contains("(\"light\", \"sun\", \"Light\")", code, StringComparison.Ordinal);
+        Assert.Contains("(\"dark\", \"moon-stars\", \"Dark\")", code, StringComparison.Ordinal);
+        Assert.Contains("(\"system\", \"circle-half\", \"System\")", code, StringComparison.Ordinal);
+        Assert.Contains("return preferences.indexOf(stored) >= 0 ? stored : 'system';", script, StringComparison.Ordinal);
+        Assert.Contains("if (getPreference() === 'system' && applyResolved(resolve('system'))) notify();", script, StringComparison.Ordinal);
     }
 
     [Fact]

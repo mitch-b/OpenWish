@@ -5916,12 +5916,6 @@
   <data name="Web.UseAnExistingAccount" xml:space="preserve">
     <value>Use an existing account</value>
   </data>
-  <data name="Web.UseDarkTheme" xml:space="preserve">
-    <value>Use dark theme</value>
-  </data>
-  <data name="Web.UseLightTheme" xml:space="preserve">
-    <value>Use light theme</value>
-  </data>
   <data name="Web.UseTheAddressThatReceivedYourInvitationSoWeCanFindIt" xml:space="preserve">
     <value>Use the address that received your invitation so we can find it for you.</value>
   </data>
@@ -7563,7 +7557,16 @@
   <data name="Web.Settings" xml:space="preserve">
     <value>Settings</value>
   </data>
-  <data name="Web.DarkTheme" xml:space="preserve">
-    <value>Dark theme</value>
+  <data name="Web.Theme" xml:space="preserve">
+    <value>Theme</value>
+  </data>
+  <data name="Web.ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Web.ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Web.ThemeSystem" xml:space="preserve">
+    <value>System</value>
   </data>
 </root>

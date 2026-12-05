@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.25.0",
+    "date": "2026-12-05",
+    "title": "A gift you can spot, and a theme that follows you",
+    "summary": "A new OpenWish gift icon fits in on browser tabs, home screens, and the sidebar, and the theme can now follow your device.",
+    "highlights": [
+      "The OpenWish icon is now a clean gift shape that reads clearly on light and dark browser tabs and home screens.",
+      "Choose Light, Dark, or System from the account menu; System follows your device and switches with it.",
+      "New visitors start on System, and an earlier Light or Dark choice is kept.",
+      "README screenshots show the current design in both themes."
+    ]
+  },
+  {
     "version": "0.24.1",
     "date": "2026-12-05",
     "title": "Keep adding ideas",

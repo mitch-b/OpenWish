@@ -1,56 +1,63 @@
-// Apply the persisted preference before stylesheets finish loading.
-try {
-    var initialTheme = localStorage.getItem('theme') ||
-        (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.documentElement.dataset.theme = initialTheme;
-    document.documentElement.classList.toggle('dark', initialTheme === 'dark');
-} catch (e) { /* no-op */ }
-
-// Theme management utilities
+// Theme preference: "light", "dark", or "system" (follows the OS). The stored value lives in
+// localStorage["theme"]; a missing or unknown value means "system". This script loads
+// synchronously in <head> so the resolved theme is applied before the first paint.
 window.theme = (function () {
-    const _themeHandlers = new WeakMap();
-    function getPreferred() {
+    var STORAGE_KEY = 'theme';
+    var preferences = ['light', 'dark', 'system'];
+    var _themeHandlers = new WeakMap();
+    var systemQuery = null;
+    try { systemQuery = window.matchMedia('(prefers-color-scheme: dark)'); } catch (e) { /* no-op */ }
+
+    function getPreference() {
         try {
-            var t = localStorage.getItem('theme');
-            if (!t) {
-                t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            }
-            return t;
-        } catch (e) { return 'light'; }
+            var stored = localStorage.getItem(STORAGE_KEY);
+            return preferences.indexOf(stored) >= 0 ? stored : 'system';
+        } catch (e) { return 'system'; }
     }
 
-    function apply(t) {
-        // Set dataset + html class
-        document.documentElement.dataset.theme = t;
-        document.documentElement.classList.toggle('dark', t === 'dark');
-        // Also mirror a body class (some CSS targets body.dark for scrollbars)
-        if (document.body) {
-            document.body.classList.toggle('dark', t === 'dark');
-        }
-        try { localStorage.setItem('theme', t); } catch (e) { }
-        // persist for server-side awareness (optional usage later)
-        document.cookie = 'ow_theme=' + t + ';path=/;SameSite=Lax;max-age=31536000';
+    function resolve(preference) {
+        if (preference === 'light' || preference === 'dark') return preference;
+        return systemQuery && systemQuery.matches ? 'dark' : 'light';
+    }
+
+    function applyResolved(theme) {
+        var root = document.documentElement;
+        var changed = root.dataset.theme !== theme;
+        root.dataset.theme = theme;
+        root.classList.toggle('dark', theme === 'dark');
+        if (document.body) document.body.classList.toggle('dark', theme === 'dark');
+        return changed;
+    }
+
+    function notify() {
         try {
-            window.dispatchEvent(new CustomEvent('theme:changed', { detail: { theme: t } }));
-            if (console && console.debug) console.debug('[theme] applied', t);
+            window.dispatchEvent(new CustomEvent('theme:changed', {
+                detail: { theme: getCurrent(), preference: getPreference() }
+            }));
         } catch (e) { /* no-op */ }
     }
 
-    function toggle() {
-        var current = document.documentElement.dataset.theme || getPreferred();
-        var next = current === 'dark' ? 'light' : 'dark';
-        apply(next);
-        return next;
+    function refresh() {
+        applyResolved(resolve(getPreference()));
+    }
+
+    function setPreference(preference) {
+        if (preferences.indexOf(preference) < 0) preference = 'system';
+        try { localStorage.setItem(STORAGE_KEY, preference); } catch (e) { /* no-op */ }
+        document.cookie = 'ow_theme=' + preference + ';path=/;SameSite=Lax;max-age=31536000';
+        applyResolved(resolve(preference));
+        notify();
+        return preference;
     }
 
     function getCurrent() {
-        return document.documentElement.dataset.theme || getPreferred();
+        return document.documentElement.dataset.theme || resolve(getPreference());
     }
 
     function registerChangeHandler(dotNetObj) {
         if (!dotNetObj) return;
-        const handler = function (e) {
-            try { dotNetObj.invokeMethodAsync('OnThemeChanged', e.detail.theme); } catch (err) { /* no-op */ }
+        var handler = function (e) {
+            try { dotNetObj.invokeMethodAsync('OnThemeChanged', e.detail.preference); } catch (err) { /* no-op */ }
         };
         window.addEventListener('theme:changed', handler);
         _themeHandlers.set(dotNetObj, handler);
@@ -58,104 +65,68 @@ window.theme = (function () {
 
     function unregisterChangeHandler(dotNetObj) {
         if (!dotNetObj) return;
-        const handler = _themeHandlers.get(dotNetObj);
+        var handler = _themeHandlers.get(dotNetObj);
         if (handler) {
             window.removeEventListener('theme:changed', handler);
             _themeHandlers.delete(dotNetObj);
         }
     }
 
+    // Follow live OS changes while the preference is "system".
+    if (systemQuery) {
+        var onSystemChange = function () {
+            if (getPreference() === 'system' && applyResolved(resolve('system'))) notify();
+        };
+        if (systemQuery.addEventListener) systemQuery.addEventListener('change', onSystemChange);
+        else if (systemQuery.addListener) systemQuery.addListener(onSystemChange);
+    }
+
+    // Other tabs changing the preference apply it here too.
+    window.addEventListener('storage', function (e) {
+        if (e.key === STORAGE_KEY || e.key === null) {
+            refresh();
+            notify();
+        }
+    });
+
     return {
-        getPreferred: getPreferred,
-        apply: apply,
-        toggle: toggle,
+        getPreference: getPreference,
+        setPreference: setPreference,
         getCurrent: getCurrent,
+        refresh: refresh,
         registerChangeHandler: registerChangeHandler,
         unregisterChangeHandler: unregisterChangeHandler
     };
 })();
 
-// Global wrapper functions for Blazor JSInterop compatibility
-// Blazor's JS.InvokeAsync works better with top-level functions
-window.themeGetCurrent = function() {
-    return window.theme.getCurrent();
-};
+window.theme.refresh();
 
-window.themeToggle = function() {
-    return window.theme.toggle();
-};
+// Global wrappers for Blazor JS interop.
+window.themeGetPreference = function () { return window.theme.getPreference(); };
+window.themeSetPreference = function (preference) { return window.theme.setPreference(preference); };
+window.themeRegisterChangeHandler = function (dotNetObj) { return window.theme.registerChangeHandler(dotNetObj); };
+window.themeUnregisterChangeHandler = function (dotNetObj) { return window.theme.unregisterChangeHandler(dotNetObj); };
 
-window.themeRegisterChangeHandler = function(dotNetObj) {
-    return window.theme.registerChangeHandler(dotNetObj);
-};
-
-window.themeUnregisterChangeHandler = function(dotNetObj) {
-    return window.theme.unregisterChangeHandler(dotNetObj);
-};
-
-// Ensure theme applied if early inline script failed or host was re-rendered without dataset
-try {
-    // Always ensure body class syncs with dataset on load (even if early script already set data-theme)
-    if (!document.documentElement.dataset.theme) {
-        window.theme.apply(window.theme.getPreferred());
-    } else if (document.body) {
-        document.body.classList.toggle('dark', document.documentElement.dataset.theme === 'dark');
-    }
-} catch (e) { /* no-op */ }
-
-// Reapply theme on Blazor navigation events (for cases where root attributes are lost or new content overrides styles)
-document.addEventListener('blazor:navigation-end', function () {
-    try {
-        var t = localStorage.getItem('theme') || window.theme.getPreferred();
-        window.theme.apply(t);
-    } catch (e) { /* no-op */ }
-});
-
-// History API hook as additional fallback for SPA-like transitions that may not emit blazor:navigation-end
+// Keep the body class in sync once it exists, and reapply after Blazor enhanced navigation
+// or history changes in case a re-render dropped the root attributes.
+document.addEventListener('DOMContentLoaded', function () { window.theme.refresh(); });
+document.addEventListener('blazor:navigation-end', function () { window.theme.refresh(); });
 (function () {
-    var applyPersisted = function () {
-        try {
-            var t = localStorage.getItem('theme');
-            if (t) window.theme.apply(t);
-        } catch (e) { /* no-op */ }
-    };
-    ['pushState', 'replaceState'].forEach(function (m) {
-        var orig = history[m];
-        if (!orig) return;
-        history[m] = function () {
-            var r = orig.apply(this, arguments);
-            applyPersisted();
-            return r;
+    ['pushState', 'replaceState'].forEach(function (method) {
+        var original = history[method];
+        if (!original) return;
+        history[method] = function () {
+            var result = original.apply(this, arguments);
+            window.theme.refresh();
+            return result;
         };
     });
-    window.addEventListener('popstate', applyPersisted);
+    window.addEventListener('popstate', function () { window.theme.refresh(); });
 })();
 
-// MutationObserver to guard against accidental removal of data-theme
+// Guard against accidental removal of data-theme.
 try {
-    new MutationObserver(function (mutations) {
-        if (!document.documentElement.dataset.theme) {
-            window.theme.apply(window.theme.getPreferred());
-        }
+    new MutationObserver(function () {
+        if (!document.documentElement.dataset.theme) window.theme.refresh();
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-} catch (e) { /* no-op */ }
-
-// Simple diagnostic hook for manual testing (invoke from console): theme._debug()
-window.theme._debug = function () {
-    return {
-        datasetTheme: document.documentElement.dataset.theme,
-        classList: Array.from(document.documentElement.classList),
-        stored: localStorage.getItem('theme')
-    };
-};
-
-// Optional: respond to system changes if user hasn't explicitly chosen
-try {
-    var mq = window.matchMedia('(prefers-color-scheme: dark)');
-    mq.addEventListener('change', function (e) {
-        var explicit = localStorage.getItem('theme');
-        if (!explicit) {
-            window.theme.apply(e.matches ? 'dark' : 'light');
-        }
-    });
 } catch (e) { /* no-op */ }

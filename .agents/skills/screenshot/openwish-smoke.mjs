@@ -7321,7 +7321,7 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
     const context = await browser.newContext({ ...(mobile ? devices["iPhone 13"] : {}), locale: "uk-UA" });
     try {
       const page = await context.newPage();
-      await page.goto(`${baseUrl}/Account/Register?email=family%40example.test`);
+      await page.goto(`${baseUrl}/Account/Register?email=family%40example.test#`);
       await page.getByRole("button", { name: "Створити обліковий запис", exact: true }).waitFor();
       if (await page.locator("html").getAttribute("lang") !== "uk") throw new Error("Ukrainian browser culture was not detected.");
       const selectLanguage = async culture => {
@@ -7342,6 +7342,8 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
       };
 
       await switchLanguage("en-US", "en");
+      await page.getByRole("button", { name: "Create account", exact: true }).waitFor();
+      await page.screenshot({ path: path.join(evidenceDirectory, `language-switch-${mobile ? "mobile" : "desktop"}.png`) });
       await page.reload();
       await page.getByRole("button", { name: "Create account", exact: true }).waitFor();
       await switchLanguage("uk-UA", "uk");
@@ -7415,6 +7417,7 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
   }
   results.push({ scenario: "ukrainian-localization", assertions: [
     "browser language sets the first render, and the selected language wins after reload",
+    "language selection applies immediately without losing an empty URL fragment",
     "language selection preserves the private guest link and survives signing in on desktop and mobile",
     "language changes use a fresh GET after an account POST, and failed saves preserve guest options",
     "wishlist editing stays localized after the interactive circuit connects"

@@ -16,8 +16,8 @@ document.addEventListener("submit", async event => {
         if (pendingGuestAccessFragment && destination.pathname === "/guest" && !destination.hash) {
             destination.hash = pendingGuestAccessFragment;
         }
-        if (destination.hash) {
-            // Give the current history entry a different query so the replacement is a document GET, even with a hash.
+        if (destination.href.includes("#")) {
+            // Change the current query to force a document GET, even for an empty fragment (a trailing #).
             const currentEntry = new URL(location.href);
             currentEntry.searchParams.append("openwish-language-navigation", "");
             history.replaceState(history.state, "", currentEntry);

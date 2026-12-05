@@ -684,6 +684,7 @@ h1:focus {
 .theme-segment-input:disabled + .theme-segment { cursor: default; }
 :root[data-theme='dark'] .theme-segmented { background: rgba(255,255,255,.04); }
 :root[data-theme='dark'] .theme-segment-input:checked + .theme-segment { background: var(--color-primary-soft); color: #fff; }
+@media (pointer: coarse) { .theme-segment { min-height: 2.75rem; } }
 @media (prefers-reduced-motion: reduce) { .theme-segment { transition: none; } }
 
 /* Improved dark theme placeholders */

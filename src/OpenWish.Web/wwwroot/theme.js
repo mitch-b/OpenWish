@@ -6,9 +6,12 @@ window.theme = (function () {
     var preferences = ['light', 'dark', 'system'];
     var _themeHandlers = new WeakMap();
     var systemQuery = null;
+    // Holds the choice when localStorage is unavailable or rejects writes, so refreshes keep it.
+    var memoryPreference = null;
     try { systemQuery = window.matchMedia('(prefers-color-scheme: dark)'); } catch (e) { /* no-op */ }
 
     function getPreference() {
+        if (memoryPreference !== null) return memoryPreference;
         try {
             var stored = localStorage.getItem(STORAGE_KEY);
             return preferences.indexOf(stored) >= 0 ? stored : 'system';
@@ -43,7 +46,12 @@ window.theme = (function () {
 
     function setPreference(preference) {
         if (preferences.indexOf(preference) < 0) preference = 'system';
-        try { localStorage.setItem(STORAGE_KEY, preference); } catch (e) { /* no-op */ }
+        var persisted = false;
+        try {
+            localStorage.setItem(STORAGE_KEY, preference);
+            persisted = localStorage.getItem(STORAGE_KEY) === preference;
+        } catch (e) { /* storage blocked */ }
+        memoryPreference = persisted ? null : preference;
         document.cookie = 'ow_theme=' + preference + ';path=/;SameSite=Lax;max-age=31536000';
         applyResolved(resolve(preference));
         notify();

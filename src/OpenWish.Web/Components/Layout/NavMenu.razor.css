@@ -348,8 +348,17 @@
 }
 
 .settings-theme {
-    padding-right: 0.5rem;
-    padding-left: 0.5rem;
+    justify-content: space-between;
+    padding-right: 0.25rem;
+}
+
+.settings-theme-label {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .settings-logout {

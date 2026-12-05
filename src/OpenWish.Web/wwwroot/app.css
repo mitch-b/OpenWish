@@ -647,11 +647,10 @@ h1:focus {
 
 /* Theme choice: Light / Dark / System segmented control (native radios for keyboard and screen readers). */
 .theme-segmented {
-    display: grid;
-    flex: 1;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: inline-grid;
+    flex: none;
+    grid-template-columns: repeat(3, 2.25rem);
     gap: 2px;
-    min-width: 0;
     padding: 3px;
     border: 1px solid var(--color-border-muted);
     border-radius: 0.75rem;
@@ -662,11 +661,9 @@ h1:focus {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.3rem;
-    min-width: 0;
     min-height: 2.25rem;
     margin: 0;
-    padding: 0 0.35rem;
+    padding: 0;
     border-radius: 0.55rem;
     color: var(--color-text-muted);
     font-size: 0.82rem;
@@ -676,7 +673,6 @@ h1:focus {
     user-select: none;
     transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
 }
-.theme-segment > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .theme-segment .ow-icon { flex: none; }
 .theme-segment:hover { color: var(--color-text); background: var(--color-surface-hover); }
 .theme-segment-input:checked + .theme-segment {

@@ -615,7 +615,7 @@ async function assertNavigationTheme(page, theme) {
     const surface = matchMedia("(min-width: 641px)").matches ? panel.closest(".sidebar") : panel;
     const parse = color => color.match(/[\d.]+/g).slice(0, 3).map(Number);
     const gradientColors = getComputedStyle(surface).backgroundImage.match(/rgba?\([^)]+\)/g) ?? [];
-    const versionStyle = getComputedStyle(panel.querySelector(".nav-footer .version"));
+    const versionStyle = getComputedStyle(panel.querySelector(".nav-footer .settings-summary"));
     const versionChannels = versionStyle.color.match(/[\d.]+/g).map(Number);
     return {
       foreground: parse(getComputedStyle(panel.querySelector('a[href="wishlists"]')).color),
@@ -639,7 +639,7 @@ async function assertNavigationTheme(page, theme) {
   for (const background of backgrounds) {
     const versionComposite = versionColor.map((channel, index) =>
       channel * versionOpacity + background[index] * (1 - versionOpacity));
-    for (const [description, color] of [["navigation", foreground], ["navigation version", versionComposite]]) {
+    for (const [description, color] of [["navigation", foreground], ["navigation account menu", versionComposite]]) {
       const levels = [luminance(color), luminance(background)];
       const contrast = (Math.max(...levels) + 0.05) / (Math.min(...levels) + 0.05);
       if (contrast < 4.5) {
@@ -2285,6 +2285,7 @@ async function verifyOwnerJourney(browser, manifest, results) {
     throw new Error("Latest release metadata does not match the build version.");
   }
   await assertVisible(page, `Version ${releaseVersion}`);
+  await page.getByRole("link", { name: "OpenWish on GitHub (opens in a new tab)", exact: true }).waitFor();
   await assertVisible(page, latestRelease.title);
   await screenshot(page, "whats-new.png");
 
@@ -5834,7 +5835,7 @@ async function verifyMobileJourney(browser, manifest, results) {
   }
   await assertNavigationTheme(page, "light");
   await screenshot(page, "navigation-mobile.png");
-  await page.locator("#primary-navigation .version").scrollIntoViewIfNeeded();
+  await page.locator("#primary-navigation .settings-summary").scrollIntoViewIfNeeded();
   await screenshot(page, "navigation-footer-mobile.png", false, true);
   await page.evaluate(() => window.theme.apply("dark"));
   await assertNavigationTheme(page, "dark");
@@ -7376,6 +7377,8 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
       await logOut.scrollIntoViewIfNeeded();
       await page.evaluate(() => Promise.all(document.getAnimations().filter(animation => animation instanceof CSSTransition).map(animation => animation.finished)));
       await page.screenshot({ path: path.join(evidenceDirectory, `account-menu-${mobile ? "mobile" : "desktop"}.png`) });
+      await page.evaluate(() => document.body.click());
+      if (await accountMenu.evaluate(pane => pane.open)) throw new Error("Clicking outside the account menu did not close it.");
     } finally {
       await context.close();
     }
@@ -7384,7 +7387,7 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
     "browser language sets the first render, and the selected language wins after reload",
     "language selection preserves the private guest link and survives signing in on desktop and mobile",
     "wishlist editing stays localized after the interactive circuit connects",
-    "account, language, theme and log out share one bottom menu that opens by keyboard and closes with Escape"
+    "account, language, theme and log out share one compact bottom flyout that opens by keyboard and closes with Escape or an outside click"
   ] });
 }
 

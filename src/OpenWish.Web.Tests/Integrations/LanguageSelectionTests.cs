@@ -46,7 +46,7 @@ public sealed partial class LanguageSelectionTests(OpenWishAppFactory factory)
     }
 
     [Fact]
-    public async Task SettingsPaneGroupsAccountAndLanguageAndOpensOnAccountPages()
+    public async Task SettingsPaneGroupsAccountAndLanguageAndMarksAccountPages()
     {
         using var browser = factory.CreateBrowser();
         var signedOut = WebUtility.HtmlDecode(await browser.GetPageAsync("/"));
@@ -70,7 +70,9 @@ public sealed partial class LanguageSelectionTests(OpenWishAppFactory factory)
         Assert.Contains("data-language-switcher", homePane.Value, StringComparison.Ordinal);
         Assert.Equal(1, Regex.Count(home, "action=\"Account/Logout\""));
         Assert.True(accountPane.Success);
-        Assert.Contains(" open", accountPane.Groups["attributes"].Value, StringComparison.Ordinal);
+        Assert.DoesNotContain(" open", accountPane.Groups["attributes"].Value, StringComparison.Ordinal);
+        Assert.Contains("settings-summary active", accountPane.Value, StringComparison.Ordinal);
+        Assert.DoesNotContain("settings-summary active", homePane.Value, StringComparison.Ordinal);
     }
 
     [GeneratedRegex(@"<details class=""settings-pane""(?<attributes>[^>]*)>.*?</details>", RegexOptions.Singleline)]

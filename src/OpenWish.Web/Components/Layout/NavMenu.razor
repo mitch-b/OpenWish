@@ -5,7 +5,6 @@
 
 @inject NavigationManager NavigationManager
 @inject IBaseUriService BaseUriService
-@inject IAppVersionService AppVersionService
 @inject IEventService EventService
 @inject IUserContextService UserContextService
 @inject ILogger<NavMenu> Logger
@@ -83,30 +82,17 @@
       <NavLink class="nav-link" href="whats-new">
         <OpenWishIcon Name="stars" /> <span>@UiText.Get("Web.WhatsNew")</span>
       </NavLink>
-      <div class="nav-footer-utilities">
-        <p class="nav-link version" title="@UiText.Get("Web.Version") @AppVersionService.GetAppVersion()">
-          <span>@UiText.Get("Web.Version") @AppVersionService.GetAppVersion()</span>
-        </p>
-        <a class="nav-utility-link" href="https://github.com/mitch-b/OpenWish" target="_blank" rel="noopener noreferrer" aria-label="@UiText.Get("Web.OpenWishOnGitHubOpensInANewTab")" title="@UiText.Get("Web.OpenWishOnGitHub")">
-          <OpenWishIcon Name="github" />
-        </a>
-      </div>
-      <details class="settings-pane" data-settings-pane open="@IsAccountPage">
+      <details class="settings-pane" data-settings-pane>
         <summary class="nav-link settings-summary @(IsAccountPage ? "active" : null)">
           <AuthorizeView>
             <Authorized>
               <OpenWishIcon Name="person-circle" Class="settings-avatar" />
-              <span class="settings-summary-text">
-                <span class="settings-summary-title" title="@context.User.Identity?.Name">@context.User.Identity?.Name</span>
-                <span class="settings-summary-hint">@UiText.Get("Web.Settings") · <span lang="@UiText.Language">@CurrentLanguageName</span></span>
-              </span>
+              <span class="settings-summary-title" title="@context.User.Identity?.Name">@context.User.Identity?.Name</span>
+              <span class="visually-hidden">@UiText.Get("Web.Settings")</span>
             </Authorized>
             <NotAuthorized>
               <OpenWishIcon Name="gear" Class="settings-avatar" />
-              <span class="settings-summary-text">
-                <span class="settings-summary-title">@UiText.Get("Web.Settings")</span>
-                <span class="settings-summary-hint" lang="@UiText.Language">@CurrentLanguageName</span>
-              </span>
+              <span class="settings-summary-title">@UiText.Get("Web.Settings")</span>
             </NotAuthorized>
           </AuthorizeView>
           <OpenWishIcon Name="chevron-right" Class="settings-chevron" />
@@ -119,28 +105,29 @@
               </NavLink>
             </Authorized>
           </AuthorizeView>
-          <form class="settings-group language-switcher" action="/language" method="post" data-language-switcher>
+          <form class="settings-row language-switcher" action="/language" method="post" data-language-switcher>
             <AntiforgeryToken />
             <input type="hidden" name="returnUrl" value="@LanguageReturnUrl" />
-            <label for="openwish-language" class="settings-label">@UiText.Get("Language")</label>
-            <div class="language-switcher-controls">
-              <select id="openwish-language" name="culture" class="form-select form-select-sm">
-                @foreach (var language in UiText.Languages)
-                {
-                  <option value="@language.Culture" lang="@language.Tag" selected="@(UiText.Language == language.Tag)">@language.NativeName</option>
-                }
-              </select>
-              <button type="submit" class="btn btn-outline-secondary btn-sm"
-                      aria-label="@UiText.Get("ApplyLanguage")" title="@UiText.Get("ApplyLanguage")">
-                <OpenWishIcon Name="check-lg" />
-              </button>
-            </div>
+            <label for="openwish-language" class="settings-row-icon" title="@UiText.Get("Language")">
+              <OpenWishIcon Name="globe" />
+              <span class="visually-hidden">@UiText.Get("Language")</span>
+            </label>
+            <select id="openwish-language" name="culture" class="form-select form-select-sm">
+              @foreach (var language in UiText.Languages)
+              {
+                <option value="@language.Culture" lang="@language.Tag" selected="@(UiText.Language == language.Tag)">@language.NativeName</option>
+              }
+            </select>
+            <button type="submit" class="btn btn-outline-secondary btn-sm"
+                    aria-label="@UiText.Get("ApplyLanguage")" title="@UiText.Get("ApplyLanguage")">
+              <OpenWishIcon Name="check-lg" />
+            </button>
           </form>
-          <div class="settings-theme">
-            <span class="settings-label" aria-hidden="true">@UiText.Get("Web.Theme")</span>
-            <div class="theme-toggle-host">
-              <ThemeToggle />
-            </div>
+          <div class="settings-row settings-theme">
+            <label for="themeToggleSwitch" class="settings-theme-label">
+              <OpenWishIcon Name="moon-stars" /> <span>@UiText.Get("Web.DarkTheme")</span>
+            </label>
+            <ThemeToggle />
           </div>
           <AuthorizeView>
             <Authorized>
@@ -170,8 +157,6 @@
   private bool IsAccountPage => !IsIntegrationsPage && currentUrl is not null && (
     string.Equals(currentUrl.TrimEnd('/'), "Account/Manage", StringComparison.OrdinalIgnoreCase) ||
     currentUrl.StartsWith("Account/Manage/", StringComparison.OrdinalIgnoreCase));
-  private string CurrentLanguageName => UiText.Languages
-    .FirstOrDefault(language => language.Tag == UiText.Language)?.NativeName ?? UiText.Language;
 
   protected override async Task OnInitializedAsync()
   {

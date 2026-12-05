@@ -4,6 +4,7 @@
 @using OpenWish.Web.Client.Components.Shared
 
 @inject IReleaseNotesService ReleaseNotesService
+@inject IAppVersionService AppVersionService
 @inject IJSRuntime JSRuntime
 @inject ILogger<WhatsNew> Logger
 
@@ -13,7 +14,14 @@
 
 <div class="container page-shell whats-new-page">
     <PageHeader Title="@UiText.Get("Web.WhatsNew")"
-                Description="@UiText.Get("Web.FollowOpenWishAsItBecomesACalmerMoreCapablePlaceToPlan")" />
+                Description="@UiText.Get("Web.FollowOpenWishAsItBecomesACalmerMoreCapablePlaceToPlan")">
+        <Actions>
+            <span class="whats-new-running-version">@UiText.Get("Web.Version") @AppVersionService.GetAppVersion()</span>
+            <a class="btn btn-outline-secondary" href="https://github.com/mitch-b/OpenWish" target="_blank" rel="noopener noreferrer" aria-label="@UiText.Get("Web.OpenWishOnGitHubOpensInANewTab")">
+                <OpenWishIcon Name="github" /> <span>@UiText.Get("Web.OpenWishOnGitHub")</span>
+            </a>
+        </Actions>
+    </PageHeader>
 
     @if (_loadError is not null)
     {

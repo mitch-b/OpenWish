@@ -401,6 +401,15 @@ document.addEventListener("change", event => {
     }
 });
 
+document.addEventListener("click", event => {
+    const target = event.target instanceof Node ? event.target : null;
+    for (const pane of document.querySelectorAll("details[data-settings-pane][open]")) {
+        if (!target || !pane.contains(target)) {
+            pane.open = false;
+        }
+    }
+});
+
 document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || event.defaultPrevented || !(event.target instanceof Element)) {
         return;

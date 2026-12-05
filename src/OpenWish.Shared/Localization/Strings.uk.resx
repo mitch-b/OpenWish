@@ -7548,7 +7548,7 @@
   <data name="Web.Settings" xml:space="preserve">
     <value>Налаштування</value>
   </data>
-  <data name="Web.Theme" xml:space="preserve">
-    <value>Тема</value>
+  <data name="Web.DarkTheme" xml:space="preserve">
+    <value>Темна тема</value>
   </data>
 </root>

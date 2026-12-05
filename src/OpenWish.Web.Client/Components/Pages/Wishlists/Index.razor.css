@@ -45,7 +45,7 @@
     width: 3rem;
     height: 3rem;
     place-items: center;
-    border-radius: 0.9rem;
+    border-radius: 50%;
     background: var(--color-primary-soft);
     color: var(--color-primary-bg);
     font-size: 1.35rem;

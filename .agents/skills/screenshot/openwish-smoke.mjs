@@ -1103,14 +1103,14 @@ async function verifyOwnerJourney(browser, manifest, results) {
     throw new Error("The dashboard welcome did not link to the upcoming event.");
   }
   await assertMinimumTouchTarget(openEventAction, "Dashboard welcome action");
-  await page.evaluate(() => window.theme.apply("light"));
+  await page.evaluate(() => window.theme.setPreference("light"));
   await assertNavigationTheme(page, "light");
   await screenshot(page, "home-dashboard.png");
   await screenshot(page, "readme-home.png", false);
-  await page.evaluate(() => window.theme.apply("dark"));
+  await page.evaluate(() => window.theme.setPreference("dark"));
   await assertNavigationTheme(page, "dark");
   await screenshot(page, "navigation-desktop-dark.png");
-  await page.evaluate(() => window.theme.apply("light"));
+  await page.evaluate(() => window.theme.setPreference("light"));
 
   await visit(page, "/wishlists", "Keep your ideas handy and browse lists friends shared.", visitedRoutes);
   const ownedWishlistsResponse = await context.request.get(`${baseUrl}/api/wishlists`);
@@ -5926,7 +5926,7 @@ async function verifyMobileJourney(browser, manifest, results) {
   if (await navigationToggle.getAttribute("aria-expanded") !== "false") {
     throw new Error("The closed mobile navigation did not expose its collapsed state.");
   }
-  await page.evaluate(() => window.theme.apply("light"));
+  await page.evaluate(() => window.theme.setPreference("light"));
   await navigationToggle.check({ force: true });
   if (await navigationToggle.getAttribute("aria-expanded") !== "true") {
     throw new Error("Opening mobile navigation did not expose its expanded state.");
@@ -5935,10 +5935,10 @@ async function verifyMobileJourney(browser, manifest, results) {
   await screenshot(page, "navigation-mobile.png");
   await page.locator("#primary-navigation .settings-summary").scrollIntoViewIfNeeded();
   await screenshot(page, "navigation-footer-mobile.png", false, true);
-  await page.evaluate(() => window.theme.apply("dark"));
+  await page.evaluate(() => window.theme.setPreference("dark"));
   await assertNavigationTheme(page, "dark");
   await screenshot(page, "navigation-mobile-dark.png");
-  await page.evaluate(() => window.theme.apply("light"));
+  await page.evaluate(() => window.theme.setPreference("light"));
   await navigationToggle.uncheck({ force: true });
   if (await navigationToggle.getAttribute("aria-expanded") !== "false") {
     throw new Error("Closing mobile navigation did not expose its collapsed state.");

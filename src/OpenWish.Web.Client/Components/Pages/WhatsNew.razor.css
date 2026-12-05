@@ -248,7 +248,7 @@
     width: 2.75rem;
     height: 2.75rem;
     place-items: center;
-    border-radius: 0.8rem;
+    border-radius: 50%;
     background: var(--color-primary-soft);
     color: var(--color-link);
 }

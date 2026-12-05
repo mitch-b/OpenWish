@@ -1110,7 +1110,7 @@ async function verifyOwnerJourney(browser, manifest, results) {
   await page.evaluate(() => window.theme.setPreference("dark"));
   await assertNavigationTheme(page, "dark");
   await screenshot(page, "navigation-desktop-dark.png");
-  await page.evaluate(() => window.theme.setPreference("light"));
+  await page.evaluate(() => window.theme.setPreference("system"));
 
   await visit(page, "/wishlists", "Keep your ideas handy and browse lists friends shared.", visitedRoutes);
   const ownedWishlistsResponse = await context.request.get(`${baseUrl}/api/wishlists`);
@@ -5938,7 +5938,7 @@ async function verifyMobileJourney(browser, manifest, results) {
   await page.evaluate(() => window.theme.setPreference("dark"));
   await assertNavigationTheme(page, "dark");
   await screenshot(page, "navigation-mobile-dark.png");
-  await page.evaluate(() => window.theme.setPreference("light"));
+  await page.evaluate(() => window.theme.setPreference("system"));
   await navigationToggle.uncheck({ force: true });
   if (await navigationToggle.getAttribute("aria-expanded") !== "false") {
     throw new Error("Closing mobile navigation did not expose its collapsed state.");

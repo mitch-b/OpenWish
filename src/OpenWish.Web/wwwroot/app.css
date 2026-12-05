@@ -649,7 +649,7 @@ h1:focus {
 .theme-segmented {
     display: inline-grid;
     flex: none;
-    grid-template-columns: repeat(3, 2.25rem);
+    grid-template-columns: repeat(3, 2rem);
     gap: 2px;
     padding: 3px;
     border: 1px solid var(--color-border-muted);
@@ -661,7 +661,7 @@ h1:focus {
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 2.25rem;
+    min-height: 2rem;
     margin: 0;
     padding: 0;
     border-radius: 0.55rem;

@@ -205,7 +205,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("\"End\" => \"friends-wishlists\"", markup, StringComparison.Ordinal);
         Assert.Contains("_pendingTabFocus = target;", markup, StringComparison.Ordinal);
         Assert.Contains("_friendsWishlistsTab).FocusAsync()", markup, StringComparison.Ordinal);
-        Assert.Contains("event.target.closest(\"#wishlistTabs [role='tab']\")", script, StringComparison.Ordinal);
+        Assert.Contains("event.target.closest(\"#wishlistTabs [role='tab'], .events-tabs [role='tab']\")", script, StringComparison.Ordinal);
         Assert.Contains("[\"ArrowLeft\", \"ArrowRight\", \"Home\", \"End\"].includes(event.key)", script, StringComparison.Ordinal);
         Assert.Contains("event.preventDefault();", script, StringComparison.Ordinal);
     }
@@ -1962,7 +1962,7 @@ public class InteractiveControlMarkupTests
     {
         var markup = ReadComponent("OpenWish.Web.Client", "Components", "Shared", "ThemeToggle.razor");
 
-        Assert.Contains("aria-label=\"@ToggleLabel\"", markup, StringComparison.Ordinal);
+        Assert.Contains("aria-label=\"@(AccessibleName ?? ToggleLabel)\"", markup, StringComparison.Ordinal);
         Assert.Contains("\"Use light theme\" : \"Use dark theme\"", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("Toggle dark or light theme", markup, StringComparison.Ordinal);
     }

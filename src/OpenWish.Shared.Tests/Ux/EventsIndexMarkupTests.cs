@@ -12,9 +12,24 @@ public class EventsIndexMarkupTests
         Assert.Contains(".OrderBy(evt => evt.Date)", markup, StringComparison.Ordinal);
         Assert.Contains(".OrderByDescending(evt => evt.Date)", markup, StringComparison.Ordinal);
         Assert.True(
-            markup.IndexOf("id=\"events-upcoming-title\"", StringComparison.Ordinal) <
-            markup.IndexOf("id=\"events-past-title\"", StringComparison.Ordinal));
+            markup.IndexOf("id=\"events-upcoming-tab\"", StringComparison.Ordinal) <
+            markup.IndexOf("id=\"events-past-tab\"", StringComparison.Ordinal));
         Assert.Contains("Nothing coming up.", markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void EventsIndex_HidesPastEventsBehindAKeyboardAccessibleTab()
+    {
+        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "Index.razor");
+
+        Assert.Contains("role=\"tablist\"", markup, StringComparison.Ordinal);
+        Assert.Equal(2, CountOccurrences(markup, "role=\"tab\""));
+        Assert.Equal(2, CountOccurrences(markup, "role=\"tabpanel\""));
+        Assert.Contains("aria-controls=\"events-past-panel\"", markup, StringComparison.Ordinal);
+        Assert.Contains("hidden=\"@(!ShowPast)\"", markup, StringComparison.Ordinal);
+        Assert.Contains("string.Equals(Tab, \"past\", StringComparison.OrdinalIgnoreCase)", markup, StringComparison.Ordinal);
+        Assert.Contains("\"ArrowRight\" or \"ArrowLeft\"", markup, StringComparison.Ordinal);
+        Assert.Contains("View past events", markup, StringComparison.Ordinal);
     }
 
     [Fact]

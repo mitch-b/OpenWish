@@ -2673,8 +2673,14 @@
   <data name="Web.Events" xml:space="preserve">
     <value>Події</value>
   </data>
+  <data name="Web.EventsByDate" xml:space="preserve">
+    <value>Події за датою</value>
+  </data>
   <data name="Web.EventsDownloadedAsASpreadsheet" xml:space="preserve">
     <value>Події завантажено у вигляді таблиці.</value>
+  </data>
+  <data name="Web.EventsMoveHereAfterTheirDatePasses" xml:space="preserve">
+    <value>Події з’являються тут, коли мине їхня дата.</value>
   </data>
   <data name="Web.EveryMatchIsCancelledIncludingAnyPeopleHaveAlreadySeenThisCant" xml:space="preserve">
     <value>Усі результати жеребкування буде скасовано, зокрема ті, які учасники вже переглянули. Цю дію неможливо скасувати.</value>
@@ -3957,6 +3963,9 @@
   <data name="Web.NoParticipantsYet" xml:space="preserve">
     <value>Ще немає учасників.</value>
   </data>
+  <data name="Web.NoPastEventsYet" xml:space="preserve">
+    <value>Минулих подій ще немає.</value>
+  </data>
   <data name="Web.NoPrice" xml:space="preserve">
     <value>Без ціни</value>
   </data>
@@ -4281,8 +4290,8 @@
   <data name="Web.PasswordUpdated" xml:space="preserve">
     <value>Пароль оновлено</value>
   </data>
-  <data name="Web.PastEvents" xml:space="preserve">
-    <value>Минулі події</value>
+  <data name="Web.Past" xml:space="preserve">
+    <value>Минулі</value>
   </data>
   <data name="Web.PasteALinkOrNameAnIdea" xml:space="preserve">
     <value>Вставте посилання або назвіть ідею</value>
@@ -5973,6 +5982,9 @@
   <data name="Web.ViewMyGiftPlan" xml:space="preserve">
     <value>Переглянути мій план подарунків</value>
   </data>
+  <data name="Web.ViewPastEvents" xml:space="preserve">
+    <value>Переглянути минулі події</value>
+  </data>
   <data name="Web.ViewProduct" xml:space="preserve">
     <value>Переглянути товар</value>
   </data>
@@ -7544,5 +7556,11 @@
   </data>
   <data name="Wishlist.ItemNoLongerAvailable" xml:space="preserve">
     <value>Ідея «{0}» більше недоступна, тому її прибрано зі списку.</value>
+  </data>
+  <data name="Web.Settings" xml:space="preserve">
+    <value>Налаштування</value>
+  </data>
+  <data name="Web.DarkTheme" xml:space="preserve">
+    <value>Темна тема</value>
   </data>
 </root>

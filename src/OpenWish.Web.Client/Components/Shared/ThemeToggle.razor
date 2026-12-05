@@ -2,7 +2,7 @@
 @rendermode InteractiveServer
 
 <div class="theme-toggle-switch" title="@ToggleLabel">
-    <input id="themeToggleSwitch" type="checkbox" class="theme-toggle-input" @onchange="ToggleAsync" aria-label="@ToggleLabel" @attributes="GetCheckedAttr()" />
+    <input id="themeToggleSwitch" type="checkbox" class="theme-toggle-input" @onchange="ToggleAsync" aria-label="@(AccessibleName ?? ToggleLabel)" @attributes="GetCheckedAttr()" />
     <label for="themeToggleSwitch" class="theme-toggle-track">
         <OpenWishIcon Name="sun" Class="toggle-icon sun" />
         <OpenWishIcon Name="moon-stars" Class="toggle-icon moon" />
@@ -14,6 +14,9 @@
     private string _currentTheme = "light";
     private DotNetObjectReference<ThemeToggle>? _dotNetRef;
     private bool _registered;
+    /// <summary>Stable name for a toggle beside a visible label; the checked state conveys the theme.</summary>
+    [Parameter] public string? AccessibleName { get; set; }
+
     private string ToggleLabel => _currentTheme == "dark" ? UiText.Get("Web.UseLightTheme") : UiText.Get("Web.UseDarkTheme");
 
     [Inject] private IJSRuntime JS { get; set; } = default!;

@@ -249,13 +249,16 @@ public sealed class McpConnectionTests(OpenWishAppFactory factory)
         Assert.NotEqual(true, removed.IsError);
         Assert.DoesNotContain(added.Id, (await owner.GetItemsAsync(list.PublicId)).Select(i => i.PublicId));
 
-        var settings = await owner.GetPageAsync("Account/Manage/ConnectedApps");
+        var settings = await owner.GetPageAsync("Account/Manage/ConnectedApps?section=connections");
         Assert.DoesNotContain("OpenWish Test Assistant", settings);
         Assert.Contains("Connect an AI assistant with MCP", settings);
-        settings = await owner.GetPageAsync("Account/Manage/ConnectedApps?section=mcp");
-        Assert.Contains("AI assistant", settings);
-        Assert.Contains("OpenWish Test Assistant", settings);
-        Assert.Contains(Resource, settings);
+        foreach (var mcpPage in new[] { "Account/Manage/ConnectedApps", "Account/Manage/ConnectedApps?section=mcp" })
+        {
+            settings = await owner.GetPageAsync(mcpPage);
+            Assert.Contains("AI assistant", settings);
+            Assert.Contains("OpenWish Test Assistant", settings);
+            Assert.Contains(Resource, settings);
+        }
     }
 
     [Fact]

@@ -408,6 +408,33 @@ document.addEventListener("change", event => {
     }
 });
 
+document.addEventListener("click", event => {
+    const target = event.target instanceof Node ? event.target : null;
+    for (const pane of document.querySelectorAll("details[data-settings-pane][open]")) {
+        if (!target || !pane.contains(target)) {
+            pane.open = false;
+        }
+    }
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented) {
+        return;
+    }
+
+    const settingsPane = document.querySelector("details[data-settings-pane][open]");
+    if (!(settingsPane instanceof HTMLDetailsElement)) {
+        return;
+    }
+
+    event.preventDefault();
+    const hadFocus = event.target instanceof Node && settingsPane.contains(event.target);
+    settingsPane.open = false;
+    if (hadFocus) {
+        settingsPane.querySelector("summary")?.focus();
+    }
+});
+
 document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || event.defaultPrevented) {
         return;
@@ -426,7 +453,7 @@ document.addEventListener("keydown", event => {
 
 document.addEventListener("keydown", event => {
     if (event.target instanceof Element &&
-        event.target.closest("#wishlistTabs [role='tab']") &&
+        event.target.closest("#wishlistTabs [role='tab'], .events-tabs [role='tab']") &&
         ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
         event.preventDefault();
     }

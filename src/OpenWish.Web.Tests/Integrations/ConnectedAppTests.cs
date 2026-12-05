@@ -217,7 +217,7 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
         var app = factory.CreateConnectedApp(OpenWishAppFactory.Studio);
         await app.ConnectAsync(owner, [first.PublicId]);
 
-        var overview = await owner.GetPageAsync("Account/Manage/ConnectedApps");
+        var overview = await owner.GetPageAsync("Account/Manage/ConnectedApps?section=connections");
         Assert.Contains("Adjust lists", overview);
         Assert.Contains(first.Name, overview);
         Assert.DoesNotContain($"value=\"lists-{app.ConnectionId}\"", overview);
@@ -257,7 +257,7 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
         using var api = app.Api();
         await api.PostAsJsonAsync("items", new IntegrationItemRequest { Name = "Linen robe" }, _json);
 
-        var settings = await owner.GetPageAsync("Account/Manage/ConnectedApps");
+        var settings = await owner.GetPageAsync("Account/Manage/ConnectedApps?section=connections");
         Assert.Contains("Studio Notebook", settings);
         Assert.Contains(list.Name, settings);
         Assert.Contains("Send pieces from your notebook to OpenWish.", settings);
@@ -270,7 +270,7 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
         Assert.Contains("invalid_token", revoked.Headers.WwwAuthenticate.ToString());
         var robe = Assert.Single(await owner.GetItemsAsync(list.PublicId));
         Assert.Equal("Studio Notebook", robe.SourceAppName);
-        Assert.DoesNotContain($"connection-{app.ConnectionId}", await owner.GetPageAsync("Account/Manage/ConnectedApps"));
+        Assert.DoesNotContain($"connection-{app.ConnectionId}", await owner.GetPageAsync("Account/Manage/ConnectedApps?section=connections"));
     }
 
     [Fact]
@@ -421,7 +421,7 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
         var survivingLists = (await api.GetFromJsonAsync<List<IntegrationWishlistModel>>("wishlists", _json))!;
         Assert.Equal(2, survivingLists.Count);
         Assert.Equal(gifts.PublicId, survivingLists.Single(w => w.IsDefault).Id);
-        var summary = await owner.GetPageAsync("Account/Manage/ConnectedApps");
+        var summary = await owner.GetPageAsync("Account/Manage/ConnectedApps?section=connections");
         Assert.Contains($"href=\"/wishlists/{gifts.PublicId}\"", summary);
         Assert.DoesNotContain("No default list available", summary);
         var editor = await owner.GetPageAsync($"Account/Manage/ConnectedApps?edit={app.ConnectionId}");

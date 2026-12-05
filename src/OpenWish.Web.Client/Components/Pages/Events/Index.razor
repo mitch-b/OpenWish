@@ -10,6 +10,7 @@
 @inject IUserContextService UserContextService
 @inject ILogger<Index> Logger
 @inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
 
 @rendermode InteractiveServer
 
@@ -88,43 +89,91 @@
         }
         else if (_events?.Any() == true)
         {
-            <section class="events-group" aria-labelledby="events-upcoming-title">
-                <h3 id="events-upcoming-title" class="events-group-title">
-                    @UiText.Get("Web.Upcoming") <span class="events-group-count">@UpcomingEvents.Count</span>
-                </h3>
-                @if (UpcomingEvents.Count == 0)
-                {
-                    <p class="events-group-empty">@UiText.Get("Web.NothingComingUp") <a href="/events/new">@UiText.Get("Web.PlanYourNextEvent")</a>.</p>
-                }
-                else
-                {
-                    <div class="row g-3 event-grid">
-                        @foreach (var evt in UpcomingEvents)
-                        {
-                            <div class="col-md-6 col-xl-4" @key="evt.PublicId">
-                                <EventCard Event="@evt" OnDelete="@HandleEventDeleted" />
-                            </div>
-                        }
-                    </div>
-                }
-            </section>
+            var upcomingEvents = UpcomingEvents;
+            var pastEvents = PastEvents;
 
-            @if (PastEvents.Count > 0)
-            {
-                <section class="events-group events-group-past" aria-labelledby="events-past-title">
-                    <h3 id="events-past-title" class="events-group-title">
-                        @UiText.Get("Web.PastEvents") <span class="events-group-count">@PastEvents.Count</span>
-                    </h3>
-                    <div class="row g-3 event-grid">
-                        @foreach (var evt in PastEvents)
-                        {
-                            <div class="col-md-6 col-xl-4" @key="evt.PublicId">
-                                <EventCard Event="@evt" OnDelete="@HandleEventDeleted" />
-                            </div>
-                        }
-                    </div>
-                </section>
-            }
+            <div class="events-tabs" role="tablist" aria-label="@UiText.Get("Web.EventsByDate")">
+                <button type="button" role="tab" id="events-upcoming-tab"
+                        class="events-tab @(ShowPast ? "" : "active")"
+                        @ref="_upcomingTab"
+                        aria-selected="@(ShowPast ? "false" : "true")"
+                        aria-controls="events-upcoming-panel"
+                        tabindex="@(ShowPast ? -1 : 0)"
+                        disabled="@(!RendererInfo.IsInteractive)"
+                        @onclick="() => SelectTab(past: false)"
+                        @onkeydown="HandleTabKeyDown">
+                    <span>@UiText.Get("Web.Upcoming")</span>
+                    <span class="events-tab-count">@upcomingEvents.Count</span>
+                </button>
+                <button type="button" role="tab" id="events-past-tab"
+                        class="events-tab @(ShowPast ? "active" : "")"
+                        @ref="_pastTab"
+                        aria-selected="@(ShowPast ? "true" : "false")"
+                        aria-controls="events-past-panel"
+                        tabindex="@(ShowPast ? 0 : -1)"
+                        disabled="@(!RendererInfo.IsInteractive)"
+                        @onclick="() => SelectTab(past: true)"
+                        @onkeydown="HandleTabKeyDown">
+                    <span>@UiText.Get("Web.Past")</span>
+                    <span class="events-tab-count">@pastEvents.Count</span>
+                </button>
+            </div>
+
+            <div id="events-upcoming-panel" class="events-panel" role="tabpanel"
+                 aria-labelledby="events-upcoming-tab" tabindex="0" hidden="@ShowPast">
+                @if (!ShowPast)
+                {
+                    @if (upcomingEvents.Count == 0)
+                    {
+                        <div class="events-group-empty">
+                            <p>@UiText.Get("Web.NothingComingUp") <a href="/events/new">@UiText.Get("Web.PlanYourNextEvent")</a>.</p>
+                            @if (pastEvents.Count > 0)
+                            {
+                                <button type="button" class="btn btn-outline-secondary"
+                                        disabled="@(!RendererInfo.IsInteractive)"
+                                        @onclick="() => SelectTab(past: true, focusTab: true)">
+                                    <OpenWishIcon Name="clock-history" /> @UiText.Get("Web.ViewPastEvents")
+                                </button>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="row g-3 event-grid">
+                            @foreach (var evt in upcomingEvents)
+                            {
+                                <div class="col-md-6 col-xl-4" @key="evt.PublicId">
+                                    <EventCard Event="@evt" OnDelete="@HandleEventDeleted" />
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+
+            <div id="events-past-panel" class="events-panel" role="tabpanel"
+                 aria-labelledby="events-past-tab" tabindex="0" hidden="@(!ShowPast)">
+                @if (ShowPast)
+                {
+                    @if (pastEvents.Count == 0)
+                    {
+                        <div class="events-group-empty">
+                            <p>@UiText.Get("Web.NoPastEventsYet") @UiText.Get("Web.EventsMoveHereAfterTheirDatePasses")</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="row g-3 event-grid">
+                            @foreach (var evt in pastEvents)
+                            {
+                                <div class="col-md-6 col-xl-4" @key="evt.PublicId">
+                                    <EventCard Event="@evt" OnDelete="@HandleEventDeleted" />
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
         }
     </section>
 </div>
@@ -137,6 +186,14 @@
     private string? _statusMessage;
     private string? _userId;
     private int _loadVersion;
+    private ElementReference _upcomingTab;
+    private ElementReference _pastTab;
+    private bool _focusSelectedTab;
+
+    [SupplyParameterFromQuery(Name = "tab")]
+    public string? Tab { get; set; }
+
+    private bool ShowPast => string.Equals(Tab, "past", StringComparison.OrdinalIgnoreCase);
 
     private List<EventModel> UpcomingEvents => (_events ?? [])
         .Where(evt => !EventCountdown.IsPast(evt.Date, DateTimeOffset.UtcNow))
@@ -151,6 +208,42 @@
     protected override async Task OnInitializedAsync()
     {
         await LoadEventsAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusSelectedTab)
+        {
+            _focusSelectedTab = false;
+            await (ShowPast ? _pastTab : _upcomingTab).FocusAsync();
+        }
+    }
+
+    private void SelectTab(bool past, bool focusTab = false)
+    {
+        _focusSelectedTab = focusTab;
+        if (past == ShowPast)
+        {
+            return;
+        }
+
+        NavigationManager.NavigateTo(NavigationManager.GetUriWithQueryParameter("tab", past ? "past" : null), replace: true);
+    }
+
+    private void HandleTabKeyDown(KeyboardEventArgs args)
+    {
+        bool? past = args.Key switch
+        {
+            "ArrowRight" or "ArrowLeft" => !ShowPast,
+            "Home" => false,
+            "End" => true,
+            _ => null
+        };
+
+        if (past is { } target)
+        {
+            SelectTab(target, focusTab: true);
+        }
     }
 
     private string? _downloadError;

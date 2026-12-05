@@ -4,6 +4,38 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-05
+
+### Added
+
+- OpenWish is available in Ukrainian. Choose **Українська** from the language
+  setting; the first visit follows the browser language, and the choice is
+  remembered in that browser. Invitations, account emails, and gift-exchange
+  updates use the sender's language.
+
+### Improved
+
+- The sidebar ends with **What's new** and one account button. It opens a
+  compact menu with Account settings, Language, a Dark theme switch, and Log
+  out; signed-out visitors see it as **Settings** with language and theme.
+  Escape or a click outside closes it.
+- The version number and GitHub link moved to the What's new page header.
+- Events splits into **Upcoming** and **Past** tabs with counts. It opens on
+  Upcoming, and the Past tab has its own link (`?tab=past`).
+- Integrations opens on the MCP section for connecting an AI assistant;
+  Connected apps remains available from the section menu, and existing links
+  to either section keep working.
+- Switching languages reloads the current page without resending an account
+  form, and a failed language save on an invitation page still lets you
+  continue as a guest.
+
+### Fixed
+
+- Comments, reservations, and the activity feed follow each idea's
+  visibility: private ideas stay private and surprise ideas stay hidden from
+  the recipient. Shoppers can still release their own reservations after
+  their access changes.
+
 ## [0.23.0] - 2026-12-03
 
 ### Added
@@ -68,6 +100,9 @@ All notable user-facing changes to OpenWish are documented here.
   runs.
 - Event management and invitations no longer flash a loading state as the page
   becomes interactive.
+- If adding or deleting a comment makes its idea stop matching the active
+  wishlist filters, OpenWish explains why it disappeared, offers **Show all
+  ideas**, and keeps keyboard focus on the page.
 
 ## [0.21.2] - 2026-11-22
 
@@ -88,6 +123,12 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [0.21.1] - 2026-11-22
 
+### Added
+
+- Install OpenWish from your phone's Home Screen, with Safari steps where
+  needed. **Not now** hides the reminder in that browser, and installation
+  stays available from Account settings > Install as app.
+
 ### Improved
 
 - Thirty polish passes across every core journey, with phones first: wishlists
@@ -100,6 +141,10 @@ All notable user-facing changes to OpenWish are documented here.
   now use the same section menu. Each task opens separately, and the menu
   moves above the content on smaller screens. Running an event again is
   offered only after its event day has passed.
+- The navigation follows light and dark themes, and browser shortcuts use the
+  OpenWish name and ribbon icon, including a multi-size favicon.
+- Google and other configured sign-in providers appear above the email form on
+  sign-in and registration.
 
 ### Fixed
 
@@ -168,6 +213,11 @@ All notable user-facing changes to OpenWish are documented here.
 - Invite a whole circle to an event in one step.
 - Open a circle's lists from Friends' wishlists with a circle filter.
 
+### Changed
+
+- OpenWish runs on .NET 11 and ASP.NET Core 11. Wishlist grid and list buttons
+  stay disabled until the page is ready.
+
 ## [0.18.1] - 2026-11-16
 
 ### Improved
@@ -205,6 +255,10 @@ All notable user-facing changes to OpenWish are documented here.
 - "Show more" loads older notifications instead of stopping at 20.
 - Notification buttons are easier to tap on phones, and unread notifications
   are announced to screen readers.
+- Event details use a consistent type scale, wrap long names, and keep
+  secondary invitation actions tucked away until needed.
+- Invitation status filters use one compact control that adapts to smaller
+  screens.
 
 ## [0.16.0] - 2026-11-10
 
@@ -231,6 +285,14 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [0.15.0] - 2026-11-09
 
+### Added
+
+- Organizers can turn on **Allow guests without an account**. Invited guests
+  accept through a private email link and see only their own match; the
+  organizer can resend or revoke that access.
+- **Let each person unwrap their match** shows each participant a gift box to
+  open before their drawn name appears. Opening is remembered across devices.
+
 ### Improved
 
 - Reserving or releasing a gift updates its panel in place, without a spinner
@@ -239,6 +301,11 @@ All notable user-facing changes to OpenWish are documented here.
 - Press Ctrl+Enter or Cmd+Enter to send a comment; comments are trimmed, use
   friendlier dates, and return focus to the comment box after sending.
 - The owner's gift hints load once per list rather than on every refresh.
+- Registration has visible labels, specific validation, a **Show passwords**
+  option, and keeps invitation context.
+- Wishlist filters, event type choices, and idea forms take less scrolling.
+- Revealed exchanges show safe account handles instead of "Invited guest", and
+  event wishlists use compact participant rows.
 
 ## [0.14.0] - 2026-11-08
 
@@ -263,6 +330,16 @@ All notable user-facing changes to OpenWish are documented here.
 - Empty friends and requests lists explain what to do next.
 - After connecting in person, focus moves to "View their lists", which opens
   that friend's lists, even for accounts without a public display name.
+- Integrations is reachable from the main navigation and account settings,
+  explains how to build an app, links to `llms.txt`, and shows whether MCP is
+  enabled. Copy the MCP address to connect an AI assistant.
+- Connections show a compact summary; **Adjust lists** opens a searchable list
+  picker with a **Selected only** filter.
+- Click or tap anywhere on a wishlist or event card to open it; overflow menus
+  stay separate, and event setup shortcuts stay on the current event.
+- Family invitees keep their invitation through registration, email
+  confirmation, and sign-in. Event wishlists start as "My gift ideas" and are
+  shared with event participants only.
 
 ## [0.13.0] - 2026-11-06
 
@@ -689,6 +766,10 @@ All notable user-facing changes to OpenWish are documented here.
   caught and reported instead of surfacing as an unhandled error.
 - Wishlist item images without a name now get a descriptive fallback `alt`
   attribute so screen readers always announce something meaningful.
+- After a draw, the gift match leads with your recipient's name, budget,
+  exchange date, idea count, and a direct link to their wishlist.
+- Wishlists put creating and adding ideas first, with clearer empty states,
+  filter counts, readable priority and link labels, and a "Copy link" action.
 
 ## [0.1.26] - 2026-09-23
 

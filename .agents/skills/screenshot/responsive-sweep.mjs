@@ -65,6 +65,10 @@ async function settle(page) {
 async function inspectPage(page, viewport) {
   return page.evaluate(({ isMobile }) => {
     const isVisible = element => {
+      // Controls inside a closed <details> keep layout boxes but are not rendered.
+      if (typeof element.checkVisibility === "function" && !element.checkVisibility()) {
+        return false;
+      }
       const style = getComputedStyle(element);
       if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) === 0) {
         return false;

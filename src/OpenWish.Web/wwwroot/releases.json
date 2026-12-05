@@ -1,5 +1,20 @@
 [
   {
+    "version": "0.24.0",
+    "date": "2026-12-05",
+    "title": "Settings in one place, and OpenWish in Ukrainian",
+    "summary": "Account, language, and theme live in one sidebar menu, OpenWish speaks Ukrainian, and Events and Integrations open on what matters most.",
+    "highlights": [
+      "Account settings, language, a dark theme switch, and Log out share one account menu at the bottom of the sidebar.",
+      "Choose Українська from the language setting; OpenWish follows your browser language on first visit.",
+      "Switching languages keeps your place, including after account forms and on invitation pages.",
+      "Events shows Upcoming and Past tabs with counts, opening on Upcoming.",
+      "Integrations opens on MCP setup; Connected apps is one tap away.",
+      "Comments, reservations, and activity follow each idea's privacy and surprise settings.",
+      "The version number and GitHub link are now on What's new."
+    ]
+  },
+  {
     "version": "0.23.0",
     "date": "2026-12-03",
     "title": "Fresh matches every year",
@@ -41,7 +56,8 @@
     "highlights": [
       "Every interactive page uses the fastest mode measured on desktop and mobile.",
       "Reordering, reservations, comments, invitations, and friend requests use public identifiers.",
-      "Event management keeps its data on screen while the page loads."
+      "Event management keeps its data on screen while the page loads.",
+      "If a comment change hides its idea from the current filters, OpenWish says so and keeps your focus."
     ]
   },
   {
@@ -66,7 +82,10 @@
       "Gift-exchange organizers see the next step first.",
       "Participants confirm before revealing matches to everyone.",
       "Account settings share one layout and clearer save buttons.",
-      "Connected-app consent says what an app never sees."
+      "Connected-app consent says what an app never sees.",
+      "Install OpenWish on your phone, or later from Account settings > Install as app.",
+      "Navigation follows light and dark themes, and browser shortcuts use the OpenWish icon.",
+      "Configured sign-in providers such as Google appear first on sign-in and registration."
     ]
   },
   {
@@ -128,7 +147,8 @@
       "Filter your friend list by circle.",
       "Share a friends-only wishlist with a whole circle, including people who join later.",
       "Invite a whole circle to an event in one step.",
-      "Filter Friends' wishlists by circle."
+      "Filter Friends' wishlists by circle.",
+      "OpenWish runs on .NET 11."
     ]
   },
   {
@@ -166,7 +186,8 @@
       "Times read \"5 min ago\" or \"1 day ago\", with the exact time on hover.",
       "Accepted or declined invitations show your answer instead of repeating the buttons.",
       "\"Show more\" reveals older notifications.",
-      "Larger tap targets on phones and unread status for screen readers."
+      "Larger tap targets on phones and unread status for screen readers.",
+      "Event pages are easier to scan, with one calm control for invitation filters."
     ]
   },
   {
@@ -194,7 +215,12 @@
       "Reserving or releasing a gift updates in place, then links to your gift plan.",
       "Comments stay put when the list refreshes.",
       "Press Ctrl+Enter to send a comment.",
-      "Gift hints load once per list."
+      "Gift hints load once per list.",
+      "Organizers can let invited guests join a gift exchange without an account, using private email links.",
+      "Optionally let each person unwrap their match from a gift box.",
+      "Registration has visible labels, specific validation, and a Show passwords option.",
+      "Wishlist filters and idea forms take less scrolling.",
+      "Revealed exchanges show safe account handles instead of \"Invited guest\"."
     ]
   },
   {
@@ -206,7 +232,11 @@
       "Waiting friend requests come first and show how many need an answer.",
       "Email invitations appear in Sent requests straight away; resend or cancel them there.",
       "Empty friends and requests lists explain what to do next.",
-      "After connecting in person, jump straight to your new friend's lists."
+      "After connecting in person, jump straight to your new friend's lists.",
+      "Integrations is in the main navigation; copy the MCP address to connect an AI assistant.",
+      "Connections show a compact summary, and Adjust lists opens a searchable list picker.",
+      "Click anywhere on a wishlist or event card to open it; event setup shortcuts stay on the event.",
+      "Family invitees keep their invitation through sign-up and email confirmation, and event lists start as \"My gift ideas\"."
     ]
   },
   {
@@ -606,7 +636,9 @@
       "Sending a friend request to an existing friend or a duplicate pending request now returns a clear conflict response instead of a server error.",
       "Marking all notifications as read no longer shows a false error when there is nothing left to mark; it quietly confirms everything is already read and keeps the notification list and unread badge in sync.",
       "A genuine network failure while marking all notifications as read is now caught and reported instead of surfacing as an unhandled error.",
-      "Wishlist item images without a name now get a descriptive fallback alt attribute for screen readers."
+      "Wishlist item images without a name now get a descriptive fallback alt attribute for screen readers.",
+      "The gift match after a draw leads with your recipient, budget, exchange date, and a direct link to their wishlist.",
+      "Wishlists put creating and adding ideas first, with clearer filters, readable labels, and \"Copy link\"."
     ]
   },
   {

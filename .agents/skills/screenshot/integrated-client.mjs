@@ -121,7 +121,7 @@ try {
   assert.equal((await items(defaultList.id)).length, 0);
   assertions.push("Owner deletion is not silently recreated by an edit; explicit resend and remove remain available.");
 
-  await page.goto(`${wish}/Account/Manage/ConnectedApps`);
+  await page.goto(`${wish}/Account/Manage/ConnectedApps?section=connections`);
   await page.getByRole("link", { name: "Disconnect" }).click();
   await page.getByRole("button", { name: "Disconnect The Atelier" }).click();
   state = await status();

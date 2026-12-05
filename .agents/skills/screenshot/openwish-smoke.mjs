@@ -615,7 +615,7 @@ async function assertNavigationTheme(page, theme) {
     const surface = matchMedia("(min-width: 641px)").matches ? panel.closest(".sidebar") : panel;
     const parse = color => color.match(/[\d.]+/g).slice(0, 3).map(Number);
     const gradientColors = getComputedStyle(surface).backgroundImage.match(/rgba?\([^)]+\)/g) ?? [];
-    const versionStyle = getComputedStyle(panel.querySelector(".nav-footer .version"));
+    const versionStyle = getComputedStyle(panel.querySelector(".nav-footer .settings-summary"));
     const versionChannels = versionStyle.color.match(/[\d.]+/g).map(Number);
     return {
       foreground: parse(getComputedStyle(panel.querySelector('a[href="wishlists"]')).color),
@@ -639,7 +639,7 @@ async function assertNavigationTheme(page, theme) {
   for (const background of backgrounds) {
     const versionComposite = versionColor.map((channel, index) =>
       channel * versionOpacity + background[index] * (1 - versionOpacity));
-    for (const [description, color] of [["navigation", foreground], ["navigation version", versionComposite]]) {
+    for (const [description, color] of [["navigation", foreground], ["navigation account menu", versionComposite]]) {
       const levels = [luminance(color), luminance(background)];
       const contrast = (Math.max(...levels) + 0.05) / (Math.min(...levels) + 0.05);
       if (contrast < 4.5) {
@@ -1714,6 +1714,27 @@ async function verifyOwnerJourney(browser, manifest, results) {
   await page.locator(".event-card-link", { hasText: "Holiday Gift Exchange" })
     .waitFor({ state: "visible" });
   await screenshot(page, "events.png");
+  const eventTabs = page.getByRole("tablist", { name: "Events by date" });
+  const upcomingEventsTab = eventTabs.getByRole("tab", { name: /^Upcoming/ });
+  const pastEventsTab = eventTabs.getByRole("tab", { name: /^Past/ });
+  await pastEventsTab.click();
+  await page.waitForURL(url => url.pathname === "/events" && url.searchParams.get("tab") === "past");
+  await page.getByRole("tabpanel", { name: /^Past/ }).waitFor({ state: "visible" });
+  if (await page.locator(".event-card-link", { hasText: "Holiday Gift Exchange" }).isVisible()) {
+    throw new Error("The Past events tab still showed an upcoming event.");
+  }
+  await screenshot(page, "events-past.png");
+  await pastEventsTab.press("ArrowLeft");
+  await page.waitForURL(url => url.pathname === "/events" && !url.searchParams.has("tab"));
+  if (!(await upcomingEventsTab.evaluate(element => element === document.activeElement))) {
+    throw new Error("Arrow-key navigation did not move focus to the Upcoming events tab.");
+  }
+  const homeKeyHandled = await upcomingEventsTab.evaluate(element => !element.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true })));
+  if (!homeKeyHandled) {
+    throw new Error("Home on the Events tabs kept its native page-scrolling default.");
+  }
+  await page.locator(".event-card-link", { hasText: "Holiday Gift Exchange" }).waitFor({ state: "visible" });
 
   await visit(page, `/events/${manifest.eventPublicId}`, "Holiday Gift Exchange", visitedRoutes);
   const match = page.locator(".gift-match");
@@ -2230,12 +2251,17 @@ async function verifyOwnerJourney(browser, manifest, results) {
     throw new Error("Closing notifications left background content inert.");
   }
 
-  await page.getByRole("checkbox", { name: "Use dark theme" }).evaluate(element => {
+  const settingsMenu = page.locator("[data-settings-pane]");
+  if (!(await settingsMenu.evaluate(pane => pane.open))) await settingsMenu.locator("summary").click();
+  const darkThemeSwitch = page.getByRole("checkbox", { name: "Dark theme", exact: true });
+  if (await darkThemeSwitch.isChecked()) throw new Error("The dark theme switch started checked in light mode.");
+  await darkThemeSwitch.evaluate(element => {
     element.checked = true;
     element.dispatchEvent(new Event("change", { bubbles: true }));
   });
   await page.waitForFunction(() => localStorage.getItem("theme") === "dark");
-  await page.getByRole("checkbox", { name: "Use light theme" }).waitFor({ state: "attached" });
+  await page.waitForFunction(() => document.querySelector("#themeToggleSwitch")?.checked &&
+    document.querySelector("#themeToggleSwitch").getAttribute("aria-label") === "Dark theme");
   const selectedTheme = await page.evaluate(() => localStorage.getItem("theme"));
   if (selectedTheme !== "dark") {
     throw new Error(`Theme toggle stored '${selectedTheme}' instead of 'dark'.`);
@@ -2283,6 +2309,7 @@ async function verifyOwnerJourney(browser, manifest, results) {
     throw new Error("Latest release metadata does not match the build version.");
   }
   await assertVisible(page, `Version ${releaseVersion}`);
+  await page.getByRole("link", { name: "OpenWish on GitHub (opens in a new tab)", exact: true }).waitFor();
   await assertVisible(page, latestRelease.title);
   await screenshot(page, "whats-new.png");
 
@@ -5832,7 +5859,7 @@ async function verifyMobileJourney(browser, manifest, results) {
   }
   await assertNavigationTheme(page, "light");
   await screenshot(page, "navigation-mobile.png");
-  await page.locator("#primary-navigation .version").scrollIntoViewIfNeeded();
+  await page.locator("#primary-navigation .settings-summary").scrollIntoViewIfNeeded();
   await screenshot(page, "navigation-footer-mobile.png", false, true);
   await page.evaluate(() => window.theme.apply("dark"));
   await assertNavigationTheme(page, "dark");
@@ -6744,7 +6771,9 @@ async function verifyConnectedAppFlow(browser, results, { assertions, listName, 
   await page.getByRole("link", { name: "Integrations", exact: true }).click();
   await page.getByRole("heading", { name: "Integrations", exact: true }).waitFor({ state: "visible" });
   const integrationSections = page.getByRole("navigation", { name: "Integration sections" });
-  await integrationSections.getByRole("link", { name: "Connected apps" }).waitFor();
+  await integrationSections.getByRole("link", { name: "MCP", exact: true }).and(page.locator('[aria-current="page"]')).waitFor();
+  await page.getByRole("button", { name: "Copy address", exact: true }).waitFor({ state: "visible" });
+  await integrationSections.getByRole("link", { name: "Connected apps" }).click();
   await page.getByText("Build or register an app", { exact: true }).click();
   await page.getByRole("link", { name: "Read the app developer guide" }).waitFor({ state: "visible" });
   await page.getByRole("link", { name: "Read llms.txt" }).waitFor({ state: "visible" });
@@ -7327,7 +7356,11 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
       const selectLanguage = async culture => {
         const toggle = page.locator(".navbar-toggler");
         if (await toggle.isVisible() && !(await toggle.isChecked())) await toggle.check();
-        const switcher = page.locator("[data-language-switcher]");
+        const settings = page.locator("[data-settings-pane]");
+        if (!(await settings.evaluate(pane => pane.open))) {
+          await settings.locator("summary").click();
+        }
+        const switcher = settings.locator("[data-language-switcher]");
         await switcher.locator("select").selectOption(culture);
         return switcher.locator("button");
       };
@@ -7411,6 +7444,36 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
       await page.keyboard.press("Escape");
       await switchLanguage("en-US", "en");
       await page.getByText("Copy link", { exact: true }).first().waitFor({ state: "attached" });
+      await page.reload();
+      const navigationToggle = page.locator(".navbar-toggler");
+      if (await navigationToggle.isVisible() && !(await navigationToggle.isChecked())) await navigationToggle.check();
+      const accountMenu = page.locator("[data-settings-pane]");
+      if (!(await accountMenu.evaluate(pane => pane.open))) await accountMenu.locator("summary").click();
+      const logOut = accountMenu.getByRole("button", { name: "Log out", exact: true });
+      await logOut.scrollIntoViewIfNeeded();
+      await page.evaluate(() => Promise.all(document.getAnimations().filter(animation => animation instanceof CSSTransition).map(animation => animation.finished)));
+      await page.screenshot({ path: path.join(evidenceDirectory, `account-menu-${mobile ? "mobile" : "desktop"}.png`) });
+      await page.evaluate(() => document.body.click());
+      if (await accountMenu.evaluate(pane => pane.open)) throw new Error("Clicking outside the account menu did not close it.");
+      const accountSummary = accountMenu.locator("summary");
+      await accountSummary.focus();
+      await page.keyboard.press("Enter");
+      if (!(await accountMenu.evaluate(pane => pane.open))) throw new Error("Enter did not open the account menu.");
+      await accountMenu.getByRole("link", { name: "Account settings", exact: true }).focus();
+      await page.keyboard.press("Escape");
+      if (await accountMenu.evaluate(pane => pane.open)) throw new Error("Escape did not close the account menu.");
+      if (!(await accountSummary.evaluate(element => element === document.activeElement))) {
+        throw new Error("Closing the account menu with Escape did not return focus to its button.");
+      }
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Shift+Tab");
+      if (await accountMenu.evaluate(pane => pane.contains(document.activeElement))) {
+        throw new Error("Shift+Tab did not move focus out of the account menu.");
+      }
+      await page.keyboard.press("Escape");
+      if (await accountMenu.evaluate(pane => pane.open)) {
+        throw new Error("Escape did not close the account menu after focus left it.");
+      }
     } finally {
       await context.close();
     }
@@ -7420,7 +7483,8 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
     "language selection applies immediately without losing an empty URL fragment",
     "language selection preserves the private guest link and survives signing in on desktop and mobile",
     "language changes use a fresh GET after an account POST, and failed saves preserve guest options",
-    "wishlist editing stays localized after the interactive circuit connects"
+    "wishlist editing stays localized after the interactive circuit connects",
+    "account, language, theme and log out share one compact bottom flyout that opens by keyboard and closes with Escape or an outside click"
   ] });
 }
 
@@ -7472,6 +7536,11 @@ try {
   if (!selectedScenario && shard !== "core") {
     results.push(await runJourney("responsive-sweep", () => verifyResponsiveSweep(browser, { baseUrl, manifest, outputDirectory: evidenceDirectory })));
     await runJourney("ukrainian-localization", () => verifyUkrainianLocalization(browser, manifest, results));
+    if (!shard) {
+      // CI runs the shards on separate stacks; locally, let the per-IP sign-in
+      // rate-limit window reset so the core shard starts from the same state.
+      await new Promise(resolve => setTimeout(resolve, 61_000));
+    }
   }
   if (!selectedScenario && shard !== "independent") {
     await runJourney("app-install", () => verifyAppInstall(browser, results));

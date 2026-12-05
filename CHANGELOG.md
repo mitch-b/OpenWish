@@ -15,6 +15,8 @@ All notable user-facing changes to OpenWish are documented here.
 
 ### Improved
 
+- Events splits into **Upcoming** and **Past** tabs with counts. It opens on
+  Upcoming, and the Past tab has its own link (`?tab=past`).
 - Integrations opens on the MCP section for connecting an AI assistant;
   Connected apps remains available from the section menu, and existing links
   to either section keep working.

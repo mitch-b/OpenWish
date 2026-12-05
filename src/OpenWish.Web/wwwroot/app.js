@@ -418,18 +418,21 @@ document.addEventListener("click", event => {
 });
 
 document.addEventListener("keydown", event => {
-    if (event.key !== "Escape" || event.defaultPrevented || !(event.target instanceof Element)) {
+    if (event.key !== "Escape" || event.defaultPrevented) {
         return;
     }
 
-    const settingsPane = event.target.closest("details[data-settings-pane][open]");
+    const settingsPane = document.querySelector("details[data-settings-pane][open]");
     if (!(settingsPane instanceof HTMLDetailsElement)) {
         return;
     }
 
     event.preventDefault();
+    const hadFocus = event.target instanceof Node && settingsPane.contains(event.target);
     settingsPane.open = false;
-    settingsPane.querySelector("summary")?.focus();
+    if (hadFocus) {
+        settingsPane.querySelector("summary")?.focus();
+    }
 });
 
 document.addEventListener("keydown", event => {
@@ -450,7 +453,7 @@ document.addEventListener("keydown", event => {
 
 document.addEventListener("keydown", event => {
     if (event.target instanceof Element &&
-        event.target.closest("#wishlistTabs [role='tab']") &&
+        event.target.closest("#wishlistTabs [role='tab'], .events-tabs [role='tab']") &&
         ["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
         event.preventDefault();
     }

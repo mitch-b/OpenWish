@@ -1729,6 +1729,11 @@ async function verifyOwnerJourney(browser, manifest, results) {
   if (!(await upcomingEventsTab.evaluate(element => element === document.activeElement))) {
     throw new Error("Arrow-key navigation did not move focus to the Upcoming events tab.");
   }
+  const homeKeyHandled = await upcomingEventsTab.evaluate(element => !element.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true })));
+  if (!homeKeyHandled) {
+    throw new Error("Home on the Events tabs kept its native page-scrolling default.");
+  }
   await page.locator(".event-card-link", { hasText: "Holiday Gift Exchange" }).waitFor({ state: "visible" });
 
   await visit(page, `/events/${manifest.eventPublicId}`, "Holiday Gift Exchange", visitedRoutes);
@@ -2248,12 +2253,15 @@ async function verifyOwnerJourney(browser, manifest, results) {
 
   const settingsMenu = page.locator("[data-settings-pane]");
   if (!(await settingsMenu.evaluate(pane => pane.open))) await settingsMenu.locator("summary").click();
-  await page.getByRole("checkbox", { name: "Use dark theme" }).evaluate(element => {
+  const darkThemeSwitch = page.getByRole("checkbox", { name: "Dark theme", exact: true });
+  if (await darkThemeSwitch.isChecked()) throw new Error("The dark theme switch started checked in light mode.");
+  await darkThemeSwitch.evaluate(element => {
     element.checked = true;
     element.dispatchEvent(new Event("change", { bubbles: true }));
   });
   await page.waitForFunction(() => localStorage.getItem("theme") === "dark");
-  await page.getByRole("checkbox", { name: "Use light theme" }).waitFor({ state: "attached" });
+  await page.waitForFunction(() => document.querySelector("#themeToggleSwitch")?.checked &&
+    document.querySelector("#themeToggleSwitch").getAttribute("aria-label") === "Dark theme");
   const selectedTheme = await page.evaluate(() => localStorage.getItem("theme"));
   if (selectedTheme !== "dark") {
     throw new Error(`Theme toggle stored '${selectedTheme}' instead of 'dark'.`);
@@ -7456,6 +7464,15 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
       if (await accountMenu.evaluate(pane => pane.open)) throw new Error("Escape did not close the account menu.");
       if (!(await accountSummary.evaluate(element => element === document.activeElement))) {
         throw new Error("Closing the account menu with Escape did not return focus to its button.");
+      }
+      await page.keyboard.press("Enter");
+      await page.keyboard.press("Shift+Tab");
+      if (await accountMenu.evaluate(pane => pane.contains(document.activeElement))) {
+        throw new Error("Shift+Tab did not move focus out of the account menu.");
+      }
+      await page.keyboard.press("Escape");
+      if (await accountMenu.evaluate(pane => pane.open)) {
+        throw new Error("Escape did not close the account menu after focus left it.");
       }
     } finally {
       await context.close();

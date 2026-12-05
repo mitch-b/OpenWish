@@ -7323,16 +7323,19 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
     const context = await browser.newContext({ ...(mobile ? devices["iPhone 13"] : {}), locale: "uk-UA" });
     try {
       const page = await context.newPage();
-      await page.goto(`${baseUrl}/Account/Register?email=family%40example.test`);
+      await page.goto(`${baseUrl}/Account/Register?email=family%40example.test#`);
       await page.getByRole("button", { name: "Створити обліковий запис", exact: true }).waitFor();
       if (await page.locator("html").getAttribute("lang") !== "uk") throw new Error("Ukrainian browser culture was not detected.");
-      const switchLanguage = async (culture, language) => {
+      const selectLanguage = async culture => {
         const toggle = page.locator(".navbar-toggler");
         if (await toggle.isVisible() && !(await toggle.isChecked())) await toggle.check();
         const switcher = page.locator("[data-language-switcher]");
-        const url = page.url();
         await switcher.locator("select").selectOption(culture);
-        await switcher.locator("button").click();
+        return switcher.locator("button");
+      };
+      const switchLanguage = async (culture, language) => {
+        const url = page.url();
+        await (await selectLanguage(culture)).click();
         // The guest page removes the access fragment after it initializes on the new document.
         await page.waitForFunction(
           expected => document.documentElement.lang === expected.language && location.href === expected.url,
@@ -7341,9 +7344,56 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
       };
 
       await switchLanguage("en-US", "en");
+      await page.getByRole("button", { name: "Create account", exact: true }).waitFor();
+      await page.screenshot({ path: path.join(evidenceDirectory, `language-switch-${mobile ? "mobile" : "desktop"}.png`) });
       await page.reload();
       await page.getByRole("button", { name: "Create account", exact: true }).waitFor();
       await switchLanguage("uk-UA", "uk");
+
+      if (!mobile) {
+        const confirmation = `${baseUrl}/Account/ResendEmailConfirmation`;
+        await page.goto(confirmation);
+        await page.locator('input[type="email"]').fill("no-account@example.test");
+        await Promise.all([
+          page.waitForResponse(response => response.url() === confirmation && response.request().method() === "POST"),
+          page.locator('.auth-card button[type="submit"]').click()
+        ]);
+        const nextDocument = page.waitForRequest(request => request.isNavigationRequest() && request.url() === confirmation);
+        await switchLanguage("en-US", "en");
+        if ((await nextDocument).method() !== "GET") {
+          throw new Error("Changing language resubmitted the confirmation form.");
+        }
+        await switchLanguage("uk-UA", "uk");
+      }
+
+      const invitationFragment = `#access=${"A".repeat(64)}`;
+      for (const route of ["Login", "Register"]) {
+        const invitation = `${baseUrl}/Account/${route}?returnUrl=%2F${invitationFragment}`;
+        await page.goto(invitation);
+        const guestChoice = page.locator("[data-guest-access-choice] a");
+        await guestChoice.waitFor();
+        await page.route("**/language", request => request.fulfill({ status: 503 }));
+        const saveLanguage = await selectLanguage("en-US");
+        const fallback = page.waitForRequest(
+          request => request.url() === `${baseUrl}/language` && request.isNavigationRequest(),
+          { timeout: 1000 }
+        ).then(() => true, error => {
+          if (error.name !== "TimeoutError") throw error;
+          return false;
+        });
+        await Promise.all([
+          page.waitForResponse(response => response.url() === `${baseUrl}/language` && response.status() === 503),
+          saveLanguage.click()
+        ]);
+        if (await fallback || page.url() !== invitation ||
+            await guestChoice.getAttribute("href") !== `/guest${invitationFragment}`) {
+          throw new Error(`The guest option was lost after a failed language save on ${route}.`);
+        }
+        await page.unroute("**/language");
+        await switchLanguage("en-US", "en");
+        await guestChoice.waitFor();
+        await switchLanguage("uk-UA", "uk");
+      }
 
       await page.goto(`${baseUrl}/guest#access=${"A".repeat(64)}`);
       const guestAccess = page.locator("[data-guest-access]");
@@ -7369,7 +7419,9 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
   }
   results.push({ scenario: "ukrainian-localization", assertions: [
     "browser language sets the first render, and the selected language wins after reload",
+    "language selection applies immediately without losing an empty URL fragment",
     "language selection preserves the private guest link and survives signing in on desktop and mobile",
+    "language changes use a fresh GET after an account POST, and failed saves preserve guest options",
     "wishlist editing stays localized after the interactive circuit connects"
   ] });
 }

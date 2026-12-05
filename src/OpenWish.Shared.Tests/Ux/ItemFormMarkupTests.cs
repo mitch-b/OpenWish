@@ -75,8 +75,11 @@ public class ItemFormMarkupTests
         Assert.Contains("aria-expanded=\"@(_menuOpen ? \"true\" : \"false\")\"", button);
         Assert.Contains("aria-controls=\"@_menuId\"", button);
         Assert.Contains("_alternateOption.FocusAsync()", button);
-        Assert.Contains("\"[data-split-action][data-open]\"", script);
-        Assert.Contains("event.stopPropagation();\n    toggle.click();", script);
+        Assert.Contains("data-split-close @onclick=\"CloseMenu\"", button);
+        Assert.Contains("var action = OnChoose.InvokeAsync(addAnother);", button);
+        Assert.Contains("scope.querySelector(\"[data-split-action][data-open]\")", script);
+        Assert.Contains("event.stopPropagation();\n    close.click();", script);
+        Assert.DoesNotContain("[data-split-toggle]\")?.click()", script);
     }
 
     [Fact]

@@ -499,7 +499,7 @@ async function verifyCompactItemDialog(page, dialog) {
         layout.footerTop < 0 || layout.footerBottom > viewport.height) {
       throw new Error(`${name} item dialog lost compact insets or reachable actions: ${JSON.stringify(layout)}`);
     }
-    for (const action of await dialog.locator(".modal-footer button, .btn-close").all()) {
+    for (const action of await dialog.locator(".modal-footer button:not([hidden]), .btn-close").all()) {
       await assertMinimumTouchTarget(action, `${name} item dialog action`);
     }
     await assertNoHorizontalScroll(page, `${name} item dialog`);
@@ -1410,6 +1410,8 @@ async function verifyOwnerJourney(browser, manifest, results) {
   await itemDialog.locator("[data-split-action]").evaluate(element =>
     Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)));
   await screenshot(page, "wishlist-item-add-menu.png", false);
+  // Escape must dismiss only the menu even after focus moves to the dialog's close button.
+  await itemDialog.locator(".btn-close").focus();
   await page.keyboard.press("Escape");
   await itemDialog.getByTestId("add-item-alternate").waitFor({ state: "detached" });
   if (!(await itemDialog.isVisible()) ||

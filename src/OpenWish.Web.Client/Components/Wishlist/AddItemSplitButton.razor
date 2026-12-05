@@ -30,6 +30,8 @@
             @onclick="ToggleMenu">
         <OpenWishIcon Name="chevron-down" />
     </button>
+    @* Script dismissals (Escape, outside click) use this idempotent close rather than the toggle. *@
+    <button type="button" hidden tabindex="-1" aria-hidden="true" data-split-close @onclick="CloseMenu"></button>
     @if (_menuOpen)
     {
         <div class="add-split-menu" id="@_menuId">
@@ -111,7 +113,11 @@
         }
     }
 
-    private void CloseMenu() => _menuOpen = false;
+    private void CloseMenu()
+    {
+        _menuOpen = false;
+        _focusMenu = false;
+    }
 
     private void ToggleMenu()
     {
@@ -125,14 +131,17 @@
         _menuOpen = false;
         PreferAddAnother = addAnother;
         await PreferAddAnotherChanged.InvokeAsync(addAnother);
+
+        // Start the action first so the parent's busy state guards it before any storage round trip.
+        var action = OnChoose.InvokeAsync(addAnother);
         try
         {
             await JSRuntime.InvokeVoidAsync("openWishSaveAddItemAction", StorageKey, addAnother ? AddAnotherValue : AddOneValue);
         }
-        catch (JSException)
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
         {
         }
 
-        await OnChoose.InvokeAsync(addAnother);
+        await action;
     }
 }

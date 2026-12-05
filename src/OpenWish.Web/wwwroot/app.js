@@ -474,23 +474,26 @@ document.addEventListener("keydown", event => {
         return;
     }
 
-    const split = event.target.closest("[data-split-action][data-open]");
-    const toggle = split?.querySelector("[data-split-toggle]");
-    if (!(toggle instanceof HTMLButtonElement)) {
+    // Focus can leave the menu (for example Tab to the dialog's close button), so look in the whole dialog.
+    const scope = event.target.closest("[role='dialog'], dialog") ?? document;
+    const split = event.target.closest("[data-split-action][data-open]") ??
+        scope.querySelector("[data-split-action][data-open]");
+    const close = split?.querySelector("[data-split-close]");
+    if (!(close instanceof HTMLButtonElement)) {
         return;
     }
 
     event.preventDefault();
     event.stopPropagation();
-    toggle.click();
-    toggle.focus();
+    close.click();
+    split.querySelector("[data-split-toggle]")?.focus();
 }, true);
 
 document.addEventListener("click", event => {
     const target = event.target instanceof Node ? event.target : null;
     for (const split of document.querySelectorAll("[data-split-action][data-open]")) {
         if (!target || !split.contains(target)) {
-            split.querySelector("[data-split-toggle]")?.click();
+            split.querySelector("[data-split-close]")?.click();
         }
     }
 });

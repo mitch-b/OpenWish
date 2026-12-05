@@ -452,6 +452,52 @@ document.addEventListener("click", event => {
     }
 });
 
+window.openWishReadAddItemAction = function (key) {
+    try {
+        return localStorage.getItem(key);
+    } catch {
+        return null;
+    }
+};
+
+window.openWishSaveAddItemAction = function (key, value) {
+    try {
+        localStorage.setItem(key, value);
+    } catch {
+        // Private browsing can block storage; the choice still applies to this visit.
+    }
+};
+
+// Captured first so Escape closes an open add-item menu without also closing its dialog.
+document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !(event.target instanceof Element)) {
+        return;
+    }
+
+    // Focus can leave the menu (for example Tab to the dialog's close button), so look in the whole dialog.
+    const scope = event.target.closest("[role='dialog'], dialog") ?? document;
+    const split = event.target.closest("[data-split-action][data-open]") ??
+        scope.querySelector("[data-split-action][data-open]");
+    const close = split?.querySelector("[data-split-close]");
+    if (!(close instanceof HTMLButtonElement)) {
+        return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    close.click();
+    split.querySelector("[data-split-toggle]")?.focus();
+}, true);
+
+document.addEventListener("click", event => {
+    const target = event.target instanceof Node ? event.target : null;
+    for (const split of document.querySelectorAll("[data-split-action][data-open]")) {
+        if (!target || !split.contains(target)) {
+            split.querySelector("[data-split-close]")?.click();
+        }
+    }
+});
+
 document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || event.defaultPrevented) {
         return;

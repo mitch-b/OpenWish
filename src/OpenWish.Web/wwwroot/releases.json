@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.24.1",
+    "date": "2026-12-05",
+    "title": "Keep adding ideas",
+    "summary": "One add button that's ready for the next idea and remembers how you like to add.",
+    "highlights": [
+      "Adding an idea defaults to Add and add another; the arrow beside it offers Add item.",
+      "Your last choice becomes the default the next time you add, on the Add an item page and in the wishlist dialog.",
+      "The account menu shows your name with your email underneath, and the language button appears once you pick a different language."
+    ]
+  },
+  {
     "version": "0.24.0",
     "date": "2026-12-05",
     "title": "Settings in one place, and OpenWish in Ukrainian",

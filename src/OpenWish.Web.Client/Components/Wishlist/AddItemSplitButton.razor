@@ -1,0 +1,147 @@
+@inject IJSRuntime JSRuntime
+
+@* The primary half submits the form, so Enter in a field runs the remembered action. *@
+<div class="add-split" data-split-action data-open="@(_menuOpen ? "true" : null)">
+    <button type="submit"
+            class="btn btn-primary add-split-primary"
+            form="@Form"
+            data-testid="add-item-primary"
+            disabled="@(Disabled || !_preferenceLoaded)"
+            @onclick="CloseMenu">
+        @if (IsSubmitting)
+        {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <span>@UiText.Get("Web.AddingItem")</span>
+        }
+        else
+        {
+            <OpenWishIcon Name="@(PreferAddAnother ? "plus-lg" : "check-lg")" />
+            <span>@ActionLabel(PreferAddAnother)</span>
+        }
+    </button>
+    <button type="button"
+            class="btn btn-primary add-split-toggle"
+            id="@_toggleId"
+            data-split-toggle
+            aria-label="@UiText.Get("Web.MoreAddOptions")"
+            aria-expanded="@(_menuOpen ? "true" : "false")"
+            aria-controls="@_menuId"
+            disabled="@(Disabled || !_preferenceLoaded)"
+            @onclick="ToggleMenu">
+        <OpenWishIcon Name="chevron-down" />
+    </button>
+    @* Script dismissals (Escape, outside click) use this idempotent close rather than the toggle. *@
+    <button type="button" hidden tabindex="-1" aria-hidden="true" data-split-close @onclick="CloseMenu"></button>
+    @if (_menuOpen)
+    {
+        <div class="add-split-menu" id="@_menuId">
+            <button type="button"
+                    class="add-split-option"
+                    data-testid="add-item-alternate"
+                    @ref="_alternateOption"
+                    @onclick="ChooseAlternateAsync">
+                <OpenWishIcon Name="@(PreferAddAnother ? "check-lg" : "plus-lg")" />
+                <span>@ActionLabel(!PreferAddAnother)</span>
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    public const string StorageKey = "openwish.addItemAction";
+    public const string AddAnotherValue = "add-another";
+    public const string AddOneValue = "add-one";
+
+    /// <summary>The id of the form the primary half submits; omit inside the form.</summary>
+    [Parameter] public string? Form { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool IsSubmitting { get; set; }
+
+    /// <summary>Whether the primary action is "Add and add another"; defaults to true to encourage batch entry.</summary>
+    [Parameter] public bool PreferAddAnother { get; set; } = true;
+    [Parameter] public EventCallback<bool> PreferAddAnotherChanged { get; set; }
+
+    /// <summary>Runs the alternate action chosen from the menu; the argument says whether to add another.</summary>
+    [Parameter] public EventCallback<bool> OnChoose { get; set; }
+
+    private readonly string _toggleId = $"add-split-toggle-{Guid.NewGuid():N}";
+    private readonly string _menuId = $"add-split-menu-{Guid.NewGuid():N}";
+    private ElementReference _alternateOption;
+    private bool _menuOpen;
+    private bool _focusMenu;
+    private bool _preferenceLoaded;
+
+    private static string ActionLabel(bool addAnother) =>
+        addAnother ? UiText.Get("Web.AddAndAddAnother") : UiText.Get("Web.AddItem");
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            string? stored = null;
+            try
+            {
+                stored = await JSRuntime.InvokeAsync<string?>("openWishReadAddItemAction", StorageKey);
+            }
+            catch (JSException)
+            {
+            }
+
+            var preferAddAnother = stored != AddOneValue;
+            _preferenceLoaded = true;
+            if (preferAddAnother != PreferAddAnother)
+            {
+                PreferAddAnother = preferAddAnother;
+                await PreferAddAnotherChanged.InvokeAsync(preferAddAnother);
+            }
+
+            StateHasChanged();
+        }
+
+        if (_focusMenu && _menuOpen)
+        {
+            _focusMenu = false;
+            await _alternateOption.FocusAsync();
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Disabled)
+        {
+            _menuOpen = false;
+        }
+    }
+
+    private void CloseMenu()
+    {
+        _menuOpen = false;
+        _focusMenu = false;
+    }
+
+    private void ToggleMenu()
+    {
+        _menuOpen = !_menuOpen;
+        _focusMenu = _menuOpen;
+    }
+
+    private async Task ChooseAlternateAsync()
+    {
+        var addAnother = !PreferAddAnother;
+        _menuOpen = false;
+        PreferAddAnother = addAnother;
+        await PreferAddAnotherChanged.InvokeAsync(addAnother);
+
+        // Start the action first so the parent's busy state guards it before any storage round trip.
+        var action = OnChoose.InvokeAsync(addAnother);
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("openWishSaveAddItemAction", StorageKey, addAnother ? AddAnotherValue : AddOneValue);
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
+        {
+        }
+
+        await action;
+    }
+}

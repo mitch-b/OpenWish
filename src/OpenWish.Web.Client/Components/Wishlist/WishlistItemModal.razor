@@ -55,7 +55,7 @@
                 <EditForm @ref="_form"
                           @key="_formVersion"
                           Model="@Model"
-                          OnValidSubmit="@HandleSubmit"
+                          OnValidSubmit="@HandleValidSubmit"
                           OnInvalidSubmit="@RevealFirstProblem"
                           FormName="WishlistItemModal"
                           id="wishlist-item-form"
@@ -136,27 +136,27 @@
                         disabled="@IsBusy">@UiText.Get("Web.Cancel")</button>
                 @if (!_isEditing)
                 {
-                    <button type="button"
-                            class="btn btn-outline-primary"
-                            data-testid="add-another-item"
-                            @onclick="AddAnotherAsync"
-                            disabled="@IsBusy">
-                        <OpenWishIcon Name="plus-lg" />
-                        <span>@UiText.Get("Web.AddAndAddAnother")</span>
+                    <AddItemSplitButton Form="wishlist-item-form"
+                                        Disabled="@IsBusy"
+                                        IsSubmitting="@_isSubmitting"
+                                        @bind-PreferAddAnother="_preferAddAnother"
+                                        OnChoose="@RunActionAsync" />
+                }
+                else
+                {
+                    <button type="submit" form="wishlist-item-form" class="btn btn-primary" disabled="@IsBusy">
+                        @if (_isSubmitting)
+                        {
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                            <span>@UiText.Get("Web.SavingChanges")</span>
+                        }
+                        else
+                        {
+                            <OpenWishIcon Name="check-lg" />
+                            <span>@UiText.Get("Web.SaveChanges")</span>
+                        }
                     </button>
                 }
-                <button type="submit" form="wishlist-item-form" class="btn btn-primary" disabled="@IsBusy">
-                    @if (_isSubmitting)
-                    {
-                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                        <span>@(_isEditing ? UiText.Get("Web.SavingChanges") : UiText.Get("Web.AddingItem"))</span>
-                    }
-                    else
-                    {
-                        <OpenWishIcon Name="check-lg" />
-                        <span>@(_isEditing ? UiText.Get("Web.SaveChanges") : UiText.Get("Web.AddItem"))</span>
-                    }
-                </button>
             </div>
         </div>
     </div>
@@ -175,7 +175,7 @@
     private string? _initialImportText;
     private string? _saveError;
     private bool _dialogActive;
-    private bool _addAnother;
+    private bool _preferAddAnother = true;
     private bool _focusImporter;
     private bool _revealSaveError;
     private int _formVersion;
@@ -254,7 +254,9 @@
         }
     }
 
-    private async Task HandleSubmit()
+    private Task HandleValidSubmit() => SubmitAsync(!_isEditing && _preferAddAnother);
+
+    private async Task SubmitAsync(bool addAnother)
     {
         if (_isSubmitting || _isImporting || Model is null)
         {
@@ -290,7 +292,7 @@
             _isSubmitting = false;
         }
 
-        if (saved && _addAnother && Model is not null)
+        if (saved && addAnother && Model is not null)
         {
             PrepareForNextItem();
         }
@@ -300,7 +302,8 @@
         }
     }
 
-    private async Task AddAnotherAsync()
+    // The menu's alternate action skips the native submit, so it validates here first.
+    private async Task RunActionAsync(bool addAnother)
     {
         if (IsBusy || _form?.EditContext is not { } editContext)
         {
@@ -314,16 +317,7 @@
         }
 
         _saveError = null;
-
-        _addAnother = true;
-        try
-        {
-            await HandleSubmit();
-        }
-        finally
-        {
-            _addAnother = false;
-        }
+        await SubmitAsync(addAnother);
     }
 
     // Bring the first field that needs attention, with its message, above the sticky actions and focus it.

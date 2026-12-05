@@ -91,6 +91,23 @@ async function assertVisible(page, text) {
   await page.getByText(text, { exact: false }).filter({ visible: true }).first().waitFor({ state: "visible" });
 }
 
+// The add-item split button runs its remembered action; the other one is in its menu.
+async function chooseAddAction(scope, actionName) {
+  const primary = scope.locator('[data-testid="add-item-primary"]:not([disabled])');
+  await primary.waitFor({ state: "visible" });
+  if ((await primary.innerText()).trim() === actionName) {
+    await primary.click();
+    return;
+  }
+
+  await scope.getByRole("button", { name: "More add options" }).click();
+  const alternate = scope.getByTestId("add-item-alternate");
+  if ((await alternate.innerText()).trim() !== actionName) {
+    throw new Error(`The add-item menu did not offer ${actionName}.`);
+  }
+  await alternate.click();
+}
+
 async function generateTotp(secret) {
   if (Date.now() % 30000 > 27000) {
     await new Promise(resolve => setTimeout(resolve, 3000));
@@ -482,12 +499,22 @@ async function verifyCompactItemDialog(page, dialog) {
         layout.footerTop < 0 || layout.footerBottom > viewport.height) {
       throw new Error(`${name} item dialog lost compact insets or reachable actions: ${JSON.stringify(layout)}`);
     }
-    for (const action of await dialog.locator(".modal-footer button, .btn-close").all()) {
+    for (const action of await dialog.locator(".modal-footer button:not([hidden]), .btn-close").all()) {
       await assertMinimumTouchTarget(action, `${name} item dialog action`);
     }
     await assertNoHorizontalScroll(page, `${name} item dialog`);
     await page.screenshot({ path: path.join(walkthroughDirectory, `compact-item-dialog-${name}.png`) });
   }
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+  await dialog.getByRole("button", { name: "More add options" }).click();
+  await dialog.getByTestId("add-item-alternate").waitFor({ state: "visible" });
+  await assertNoHorizontalScroll(page, "mobile item dialog add menu");
+  await dialog.locator("[data-split-action]").evaluate(element =>
+    Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)));
+  await page.screenshot({ path: path.join(walkthroughDirectory, "compact-item-dialog-add-menu-dark-mobile.png") });
+  await page.keyboard.press("Escape");
+  await dialog.getByTestId("add-item-alternate").waitFor({ state: "detached" });
+  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
   await page.setViewportSize({ width: 1440, height: 1000 });
 }
 
@@ -1336,13 +1363,16 @@ async function verifyOwnerJourney(browser, manifest, results) {
   await addItemButton.click();
   const itemDialog = page.getByRole("dialog", { name: "Add item" });
   await itemDialog.waitFor({ state: "visible" });
+  const modalProductUrl = itemDialog.getByLabel("Product URL");
+  const productUrlFocused = await page.waitForFunction(
+    () => document.activeElement?.id === "product-url-import-modal",
+    null, { timeout: 5000 }).then(() => true, () => false);
+  if (!productUrlFocused) {
+    throw new Error("The item dialog did not initially focus the product URL field.");
+  }
   await verifyCompactItemDialog(page, itemDialog);
   if (!(await addItemButton.evaluate(element => element.closest("[inert]") !== null))) {
     throw new Error("The item dialog did not make background content inert.");
-  }
-  const modalProductUrl = itemDialog.getByLabel("Product URL");
-  if (!(await modalProductUrl.evaluate(element => element === document.activeElement))) {
-    throw new Error("The item dialog did not initially focus the product URL field.");
   }
   if (await modalProductUrl.getAttribute("aria-describedby") !== "product-url-import-modal-help") {
     throw new Error("The item dialog product URL is not connected to its help text.");
@@ -1363,7 +1393,32 @@ async function verifyOwnerJourney(browser, manifest, results) {
   await itemDialog.getByLabel("Estimated price").fill("24.50");
   await itemDialog.getByLabel("Product Link").fill("https://example.com/gift");
   await screenshot(page, "wishlist-item-dialog.png", false);
-  await itemDialog.getByRole("button", { name: "Add item", exact: true }).click();
+  const itemDialogPrimary = itemDialog.getByTestId("add-item-primary");
+  if ((await itemDialogPrimary.innerText()).trim() !== "Add and add another") {
+    throw new Error("A new browser did not default the item dialog to Add and add another.");
+  }
+  const addOptions = itemDialog.getByRole("button", { name: "More add options" });
+  await addOptions.click();
+  const menuReady = await page.waitForFunction(() => {
+    const option = document.querySelector('[data-testid="add-item-alternate"]');
+    const toggle = document.querySelector('[data-split-toggle][aria-expanded="true"]');
+    return Boolean(option && toggle && option === document.activeElement);
+  }, null, { timeout: 5000 }).then(() => true, () => false);
+  if (!menuReady) {
+    throw new Error("Opening the add-item menu did not expose its state and focus its option.");
+  }
+  await itemDialog.locator("[data-split-action]").evaluate(element =>
+    Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)));
+  await screenshot(page, "wishlist-item-add-menu.png", false);
+  // Escape must dismiss only the menu even after focus moves to the dialog's close button.
+  await itemDialog.locator(".btn-close").focus();
+  await page.keyboard.press("Escape");
+  await itemDialog.getByTestId("add-item-alternate").waitFor({ state: "detached" });
+  if (!(await itemDialog.isVisible()) ||
+      !(await addOptions.evaluate(element => element === document.activeElement))) {
+    throw new Error("Escape in the add-item menu did not close only the menu and return focus to its toggle.");
+  }
+  await chooseAddAction(itemDialog, "Add item");
   await itemDialog.waitFor({ state: "detached" });
   await page.getByRole("alert")
     .filter({ hasText: "Handmade Tea Infuser added to the wishlist." })
@@ -1411,14 +1466,19 @@ async function verifyOwnerJourney(browser, manifest, results) {
   await addItemButton.click();
   const batchDialog = page.getByRole("dialog", { name: "Add item" });
   await batchDialog.waitFor({ state: "visible" });
+  await batchDialog.locator('[data-testid="add-item-primary"]:not([disabled])').filter({ hasText: "Add item" })
+    .waitFor({ state: "visible" })
+    .catch(() => {
+      throw new Error("The item dialog did not remember Add item as the last choice.");
+    });
   await batchDialog.getByLabel("Name").fill(batchNames[0]);
   await batchDialog.getByLabel("Estimated price").fill("-1");
-  await batchDialog.getByRole("button", { name: "Add and add another" }).click();
+  await chooseAddAction(batchDialog, "Add and add another");
   await batchDialog.getByRole("alert")
     .filter({ hasText: "Estimated price can't be negative." })
     .waitFor({ state: "visible" });
   await batchDialog.getByLabel("Estimated price").fill("12.00");
-  await batchDialog.getByRole("button", { name: "Add and add another" }).click();
+  await chooseAddAction(batchDialog, "Add and add another");
   await batchDialog.getByTestId("added-another-note")
     .filter({ hasText: `${batchNames[0]} was added.` })
     .waitFor({ state: "visible" });
@@ -1431,7 +1491,7 @@ async function verifyOwnerJourney(browser, manifest, results) {
   }
   await screenshot(page, "wishlist-add-another.png", false);
   await batchDialog.getByLabel("Name").fill(batchNames[1]);
-  await batchDialog.getByRole("button", { name: "Add item", exact: true }).click();
+  await chooseAddAction(batchDialog, "Add item");
   await batchDialog.waitFor({ state: "detached" });
   for (const batchName of batchNames) {
     await assertVisible(page, batchName);
@@ -1462,7 +1522,7 @@ async function verifyOwnerJourney(browser, manifest, results) {
   const hiddenDialog = page.getByRole("dialog", { name: "Add item" });
   await hiddenDialog.waitFor({ state: "visible" });
   await hiddenDialog.getByLabel("Name").fill(hiddenIdeaName);
-  await hiddenDialog.getByRole("button", { name: "Add item", exact: true }).click();
+  await chooseAddAction(hiddenDialog, "Add item");
   await hiddenDialog.waitFor({ state: "detached" });
   const hiddenNotice = page.getByRole("alert")
     .filter({ hasText: `${hiddenIdeaName} added to the wishlist. It isn't shown because of your current filters.` });
@@ -1671,7 +1731,7 @@ async function verifyOwnerJourney(browser, manifest, results) {
   await page.getByRole("button", { name: "Import" }).click({ trial: true });
   await productUrl.fill("");
   await page.getByLabel("Name").fill("Page capture idea one");
-  await page.getByRole("button", { name: "Add and add another" }).click();
+  await chooseAddAction(page, "Add and add another");
   await page.getByTestId("added-another-note")
     .filter({ hasText: "Page capture idea one was added." })
     .waitFor({ state: "visible" });
@@ -1698,7 +1758,7 @@ async function verifyOwnerJourney(browser, manifest, results) {
   ).catch(() => {
     throw new Error("The add page did not suggest the store from the product link.");
   });
-  await page.getByRole("button", { name: "Add item", exact: true }).click();
+  await chooseAddAction(page, "Add item");
   await page.waitForURL(url => url.pathname === `/wishlists/${manifest.wishlistPublicId}`);
   await assertVisible(page, "Travel Mug");
   await assertVisible(page, "Page capture idea one");
@@ -2733,7 +2793,7 @@ async function verifyProductCaptureJourney(browser, results) {
   }
   await capturePage.getByRole("button", { name: "Remove image" }).waitFor({ state: "visible" });
   await screenshot(capturePage, "add-item-from-capture.png");
-  await capturePage.getByRole("button", { name: "Add item", exact: true }).click();
+  await chooseAddAction(capturePage, "Add item");
   await capturePage.waitForURL(url => url.pathname === captureWishlistPath);
   const savedCaptureLink = capturePage.getByRole("link", {
     name: "View Trail Lantern product (opens in a new tab)"
@@ -2784,7 +2844,7 @@ async function verifyProductCaptureJourney(browser, results) {
     throw new Error(`Pasting shared text did not fill the new item: ${JSON.stringify(pastedFields)}`);
   }
   await screenshot(capturePage, "wishlist-paste-import.png", false);
-  await pastedItemDialog.getByRole("button", { name: "Add item", exact: true }).click();
+  await chooseAddAction(pastedItemDialog, "Add item");
   await pastedItemDialog.waitFor({ state: "detached" });
   await capturePage.getByRole("alert")
     .filter({ hasText: "Handmade Ceramic Tea Mug added to the wishlist." })
@@ -2823,7 +2883,7 @@ async function verifyProductCaptureJourney(browser, results) {
       await capturePage.getByRole("button", { name: "Remove image" }).count() > 0) {
     throw new Error("A captured image that could not load still appeared on the new item.");
   }
-  await capturePage.getByRole("button", { name: "Add item", exact: true }).click();
+  await chooseAddAction(capturePage, "Add item");
   await capturePage.waitForURL(url => url.pathname === captureWishlistPath);
   await capturePage.getByRole("link", { name: "View Glow Lamp product (opens in a new tab)" })
     .waitFor({ state: "visible" });
@@ -3386,7 +3446,7 @@ async function verifyFamilyExchangeJourney(browser, results) {
   }
   await manager.getByRole("link", { name: "Add my first gift idea", exact: true }).click();
   await page.getByLabel("Name", { exact: true }).fill("A cozy family board game");
-  await page.getByRole("button", { name: "Add item", exact: true }).click();
+  await chooseAddAction(page, "Add item");
   await page.getByText("A cozy family board game", { exact: true }).first().waitFor({ state: "visible" });
   await page.goto(`${baseUrl}/events/${event.publicId}`);
   await page.getByTestId("participant-wishlist-shared").waitFor({ state: "visible" });
@@ -3833,7 +3893,7 @@ async function verifyGuestJourney(browser, manifest, securityFixture, results) {
   await page.getByRole("button", { name: "Add item" }).first().click();
   const privateItemDialog = page.getByRole("dialog", { name: "Add item" });
   await privateItemDialog.getByLabel("Name").fill(privateCollaboratorItemName);
-  await privateItemDialog.getByRole("button", { name: "Add item", exact: true }).click();
+  await chooseAddAction(privateItemDialog, "Add item");
   await privateItemDialog.waitFor({ state: "detached" });
   await page.getByRole("alert")
     .filter({ hasText: `${privateCollaboratorItemName} added to the wishlist.` })
@@ -6756,7 +6816,7 @@ async function verifyConnectedAppFlow(browser, results, { assertions, listName, 
     throw new Error(`${error.message}; Dialog: ${await page.locator("#wishlist-item-dialog").allTextContents()}; ${JSON.stringify(diagnostics)}`);
   });
   await screenshot(page, "connected-app-edit-note.png");
-  if (await dialog.getByTestId("add-another-item").count() !== 0) {
+  if (await dialog.getByTestId("add-item-primary").count() !== 0) {
     throw new Error("An existing idea was presented as a new item.");
   }
   await dialog.getByRole("button", { name: "Save changes" }).click();

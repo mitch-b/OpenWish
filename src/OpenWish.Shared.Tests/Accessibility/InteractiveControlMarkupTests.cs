@@ -345,7 +345,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("Link copied", details, StringComparison.Ordinal);
         Assert.Contains("It isn't shown because of your current filters.", details, StringComparison.Ordinal);
         Assert.Contains("Show all ideas", details, StringComparison.Ordinal);
-        Assert.Contains("Add and add another", modal, StringComparison.Ordinal);
+        Assert.Contains("<AddItemSplitButton", modal, StringComparison.Ordinal);
         Assert.Contains("PrepareForNextItem", modal, StringComparison.Ordinal);
     }
 
@@ -791,7 +791,8 @@ public class InteractiveControlMarkupTests
         Assert.Contains("InputId=\"product-url-import-modal\"", modalMarkup, StringComparison.Ordinal);
         Assert.Contains("@bind-IsImporting=\"_isImporting\"", modalMarkup, StringComparison.Ordinal);
         Assert.Contains("data-dialog-initial-focus=\"true\"", modalMarkup, StringComparison.Ordinal);
-        Assert.Contains("_isEditing ? \"Save changes\" : \"Add item\"", modalMarkup, StringComparison.Ordinal);
+        Assert.Contains("<span>Save changes</span>", modalMarkup, StringComparison.Ordinal);
+        Assert.Contains("<AddItemSplitButton Form=\"wishlist-item-form\"", modalMarkup, StringComparison.Ordinal);
         Assert.Contains("openWishActivateDialog", modalMarkup, StringComparison.Ordinal);
         Assert.Contains("openWishDeactivateDialog", modalMarkup, StringComparison.Ordinal);
         Assert.Contains("data-dialog-background-allowed", modalMarkup, StringComparison.Ordinal);
@@ -875,7 +876,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("aria-busy=\"@_isSubmitting\"", modalMarkup, StringComparison.Ordinal);
         Assert.Contains("disabled=\"@IsBusy\"", modalMarkup, StringComparison.Ordinal);
         Assert.Contains("Saving changes...", modalMarkup, StringComparison.Ordinal);
-        Assert.Contains("Adding item...", modalMarkup, StringComparison.Ordinal);
+        Assert.Contains("IsSubmitting=\"@_isSubmitting\"", modalMarkup, StringComparison.Ordinal);
         Assert.Contains("role=\"alert\">@_saveError", modalMarkup, StringComparison.Ordinal);
         Assert.Contains("if (saved)", modalMarkup, StringComparison.Ordinal);
         Assert.Contains("ProductLink.TryParse(text, out var sharedLink)", importerMarkup, StringComparison.Ordinal);

@@ -3693,6 +3693,9 @@
   <data name="Web.MoreActionsFor" xml:space="preserve">
     <value>More actions for {0}</value>
   </data>
+  <data name="Web.MoreAddOptions" xml:space="preserve">
+    <value>More add options</value>
+  </data>
   <data name="Web.MoreWaysToAdd" xml:space="preserve">
     <value>More ways to add</value>
   </data>

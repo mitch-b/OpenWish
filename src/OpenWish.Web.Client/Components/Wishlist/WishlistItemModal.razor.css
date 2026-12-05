@@ -116,19 +116,6 @@
     white-space: nowrap;
 }
 
-.modal-footer .btn-outline-primary {
-    --bs-btn-color: var(--color-link);
-    --bs-btn-border-color: var(--color-primary-border);
-    --bs-btn-hover-color: var(--color-link);
-    --bs-btn-hover-bg: var(--color-primary-soft);
-    --bs-btn-hover-border-color: var(--color-primary-border);
-    --bs-btn-active-color: var(--color-link);
-    --bs-btn-active-bg: var(--color-primary-soft);
-    --bs-btn-active-border-color: var(--color-primary-border);
-    --bs-btn-disabled-color: var(--color-link);
-    --bs-btn-disabled-border-color: var(--color-primary-border);
-}
-
 .url-import-section {
     padding: 0.875rem 1rem;
     border: 1px solid var(--color-border-muted);
@@ -317,12 +304,8 @@
         flex: 1 1 0;
     }
 
-    .modal-footer:has([data-testid="add-another-item"]) .btn {
+    .modal-footer ::deep .add-split {
         flex: 1 1 auto;
-    }
-
-    .modal-footer:has([data-testid="add-another-item"]) .btn-primary {
-        flex-basis: 100%;
     }
 }
 

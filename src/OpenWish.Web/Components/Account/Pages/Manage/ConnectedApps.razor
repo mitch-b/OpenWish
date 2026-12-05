@@ -276,10 +276,11 @@ else
 @code {
     private const string PagePath = "/Account/Manage/ConnectedApps";
     private const string McpPath = $"{PagePath}?section=mcp";
+    private const string ConnectionsPath = $"{PagePath}?section=connections";
     private static PageSection[] Sections =>
     [
-        new("connections", UiText.Get("Web.ConnectedApps"), "link-45deg", PagePath),
-        new("mcp", "MCP", "stars", McpPath)
+        new("mcp", "MCP", "stars", McpPath),
+        new("connections", UiText.Get("Web.ConnectedApps"), "link-45deg", ConnectionsPath)
     ];
 
     [SupplyParameterFromQuery(Name = "section")]
@@ -288,7 +289,7 @@ else
     private bool IsMcpSection { get; set; }
     private string ActiveSection => IsMcpSection ? "mcp" : "connections";
     private static string SectionPath(ConnectedAppSummary connection) =>
-        connection.Audience == IntegrationAudience.Mcp ? McpPath : PagePath;
+        connection.Audience == IntegrationAudience.Mcp ? McpPath : ConnectionsPath;
 
     private string userId = default!;
     private string? errorMessage;
@@ -322,7 +323,7 @@ else
         var disconnecting = loadedConnections.FirstOrDefault(c => string.Equals(c.ConnectionId, DisconnectConnectionId, StringComparison.Ordinal));
         IsMcpSection = (editing ?? disconnecting) is { } selected
             ? selected.Audience == IntegrationAudience.Mcp
-            : Section == "mcp";
+            : !string.Equals(Section, "connections", StringComparison.OrdinalIgnoreCase);
         if (editing is not null)
         {
             var state = await ConnectionService.GetConsentStateAsync(userId, editing.ClientId);

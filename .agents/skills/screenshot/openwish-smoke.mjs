@@ -6744,7 +6744,9 @@ async function verifyConnectedAppFlow(browser, results, { assertions, listName, 
   await page.getByRole("link", { name: "Integrations", exact: true }).click();
   await page.getByRole("heading", { name: "Integrations", exact: true }).waitFor({ state: "visible" });
   const integrationSections = page.getByRole("navigation", { name: "Integration sections" });
-  await integrationSections.getByRole("link", { name: "Connected apps" }).waitFor();
+  await integrationSections.getByRole("link", { name: "MCP", exact: true }).and(page.locator('[aria-current="page"]')).waitFor();
+  await page.getByRole("button", { name: "Copy address", exact: true }).waitFor({ state: "visible" });
+  await integrationSections.getByRole("link", { name: "Connected apps" }).click();
   await page.getByText("Build or register an app", { exact: true }).click();
   await page.getByRole("link", { name: "Read the app developer guide" }).waitFor({ state: "visible" });
   await page.getByRole("link", { name: "Read llms.txt" }).waitFor({ state: "visible" });

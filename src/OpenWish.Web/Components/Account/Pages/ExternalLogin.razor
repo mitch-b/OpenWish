@@ -9,12 +9,16 @@
 @using Microsoft.AspNetCore.Http
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.EntityFrameworkCore
+@using OpenWish.Data
 @using OpenWish.Data.Entities
 @using OpenWish.Web.Services
 
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
 @inject IUserStore<ApplicationUser> UserStore
+@inject IFriendService FriendService
+@inject IDbContextFactory<ApplicationDbContext> ContextFactory
 @inject AccountEmailThrottle AccountEmails
 @inject AccountEmailOutbox AccountEmailOutbox
 @inject NavigationManager NavigationManager
@@ -41,6 +45,10 @@
                 @UiText.Get("Web.WeFoundAnOpenWishAccountThatUses") <strong>@LinkExisting.Email</strong>.
                 @UiText.Get("Web.LinkExternalProvider", ProviderDisplayName)
             </p>
+            @if (linkingUnconfirmedAccount)
+            {
+                <p class="auth-card-text">@UiText.Get("Web.LinkUnconfirmedAccount", ProviderDisplayName)</p>
+            }
             <EditForm Model="LinkExisting" OnValidSubmit="OnLinkExistingAsync" FormName="linkExisting" method="post">
                 <DataAnnotationsValidator />
                 <ValidationSummary class="text-danger" role="alert" />
@@ -80,6 +88,7 @@
     private ExternalLoginInfo? externalLoginInfo;
     private ExternalLoginStep currentStep = ExternalLoginStep.RegisterNew;
     private string? providerEmail;
+    private bool linkingUnconfirmedAccount;
 
     [CascadingParameter]
     private HttpContext? CascadedHttpContext { get; set; }
@@ -205,23 +214,48 @@
             var linkedUser = await UserManager.FindByLoginAsync(
                 externalLoginInfo.LoginProvider,
                 externalLoginInfo.ProviderKey);
-            if (linkedUser is not null)
+            if (linkedUser is null)
+            {
+                RedirectManager.RedirectToWithStatus(
+                    "Account/Login",
+                    "Error: " + UiText.Get("Web.ExternalSignInNotAllowed"),
+                    HttpContext);
+            }
+
+            // An unconfirmed account with this address continues like a first sign-in: a verified address
+            // claims it, clearing credentials that may have been linked before verification was required, and
+            // an unverified one sees the same sign-up step as an address without an account.
+            if (await UserManager.IsEmailConfirmedAsync(linkedUser))
             {
                 await CompleteExternalSignInAsync(linkedUser);
             }
 
-            RedirectManager.RedirectToWithStatus(
-                "Account/Login",
-                "Error: " + UiText.Get("Web.ExternalSignInNotAllowed"),
-                HttpContext);
+            if (!string.Equals(await UserManager.GetEmailAsync(linkedUser), providerEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                // The provider now reports a different address, so it can't claim this account. Resending its
+                // confirmation is only safe when this provider created it; otherwise confirming could hand the
+                // address to whoever else set a password or login on it.
+                if (await IsCreatedByThisProviderAsync(linkedUser))
+                {
+                    await CompleteExternalSignInAsync(linkedUser);
+                }
+
+                RedirectManager.RedirectToWithStatus(
+                    "Account/Login",
+                    "Error: " + UiText.Get("Web.ExternalSignInNotAllowed"),
+                    HttpContext);
+            }
         }
 
-        if (!string.IsNullOrEmpty(providerEmail))
+        // Only an address the provider verified proves who owns a matching account. Otherwise the person
+        // sees the same sign-up step whether or not the address is registered.
+        if (ExternalAccountLinking.IsEmailVerified(externalLoginInfo))
         {
-            var user = await UserManager.FindByEmailAsync(providerEmail);
+            var user = await UserManager.FindByEmailAsync(providerEmail!);
             if (user is not null)
             {
-                LinkExisting.Email = providerEmail;
+                LinkExisting.Email = providerEmail!;
+                linkingUnconfirmedAccount = !await UserManager.IsEmailConfirmedAsync(user);
                 currentStep = ExternalLoginStep.LinkExisting;
                 return;
             }
@@ -257,6 +291,30 @@
         await emailStore.SetEmailAsync(user, email, CancellationToken.None);
 
         var result = await UserManager.CreateAsync(user);
+        if (!result.Succeeded && result.Errors.All(error => error.Code is
+            nameof(IdentityErrorDescriber.DuplicateUserName) or nameof(IdentityErrorDescriber.DuplicateEmail)))
+        {
+            // The address is registered, but the provider did not prove this person owns it. Never link or
+            // reveal the account: respond exactly as a new sign-up would, using the same email quota. If this
+            // provider created the unconfirmed account earlier, that response resends its confirmation email. An
+            // account with a password or another login may belong to someone else, and confirming it would hand
+            // over the address, even if an earlier release linked this provider to it.
+            var existing = await UserManager.FindByLoginAsync(externalLoginInfo.LoginProvider, externalLoginInfo.ProviderKey);
+            if (existing is not null &&
+                string.Equals(await UserManager.GetEmailAsync(existing), email, StringComparison.OrdinalIgnoreCase) &&
+                !await UserManager.IsEmailConfirmedAsync(existing) &&
+                await IsCreatedByThisProviderAsync(existing))
+            {
+                await SendConfirmationLinkAsync(existing, email);
+            }
+            else
+            {
+                AccountEmails.TryAcquire(email);
+            }
+
+            RedirectManager.RedirectTo("Account/RegisterConfirmation", new() { ["email"] = email });
+        }
+
         if (result.Succeeded)
         {
             result = await UserManager.AddLoginAsync(user, externalLoginInfo);
@@ -287,6 +345,11 @@
             RedirectManager.RedirectToWithStatus("Account/Login", "Error: " + UiText.Get("Web.ExternalLoginConfirmationError"), HttpContext);
         }
 
+        if (!ExternalAccountLinking.IsEmailVerified(externalLoginInfo))
+        {
+            RedirectManager.RedirectToWithStatus("Account/Login", "Error: " + UiText.Get("Web.ExternalSignInNotAllowed"), HttpContext);
+        }
+
         var email = LinkExisting.Email;
         var user = await UserManager.FindByEmailAsync(email);
         if (user is null)
@@ -309,6 +372,24 @@
             message = "Error: " + UiText.Get("Web.TheEmailUsedForLinkingNoLongerMatchesTheExternalProvider");
             currentStep = ExternalLoginStep.LinkExisting;
             return;
+        }
+
+        if (!await UserManager.IsEmailConfirmedAsync(user))
+        {
+            // Someone else may have registered this address without confirming it. The provider just proved
+            // this person owns it, so their credentials are removed before the account is linked.
+            var claimed = await ExternalAccountLinking.ClaimUnconfirmedAccountAsync(UserManager, ContextFactory, FriendService, user);
+            if (!claimed.Succeeded)
+            {
+                message = $"Error: {string.Join(",", claimed.Errors.Select(error => error.Description))}";
+                currentStep = ExternalLoginStep.LinkExisting;
+                return;
+            }
+
+            Logger.LogWarning(
+                "Removed credentials from unconfirmed account {UserId} before linking a verified {LoginProvider} sign-in.",
+                user.Id,
+                externalLoginInfo.LoginProvider);
         }
 
         var existingLogins = await UserManager.GetLoginsAsync(user);
@@ -361,6 +442,10 @@
         await SignInManager.SignInAsync(user, isPersistent: false, externalLoginInfo!.LoginProvider);
         RedirectManager.RedirectTo(ReturnUrl);
     }
+
+    /// <summary>An account with no password and no login but this one was created through this provider's sign-up.</summary>
+    private async Task<bool> IsCreatedByThisProviderAsync(ApplicationUser user) =>
+        !await UserManager.HasPasswordAsync(user) && (await UserManager.GetLoginsAsync(user)).Count == 1;
 
     private async Task SendConfirmationLinkAsync(ApplicationUser user, string email)
     {

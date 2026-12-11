@@ -7143,6 +7143,9 @@
   <data name="Web.LinkExternalProvider" xml:space="preserve">
     <value>Прив’яжіть його до {0}, щоб наступного разу ввійти через цього постачальника.</value>
   </data>
+  <data name="Web.LinkUnconfirmedAccount" xml:space="preserve">
+    <value>Цю адресу електронної пошти ще не було підтверджено. Прив’язка підтвердить її через {0} і вилучить пароль, інші способи входу та дружні зв’язки, додані раніше, тож цим обліковим записом зможете користуватися лише ви.</value>
+  </data>
   <data name="Web.ManageNamedWishlist" xml:space="preserve">
     <value>Керування списком «{0}»</value>
   </data>

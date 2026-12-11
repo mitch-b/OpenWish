@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.25.2",
+    "date": "2026-12-10",
+    "title": "Your address, your account",
+    "summary": "Signing in with Google can no longer hand your account to someone who signed up with your address first.",
+    "highlights": [
+      "If someone created an account with your email but never confirmed it, signing in with a provider that verified your address makes the account yours and removes their password and any friendships they set up.",
+      "Accounts are linked to a sign-in provider only when the provider confirms it verified the email address; for Google, that means Gmail or Google Workspace addresses.",
+      "Signing in with a provider looks the same whether or not an address already has an account."
+    ]
+  },
+  {
     "version": "0.25.1",
     "date": "2026-12-10",
     "title": "Safer account emails",

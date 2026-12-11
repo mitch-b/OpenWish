@@ -7143,6 +7143,9 @@
   <data name="Web.LinkExternalProvider" xml:space="preserve">
     <value>Link it to {0} so you can sign in with that provider next time.</value>
   </data>
+  <data name="Web.LinkUnconfirmedAccount" xml:space="preserve">
+    <value>Its email address was never confirmed. Linking confirms it with {0} and removes any password, sign-in method, or friendship that was added before, so only you can use this account.</value>
+  </data>
   <data name="Web.ManageNamedWishlist" xml:space="preserve">
     <value>Manage {0}</value>
   </data>

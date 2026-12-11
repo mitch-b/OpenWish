@@ -78,7 +78,7 @@ public interface IFriendService
     Task<bool> SendFriendInvitesByEmailAsync(string senderUserId, IEnumerable<string> emailAddresses);
 
     /// <summary>Converts an email-based friend invite into a confirmed friendship when the invited user registers.</summary>
-    /// <param name="newUserId">The newly registered user ID matching an invite email.</param>
+    /// <param name="newUserId">The newly registered, still unconfirmed user ID matching an invite email.</param>
     /// <param name="inviterUserId">The user ID who originally sent the invite.</param>
     /// <returns>True if a friendship was successfully established.</returns>
     Task<bool> CreateFriendshipFromInviteAsync(string newUserId, string inviterUserId);

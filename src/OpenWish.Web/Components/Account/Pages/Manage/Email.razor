@@ -93,7 +93,7 @@
         }
 
         message = UiText.Get("Web.ConfirmationLinkToChangeEmailSentPleaseCheckYourEmail");
-        if (!AccountEmails.TryAcquire(Input.NewEmail))
+        if (!AccountEmails.TryAcquire(Input.NewEmail, HttpContext.Connection.RemoteIpAddress))
         {
             return;
         }
@@ -116,7 +116,7 @@
         }
 
         message = UiText.Get("Web.VerificationEmailSentPleaseCheckYourEmail");
-        if (!AccountEmails.TryAcquire(email))
+        if (!AccountEmails.TryAcquire(email, HttpContext.Connection.RemoteIpAddress))
         {
             return;
         }

@@ -188,7 +188,7 @@
             if (errors.Length == 0)
             {
                 // Use the quota like a new registration would.
-                AccountEmails.TryAcquire(Input.Email);
+                AccountEmails.TryAcquire(Input.Email, HttpContext.Connection.RemoteIpAddress);
                 RedirectToConfirmation();
             }
 
@@ -199,7 +199,7 @@
         Logger.LogInformation("User created a new account with password.");
 
         var userId = await UserManager.GetUserIdAsync(user);
-        if (AccountEmails.TryAcquire(Input.Email))
+        if (AccountEmails.TryAcquire(Input.Email, HttpContext.Connection.RemoteIpAddress))
         {
             var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
             code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));

@@ -364,7 +364,7 @@
 
     private async Task SendConfirmationLinkAsync(ApplicationUser user, string email)
     {
-        if (!AccountEmails.TryAcquire(email))
+        if (!AccountEmails.TryAcquire(email, HttpContext.Connection.RemoteIpAddress))
         {
             return;
         }

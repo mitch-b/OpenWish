@@ -82,7 +82,7 @@
         message = UiText.Get("Web.VerificationEmailSentPleaseCheckYourEmail");
 
         // Every request uses the quota, so exhausting it can't reveal which addresses have accounts.
-        var permitted = AccountEmails.TryAcquire(Input.Email);
+        var permitted = AccountEmails.TryAcquire(Input.Email, HttpContext.Connection.RemoteIpAddress);
         var user = await UserManager.FindByEmailAsync(Input.Email.Trim());
         var email = user?.Email;
         if (!permitted || user is null || string.IsNullOrWhiteSpace(email) || await UserManager.IsEmailConfirmedAsync(user))

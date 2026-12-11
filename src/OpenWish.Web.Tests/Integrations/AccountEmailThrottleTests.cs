@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Logging;
 using OpenWish.Web.Services;
 using Xunit;
 
@@ -133,23 +134,70 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
     public void SendLimits_NormalizeRecipientsAndRecoverAfterOneHour()
     {
         var clock = new TestClock();
-        var throttle = new AccountEmailThrottle(clock);
-        Assert.True(throttle.TryAcquire("Person@example.test"));
-        Assert.True(throttle.TryAcquire(" PERSON@example.test "));
-        Assert.True(throttle.TryAcquire("person@EXAMPLE.TEST"));
-        Assert.False(throttle.TryAcquire("person@example.test"));
-        Assert.False(throttle.TryAcquire("Someone Else <person@example.test>"));
+        var throttle = new AccountEmailThrottle(clock, new() { HourlyLimit = 30, HourlyLimitPerSource = 30 });
+        var source = IPAddress.Parse("203.0.113.10");
+        Assert.True(throttle.TryAcquire("Person@example.test", source));
+        Assert.True(throttle.TryAcquire(" PERSON@example.test ", source));
+        Assert.True(throttle.TryAcquire("person@EXAMPLE.TEST", source));
+        Assert.False(throttle.TryAcquire("person@example.test", source));
+        Assert.False(throttle.TryAcquire("Someone Else <person@example.test>", IPAddress.Parse("203.0.113.11")));
 
         for (var recipient = 0; recipient < 27; recipient++)
         {
-            Assert.True(throttle.TryAcquire($"other-{recipient}@example.test"));
+            Assert.True(throttle.TryAcquire($"other-{recipient}@example.test", source));
         }
 
         clock.Advance(TimeSpan.FromMinutes(59));
-        Assert.False(throttle.TryAcquire("new@example.test"));
+        Assert.False(throttle.TryAcquire("new@example.test", IPAddress.Parse("198.51.100.1")));
         clock.Advance(TimeSpan.FromMinutes(1));
-        Assert.True(throttle.TryAcquire("person@example.test"));
-        Assert.True(throttle.TryAcquire("new@example.test"));
+        Assert.True(throttle.TryAcquire("person@example.test", source));
+        Assert.True(throttle.TryAcquire("new@example.test", source));
+    }
+
+    [Fact]
+    public void SendLimits_StopOneSourceFromUsingTheInstanceLimit()
+    {
+        var throttle = new AccountEmailThrottle(new TestClock(), new() { HourlyLimit = 50, HourlyLimitPerSource = 10 });
+        var attacker = IPAddress.Parse("203.0.113.10");
+        for (var recipient = 0; recipient < 10; recipient++)
+        {
+            Assert.True(throttle.TryAcquire($"throwaway-{recipient}@example.test", attacker));
+        }
+
+        Assert.False(throttle.TryAcquire("throwaway-next@example.test", attacker));
+        Assert.False(throttle.TryAcquire("throwaway-mapped@example.test", attacker.MapToIPv6()));
+        Assert.True(throttle.TryAcquire("person@example.test", IPAddress.Parse("198.51.100.7")));
+    }
+
+    [Fact]
+    public void SendLimits_GroupIpv6ClientsByNetwork()
+    {
+        var throttle = new AccountEmailThrottle(new TestClock(), new() { HourlyLimitPerSource = 2 });
+        Assert.True(throttle.TryAcquire("one@example.test", IPAddress.Parse("2001:db8:1:2::1")));
+        Assert.True(throttle.TryAcquire("two@example.test", IPAddress.Parse("2001:db8:1:2:ffff::9")));
+        Assert.False(throttle.TryAcquire("three@example.test", IPAddress.Parse("2001:db8:1:2:abcd::5")));
+        Assert.True(throttle.TryAcquire("four@example.test", IPAddress.Parse("2001:db8:1:3::1")));
+    }
+
+    [Fact]
+    public void SendLimits_WarnOnceWhenTheInstanceLimitIsReached()
+    {
+        var clock = new TestClock();
+        var logger = new RecordingLogger();
+        var throttle = new AccountEmailThrottle(clock, new() { HourlyLimit = 2, HourlyLimitPerSource = 2 }, logger);
+        Assert.True(throttle.TryAcquire("one@example.test", IPAddress.Parse("203.0.113.1")));
+        Assert.True(throttle.TryAcquire("two@example.test", IPAddress.Parse("203.0.113.2")));
+        Assert.Empty(logger.Warnings);
+
+        Assert.False(throttle.TryAcquire("three@example.test", IPAddress.Parse("203.0.113.3")));
+        Assert.False(throttle.TryAcquire("four@example.test", IPAddress.Parse("203.0.113.4")));
+        Assert.Single(logger.Warnings);
+
+        clock.Advance(TimeSpan.FromHours(1));
+        Assert.True(throttle.TryAcquire("five@example.test", IPAddress.Parse("203.0.113.5")));
+        Assert.True(throttle.TryAcquire("six@example.test", IPAddress.Parse("203.0.113.6")));
+        Assert.False(throttle.TryAcquire("seven@example.test", IPAddress.Parse("203.0.113.7")));
+        Assert.Equal(2, logger.Warnings.Count);
     }
 
     private CapturedEmail[] MessagesTo(string recipient) =>
@@ -206,6 +254,23 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
         public Task WaitForAccountEmailsAsync() => services.WaitForAccountEmailsAsync();
 
         public void Dispose() => browser.Dispose();
+    }
+
+    private sealed class RecordingLogger : ILogger<AccountEmailThrottle>
+    {
+        public List<string> Warnings { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Warning)
+            {
+                Warnings.Add(formatter(state, exception));
+            }
+        }
     }
 
     private sealed class TestClock : TimeProvider

@@ -622,7 +622,9 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         var newUser = await context.Users.FindAsync(newUserId);
         var inviter = await context.Users.FindAsync(inviterUserId);
 
-        if (newUser == null || inviter == null || string.IsNullOrWhiteSpace(newUser.Email))
+        // Registration completes its invitation before the address is confirmed. Once the address is confirmed,
+        // or claimed by its owner through a verified sign-in, an invitation can no longer befriend the account.
+        if (newUser == null || inviter == null || string.IsNullOrWhiteSpace(newUser.Email) || newUser.EmailConfirmed)
         {
             return false;
         }
@@ -711,7 +713,17 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         pendingInvite.Status = "Accepted";
         pendingInvite.UpdatedOn = DateTimeOffset.UtcNow;
 
-        await context.SaveChangesAsync();
+        // Saving against the account's concurrency stamp fails if it was confirmed or claimed after it was read,
+        // so a claim that ends the account's friendships cannot miss one this invitation adds.
+        newUser.ConcurrencyStamp = Guid.NewGuid().ToString();
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
 
         await _notificationService.CreateNotificationAsync(
             newUserId,

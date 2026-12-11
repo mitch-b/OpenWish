@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
+using OpenWish.Shared.Services;
 using OpenWish.Web.Services;
 using Xunit;
 
@@ -39,6 +40,12 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
         // An invitation link lets the attacker befriend the address before it is confirmed.
         var attackerId = await CreateConfirmedUserAsync(host, Unique("attacker"));
         await BefriendAsync(host, attackerId, before.Id);
+        var lateInviterId = await CreateConfirmedUserAsync(host, Unique("late-inviter"));
+        await using (var context = await host.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
+        {
+            context.PendingFriendInvites.Add(new PendingFriendInvite { SenderUserId = lateInviterId, Email = email, InviteDate = DateTimeOffset.UtcNow });
+            await context.SaveChangesAsync();
+        }
 
         using var victim = CreateBrowser(host);
         var page = await ReadPageAsync(await StartExternalSignInAsync(victim, email, verified: true));
@@ -63,6 +70,14 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
             Assert.Equal(ProviderKey(email), login.ProviderKey);
         }
 
+        Assert.Equal(0, await ActiveFriendshipsAsync(host, before.Id));
+
+        // An invitation registration that finishes after the claim cannot befriend the claimed account.
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var friends = scope.ServiceProvider.GetRequiredService<IFriendService>();
+            Assert.False(await friends.CreateFriendshipFromInviteAsync(before.Id, lateInviterId));
+        }
         Assert.Equal(0, await ActiveFriendshipsAsync(host, before.Id));
 
         using var attackerAgain = CreateBrowser(host);

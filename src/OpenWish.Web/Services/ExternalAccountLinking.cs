@@ -98,6 +98,14 @@ public static class ExternalAccountLinking
             await users.GenerateNewTwoFactorRecoveryCodesAsync(user, 0);
         }
 
+        var confirmed = await users.ConfirmEmailAsync(user, await users.GenerateEmailConfirmationTokenAsync(user));
+        if (!confirmed.Succeeded)
+        {
+            return confirmed;
+        }
+
+        // Confirm first: invitation completion refuses confirmed accounts and saves against the concurrency
+        // stamp, so no friendship can be added after this snapshot.
         List<string> friendIds;
         await using (var context = await contextFactory.CreateDbContextAsync())
         {
@@ -111,12 +119,6 @@ public static class ExternalAccountLinking
         foreach (var friendId in friendIds)
         {
             await friends.RemoveFriendAsync(user.Id, friendId);
-        }
-
-        var confirmed = await users.ConfirmEmailAsync(user, await users.GenerateEmailConfirmationTokenAsync(user));
-        if (!confirmed.Succeeded)
-        {
-            return confirmed;
         }
 
         // Failed password attempts against the removed password must not lock out the address owner.

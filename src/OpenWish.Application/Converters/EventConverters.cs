@@ -21,6 +21,7 @@ internal static class EventConverters
         CopiedFromEventName = @event.CopiedFromEvent?.Name,
         IsRecurring = @event.IsRecurring,
         Budget = @event.Budget,
+        BudgetCurrency = @event.Budget.HasValue ? Currencies.Stored(@event.BudgetCurrency) : null,
         IsGiftExchange = @event.IsGiftExchange,
         GiftExchangeStyle = @event.GiftExchangeStyle,
         UseGiftBoxReveal = @event.UseGiftBoxReveal,
@@ -85,6 +86,7 @@ internal static class EventConverters
         IsAnonymous = exchange.IsAnonymous,
         ReceiverPreferences = exchange.ReceiverPreferences,
         Budget = exchange.Budget,
+        BudgetCurrency = exchange.Budget.HasValue ? Currencies.Stored(exchange.BudgetCurrency) : null,
         MatchOpenedOn = exchange.MatchOpenedOn
     }.WithEntityFields(exchange);
 

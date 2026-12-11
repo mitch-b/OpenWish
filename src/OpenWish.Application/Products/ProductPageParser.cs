@@ -1,5 +1,6 @@
 using System.Text.Json;
 using HtmlAgilityPack;
+using OpenWish.Shared.Models;
 using OpenWish.Shared.Products;
 
 namespace OpenWish.Application.Products;
@@ -13,7 +14,8 @@ internal sealed record ProductPageDetails(
     decimal? Price,
     IReadOnlyList<string> ImageCandidates,
     string? SiteName,
-    bool IsBlocked)
+    bool IsBlocked,
+    string? PriceCurrency = null)
 {
     public static readonly ProductPageDetails Blocked = new(null, null, null, [], null, true);
 }
@@ -28,6 +30,8 @@ internal static class ProductPageParser
     private const int MaxJsonLdDepth = 24;
     private const int SmallPageLength = 150 * 1024;
     private const int MaxHeadingLength = 200;
+    private const string MicrodataProductSelector =
+        "//*[@itemtype and contains(translate(@itemtype, 'PRODUCT', 'product'), 'schema.org/product')]";
 
     private static readonly JsonDocumentOptions _jsonLdOptions = new()
     {
@@ -108,7 +112,7 @@ internal static class ProductPageParser
         "//input[@id='attach-base-product-price']"
     ];
 
-    public static ProductPageDetails Parse(string html, Uri pageUri)
+    public static ProductPageDetails Parse(string html, Uri pageUri, string? defaultCurrency = null)
     {
         var document = new HtmlDocument();
         document.LoadHtml(html);
@@ -121,7 +125,7 @@ internal static class ProductPageParser
         }
 
         var meta = ReadMeta(root);
-        var jsonLd = ReadJsonLd(root);
+        var jsonLd = ReadJsonLd(root, defaultCurrency);
         var amazon = IsAmazon(pageUri, root) ? ReadAmazon(root) : null;
         var microdata = new Lazy<PageFields>(() => ReadMicrodata(root));
 
@@ -144,15 +148,14 @@ internal static class ProductPageParser
             () => SelectText(root, _descriptionSelectors),
             () => amazon is null ? meta.GetValueOrDefault("description") : null);
 
-        var price = FirstPrice(
-            () => jsonLd?.Price,
-            () => meta.GetValueOrDefault("product:price:amount"),
-            () => meta.GetValueOrDefault("og:price:amount"),
-            () => meta.GetValueOrDefault("product:sale_price:amount"),
-            () => amazon?.Price,
-            () => microdata.Value.Price,
-            () => ReadTwitterPrice(meta),
-            () => SelectText(root, _priceSelectors));
+        var price = jsonLd?.Price
+            ?? ReadPriceMeta(meta, "product:price", defaultCurrency)
+            ?? ReadPriceMeta(meta, "og:price", defaultCurrency)
+            ?? ReadPriceMeta(meta, "product:sale_price", defaultCurrency)
+            ?? ReadPrice(amazon?.Price, null, defaultCurrency)
+            ?? ReadMicrodataPrice(root, defaultCurrency)
+            ?? ReadPrice(ReadTwitterPrice(meta), null, defaultCurrency)
+            ?? ReadPrice(SelectText(root, _priceSelectors), null, defaultCurrency);
 
         var images = new List<string>();
         AddImage(images, jsonLd?.Image);
@@ -172,7 +175,7 @@ internal static class ProductPageParser
         }
 
         var siteName = FirstText(() => meta.GetValueOrDefault("og:site_name"), () => meta.GetValueOrDefault("application-name"));
-        return new ProductPageDetails(name, description, price, images, siteName, false);
+        return new ProductPageDetails(name, description, price?.Amount, images, siteName, false, price?.Currency);
     }
 
     internal static bool IsBlockedPage(string? title, string html)
@@ -337,16 +340,49 @@ internal static class ProductPageParser
 
     private static PageFields ReadMicrodata(HtmlNode root)
     {
-        var scope = root.SelectSingleNode(
-            "//*[@itemtype and contains(translate(@itemtype, 'PRODUCT', 'product'), 'schema.org/product')]");
+        var scope = root.SelectSingleNode(MicrodataProductSelector);
         var prefix = scope is null ? "//" : ".//";
         scope ??= root;
         return new PageFields(
             ReadItemProp(scope.SelectSingleNode($"{prefix}*[@itemprop='name']")),
             ReadItemProp(scope.SelectSingleNode($"{prefix}*[@itemprop='description']")),
-            ReadItemProp(scope.SelectSingleNode($"{prefix}*[@itemprop='price']")) ??
-            ReadItemProp(scope.SelectSingleNode($"{prefix}*[@itemprop='lowPrice']")),
+            null,
             ReadImageSource(scope.SelectSingleNode($"{prefix}*[@itemprop='image']")));
+    }
+
+    private static PagePrice? ReadMicrodataPrice(HtmlNode root, string? defaultCurrency)
+    {
+        var scope = root.SelectSingleNode(MicrodataProductSelector) ?? root;
+        foreach (var property in new[] { "price", "lowPrice" })
+        {
+            var node = scope.SelectSingleNode($".//*[@itemprop='{property}']");
+            if (node is null)
+            {
+                continue;
+            }
+
+            var priceScope = GetMicrodataScope(node);
+            var currency = ReadMicrodataCurrency(scope, priceScope);
+            if (currency is null && priceScope is not null && Attribute(priceScope, "itemprop") == "priceSpecification")
+            {
+                currency = ReadMicrodataCurrency(scope, GetMicrodataScope(priceScope));
+            }
+            if (ReadPrice(ReadItemProp(node), currency, defaultCurrency) is { } price)
+            {
+                return price;
+            }
+        }
+
+        return null;
+    }
+
+    private static HtmlNode? GetMicrodataScope(HtmlNode node) =>
+        node.Ancestors().FirstOrDefault(parent => parent.Attributes["itemscope"] is not null);
+
+    private static string? ReadMicrodataCurrency(HtmlNode root, HtmlNode? scope)
+    {
+        var candidates = (scope ?? root).SelectNodes(".//*[@itemprop='priceCurrency']");
+        return ReadItemProp(candidates?.FirstOrDefault(node => GetMicrodataScope(node) == scope));
     }
 
     private static string? ReadItemProp(HtmlNode? node)
@@ -356,10 +392,10 @@ internal static class ProductPageParser
             return null;
         }
 
-        return Attribute(node, "content") ?? (node.Name == "meta" ? null : ReadText(node));
+        return Attribute(node, "content") ?? Attribute(node, "value") ?? (node.Name == "meta" ? null : ReadText(node));
     }
 
-    private static JsonLdProduct? ReadJsonLd(HtmlNode root)
+    private static JsonLdProduct? ReadJsonLd(HtmlNode root, string? defaultCurrency)
     {
         var scripts = root.SelectNodes("//script[@type]");
         if (scripts is null)
@@ -390,7 +426,7 @@ internal static class ProductPageParser
                     continue;
                 }
 
-                var product = ReadJsonLdProduct(productElement.Value);
+                var product = ReadJsonLdProduct(productElement.Value, defaultCurrency);
                 if (best is null || (best.Price is null && product.Price is not null))
                 {
                     best = product;
@@ -501,12 +537,12 @@ internal static class ProductPageParser
         return _productTypes.Contains(typeName, StringComparer.OrdinalIgnoreCase);
     }
 
-    private static JsonLdProduct ReadJsonLdProduct(JsonElement product)
+    private static JsonLdProduct ReadJsonLdProduct(JsonElement product, string? defaultCurrency)
     {
         var name = ReadJsonString(product, "name");
         var description = ReadJsonString(product, "description");
         var image = product.TryGetProperty("image", out var imageElement) ? ReadJsonImage(imageElement, 0) : null;
-        var price = product.TryGetProperty("offers", out var offers) ? ReadJsonPrice(offers, 0) : null;
+        var price = product.TryGetProperty("offers", out var offers) ? ReadJsonPrice(offers, 0, defaultCurrency) : null;
         if (product.TryGetProperty("hasVariant", out var variants) && variants.ValueKind == JsonValueKind.Array)
         {
             foreach (var variant in variants.EnumerateArray())
@@ -523,7 +559,7 @@ internal static class ProductPageParser
 
                 if (price is null && variant.TryGetProperty("offers", out var variantOffers))
                 {
-                    price = ReadJsonPrice(variantOffers, 0);
+                    price = ReadJsonPrice(variantOffers, 0, defaultCurrency);
                 }
 
                 if (image is not null && price is not null)
@@ -585,7 +621,7 @@ internal static class ProductPageParser
         }
     }
 
-    private static string? ReadJsonPrice(JsonElement element, int depth)
+    private static PagePrice? ReadJsonPrice(JsonElement element, int depth, string? defaultCurrency, string? inheritedCurrency = null)
     {
         if (depth > 4)
         {
@@ -596,7 +632,7 @@ internal static class ProductPageParser
         {
             foreach (var item in element.EnumerateArray())
             {
-                var price = ReadJsonPrice(item, depth + 1);
+                var price = ReadJsonPrice(item, depth + 1, defaultCurrency, inheritedCurrency);
                 if (price is not null)
                 {
                     return price;
@@ -611,6 +647,7 @@ internal static class ProductPageParser
             return null;
         }
 
+        var currency = ReadJsonString(element, "priceCurrency") ?? inheritedCurrency;
         foreach (var propertyName in new[] { "price", "lowPrice", "highPrice" })
         {
             if (element.TryGetProperty(propertyName, out var value))
@@ -621,9 +658,9 @@ internal static class ProductPageParser
                     JsonValueKind.String => value.GetString(),
                     _ => null
                 };
-                if (ProductLink.TryParsePrice(text, out _))
+                if (ReadPrice(text, currency, defaultCurrency) is { } price)
                 {
-                    return text;
+                    return price;
                 }
             }
         }
@@ -632,7 +669,7 @@ internal static class ProductPageParser
         {
             if (element.TryGetProperty(propertyName, out var nested))
             {
-                var price = ReadJsonPrice(nested, depth + 1);
+                var price = ReadJsonPrice(nested, depth + 1, defaultCurrency, propertyName == "priceSpecification" ? currency : null);
                 if (price is not null)
                 {
                     return price;
@@ -711,18 +748,16 @@ internal static class ProductPageParser
         return null;
     }
 
-    private static decimal? FirstPrice(params Func<string?>[] sources)
-    {
-        foreach (var source in sources)
-        {
-            if (ProductLink.TryParsePrice(source(), out var price))
-            {
-                return price;
-            }
-        }
+    private static PagePrice? ReadPriceMeta(Dictionary<string, string> meta, string prefix, string? defaultCurrency) =>
+        ReadPrice(meta.GetValueOrDefault($"{prefix}:amount"), meta.GetValueOrDefault($"{prefix}:currency"), defaultCurrency);
 
-        return null;
+    private static PagePrice? ReadPrice(string? text, string? currency, string? defaultCurrency)
+    {
+        var code = Currencies.Normalize(currency);
+        return ProductLink.TryParsePrice(text, out var amount, code ?? defaultCurrency) ? new PagePrice(amount, code) : null;
     }
+
+    private sealed record PagePrice(decimal Amount, string? Currency);
 
     private static void AddImage(List<string> images, string? image)
     {
@@ -734,5 +769,5 @@ internal static class ProductPageParser
 
     private sealed record PageFields(string? Name, string? Description, string? Price, string? Image);
 
-    private sealed record JsonLdProduct(string? Name, string? Description, string? Price, string? Image);
+    private sealed record JsonLdProduct(string? Name, string? Description, PagePrice? Price, string? Image);
 }

@@ -12,7 +12,9 @@ public class IntegrationItemService(
     IDbContextFactory<ApplicationDbContext> contextFactory,
     IWishlistService wishlistService,
     IActivityService activityService,
-    ILogger<IntegrationItemService> logger) : IIntegrationItemService
+    ILogger<IntegrationItemService> logger,
+    CurrencySettings? currencies = null,
+    IProductService? productService = null) : IIntegrationItemService
 {
     private readonly IDbContextFactory<ApplicationDbContext> _contextFactory = contextFactory;
     private readonly IWishlistService _wishlistService = wishlistService;
@@ -201,10 +203,23 @@ public class IntegrationItemService(
             return new(IntegrationWriteStatus.WishlistNotAllowed);
         }
 
+        var (price, currency) = await GetNewItemPriceAsync(request);
+        string? storedCurrency;
+        try
+        {
+            storedCurrency = Currencies.Save(price, currency, currencies?.DefaultCurrency ?? Currencies.Legacy);
+        }
+        catch (ArgumentException error)
+        {
+            return new(IntegrationWriteStatus.InvalidPrice, Message: error.Message);
+        }
+
         var now = DateTimeOffset.UtcNow;
         var item = new WishlistItem
         {
             Name = request.Name!.Trim(),
+            Price = price,
+            PriceCurrency = storedCurrency,
             WishlistId = target.Id,
             SourceConnectionId = caller.ConnectionId,
             SourceAppName = caller.AppName,
@@ -267,6 +282,22 @@ public class IntegrationItemService(
             target = moveTo;
         }
 
+        // An external-ID retry of a price import keeps the amount saved on the first write.
+        if (!RequestsPriceImport(request))
+        {
+            try
+            {
+                item.PriceCurrency = Currencies.Save(request.Price, request.PriceCurrency,
+                    item.Price.HasValue ? Currencies.Stored(item.PriceCurrency) : currencies?.DefaultCurrency ?? Currencies.Legacy);
+            }
+            catch (ArgumentException error)
+            {
+                return new(IntegrationWriteStatus.InvalidPrice, Message: error.Message);
+            }
+
+            item.Price = request.Price;
+        }
+
         item.Name = request.Name!.Trim();
         ApplyContent(item, request);
         if (request.Priority.HasValue)
@@ -303,12 +334,40 @@ public class IntegrationItemService(
         return removed;
     }
 
+    private async Task<(decimal? Price, string? Currency)> GetNewItemPriceAsync(IntegrationItemRequest request)
+    {
+        if (!RequestsPriceImport(request) || productService is null)
+        {
+            return (request.Price, request.PriceCurrency);
+        }
+
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+        try
+        {
+            var product = await productService.TryScrapeProductFromUrl(request.PriceSourceUrl!, deadline.Token);
+            if (product is { Price: { } amount, FromLinkOnly: false } &&
+                Currencies.Normalize(product.PriceCurrency) is { } currency &&
+                amount is >= 0 and <= Currencies.MaximumAmount && Currencies.Round(amount, currency) == amount)
+            {
+                return (amount, currency);
+            }
+        }
+        catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+        {
+            // A slow product page should never stop the idea from being saved.
+        }
+
+        return (null, null);
+    }
+
+    private static bool RequestsPriceImport(IntegrationItemRequest request) =>
+        request.Price is null && string.IsNullOrWhiteSpace(request.PriceCurrency) && !string.IsNullOrWhiteSpace(request.PriceSourceUrl);
+
     private static void ApplyContent(WishlistItem item, IntegrationItemRequest request)
     {
         item.Description = NormalizeOptional(request.Description);
         item.Url = NormalizeOptional(request.Url);
         item.Image = NormalizeOptional(request.ImageUrl);
-        item.Price = request.Price;
         item.WhereToBuy = NormalizeOptional(request.WhereToBuy);
     }
 
@@ -425,6 +484,7 @@ public class IntegrationItemService(
         Url = item.Url,
         ImageUrl = item.Image,
         Price = item.Price,
+        PriceCurrency = item.Price.HasValue ? Currencies.Stored(item.PriceCurrency) : null,
         WhereToBuy = item.WhereToBuy,
         Priority = item.Priority,
         CreatedOn = item.CreatedOn,

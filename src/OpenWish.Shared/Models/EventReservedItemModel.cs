@@ -12,6 +12,7 @@ public class EventReservedItemModel
     public string? Image { get; init; }
     public string? WhereToBuy { get; init; }
     public decimal? Price { get; init; }
+    public string? PriceCurrency { get; init; }
     public string WishlistName { get; init; } = string.Empty;
     public string WishlistPublicId { get; init; } = string.Empty;
     public string? WishlistOwnerId { get; init; }

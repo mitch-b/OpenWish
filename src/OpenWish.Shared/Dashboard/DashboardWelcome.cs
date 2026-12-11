@@ -174,7 +174,7 @@ public sealed record DashboardWelcome
         if (evt.IsGiftExchange && evt.NamesDrawnOn.HasValue)
         {
             var budget = evt.Budget is > 0
-                ? UiText.Get("Dashboard.DrawBudget", UiText.Money(evt.Budget.Value))
+                ? UiText.Get("Dashboard.DrawBudget", UiText.Money(evt.Budget.Value, evt.BudgetCurrency))
                 : string.Empty;
             message = UiText.Get("Dashboard.DrawReady", budget);
         }

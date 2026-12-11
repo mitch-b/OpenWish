@@ -36,6 +36,38 @@ public class ProductServiceImportTests
         Assert.Equal(ProductUrl + "?color=lilac", Assert.Single(handler.Requests));
     }
 
+    [Theory]
+    [InlineData("""
+        <script type="application/ld+json">
+        {"@type":"Product","offers":[{"price":"12.345","priceCurrency":"kwd"},{"price":"999","priceCurrency":"JPY"}]}
+        </script>
+        <meta property='og:price:amount' content='50'><meta property='og:price:currency' content='EUR'>
+        """, "12.345", "KWD")]
+    [InlineData("""
+        <meta property='product:price:amount' content='30'><meta property='og:price:currency' content='EUR'>
+        """, "30", null)]
+    [InlineData("""
+        <meta property='og:price:amount' content='4700'><meta property='og:price:currency' content='JPY'>
+        """, "4700", "JPY")]
+    [InlineData("""
+        <div itemscope itemtype='https://schema.org/Product'>
+          <div itemprop='offers' itemscope itemtype='https://schema.org/Offer'>
+            <meta itemprop='price' content='21.99'><meta itemprop='priceCurrency' content='UAH'>
+          </div>
+          <div itemprop='offers' itemscope itemtype='https://schema.org/Offer'>
+            <meta itemprop='price' content='110'><meta itemprop='priceCurrency' content='USD'>
+          </div>
+        </div>
+        """, "21.99", "UAH")]
+    public async Task TryScrapeProductFromUrl_PairsTheSelectedAmountWithItsOwnCurrency(string html, string amount, string? currency)
+    {
+        var product = await CreateService(new StubHandler(_ => Html(html))).TryScrapeProductFromUrl(ProductUrl);
+
+        Assert.NotNull(product);
+        Assert.Equal(decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture), product.Price);
+        Assert.Equal(currency, product.PriceCurrency);
+    }
+
     [Fact]
     public async Task TryScrapeProductFromUrl_SendsOneHonestUserAgent()
     {

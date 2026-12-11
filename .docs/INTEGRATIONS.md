@@ -357,6 +357,7 @@ Request body for `POST` and `PUT`:
   "url": "https://shop.example.com/crewneck",
   "imageUrl": "https://shop.example.com/crewneck.jpg",
   "price": 129.00,
+  "priceCurrency": "EUR",
   "whereToBuy": "Example Shop",
   "priority": 1
 }
@@ -367,14 +368,22 @@ Request body for `POST` and `PUT`:
 - `url` and `imageUrl` must be absolute `http` or `https` URLs. OpenWish does
   not fetch them, but friends' browsers load `imageUrl` directly, so send only
   public image addresses.
-- `price` has at most two decimal places and no currency. `priority` is `1`
-  (high), `2` (medium), `3` (low), or omitted. On `PUT`, a missing or `null`
-  priority keeps the current one and `0` clears it.
+- `priceCurrency` is an optional three-letter ISO 4217 code. New prices use
+  the instance default when omitted. On `PUT`, a supplied price keeps the
+  existing currency if omitted. The currency determines decimal precision.
+  Item responses include `priceCurrency` when an item has a price.
+- During creation, `priceSourceUrl` can optionally point to a public product
+  page. When price and currency are both omitted, OpenWish tries to fill both
+  using the same structured offer. If either is unavailable, the idea is
+  saved without a price. The saved `url` can point somewhere else. A later
+  request using the same import option keeps any saved price instead of fetching it again.
+- `priority` is `1` (high), `2` (medium), `3` (low), or omitted. On `PUT`,
+  a missing or `null` priority keeps the current one and `0` clears it.
 - Without `wishlistId`, a new idea goes to the person's default list for your
   app, including when `PUT /items/external/{externalId}` creates it. On `PUT`, a
   `wishlistId` moves the idea to another allowed list.
 - `PUT` replaces the name, description, links, price, and store; a missing
-  value clears it.
+  value clears it, except for price when using the import option.
 - `externalId` is your stable identifier. It is unique among your active
   ideas for that person, so `PUT /items/external/{externalId}` is a safe,
   repeatable sync operation.

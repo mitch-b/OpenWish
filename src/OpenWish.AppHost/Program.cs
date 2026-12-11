@@ -40,7 +40,8 @@ foreach (var settingName in new[]
 foreach (var (configurationKey, environmentName) in new[]
 {
     ("Authentication:Google:ClientId", "Authentication__Google__ClientId"),
-    ("Authentication:Google:ClientSecret", "Authentication__Google__ClientSecret")
+    ("Authentication:Google:ClientSecret", "Authentication__Google__ClientSecret"),
+    ("OpenWishSettings:DefaultCurrency", "OpenWishSettings__DefaultCurrency")
 })
 {
     if (builder.Configuration[configurationKey] is { Length: > 0 } settingValue)

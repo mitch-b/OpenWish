@@ -311,15 +311,15 @@ public class InteractiveControlMarkupTests
         Assert.Contains("aria-pressed=\"@(BudgetFilterActive ? \"true\" : \"false\")\"", markup, StringComparison.Ordinal);
         Assert.Contains("ToggleBudgetFilter", markup, StringComparison.Ordinal);
         Assert.Contains("protected override void OnParametersSet()", markup, StringComparison.Ordinal);
-        Assert.Contains("string.Equals(_appliedBudgetQuery, BudgetQuery", markup, StringComparison.Ordinal);
+        Assert.Contains("_appliedBudgetQuery == (BudgetQuery, BudgetCurrencyQuery)", markup, StringComparison.Ordinal);
         Assert.Contains("ApplyBudgetQuery();", markup, StringComparison.Ordinal);
         Assert.Contains("BudgetFilterActive = HasBudget && PricedItemCount > 0;", markup, StringComparison.Ordinal);
         Assert.Contains("!HasBudget && SortBy == \"budget\"", markup, StringComparison.Ordinal);
         Assert.Contains("Budget=\"ValidBudget\"", markup, StringComparison.Ordinal);
-        Assert.Contains("filtered.Where(item => item.Price is { } price && price <= budget)", markup, StringComparison.Ordinal);
+        Assert.Contains("filtered.Where(item => CanComparePrice(item) && item.Price <= budget)", markup, StringComparison.Ordinal);
         Assert.Contains("Budget fit", markup, StringComparison.Ordinal);
         Assert.Contains("@if (HasBudget)", markup, StringComparison.Ordinal);
-        Assert.Contains("GetBudgetSortOrder", markup, StringComparison.Ordinal);
+        Assert.Contains("OrderBy(item => !CanComparePrice(item))", markup, StringComparison.Ordinal);
         Assert.Contains("Within budget", markup, StringComparison.Ordinal);
         Assert.Contains("Price not set", markup, StringComparison.Ordinal);
         Assert.Contains("<th>Budget</th>", listMarkup, StringComparison.Ordinal);
@@ -774,7 +774,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("@attributes=\"InputAttributes\"", importerMarkup, StringComparison.Ordinal);
         var seedIndex = importerMarkup.IndexOf("var seed = ProductImport.SeedLink(Model, link);", StringComparison.Ordinal);
         Assert.InRange(seedIndex, 0, importerMarkup.IndexOf("await ProductService.TryScrapeProductFromUrl", StringComparison.Ordinal));
-        Assert.Contains("ProductImport.Apply(Model, link, product, seed)", importerMarkup, StringComparison.Ordinal);
+        Assert.Contains("ProductImport.Apply(Model, link, product, seed, CurrencyOptions.DefaultCurrency)", importerMarkup, StringComparison.Ordinal);
         var imageErrorHandler = importerMarkup[importerMarkup.IndexOf("private async Task HandleImageError()", StringComparison.Ordinal)..];
         Assert.Contains("@if (RendererInfo.IsInteractive && !string.IsNullOrWhiteSpace(Model.Image) && !_imageFailed)", importerMarkup, StringComparison.Ordinal);
         Assert.Contains("var isNewItem = !IsSavedItem;", imageErrorHandler, StringComparison.Ordinal);
@@ -1504,7 +1504,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("RecipientWishlistActionLabel", markup, StringComparison.Ordinal);
         Assert.Contains("?budget={budget.ToString(CultureInfo.InvariantCulture)}", markup, StringComparison.Ordinal);
         Assert.Contains("GiftBudget.IsValid(budget)", markup, StringComparison.Ordinal);
-        Assert.Contains("UiText.Money(budget)", markup, StringComparison.Ordinal);
+        Assert.Contains("UiText.Money(budget, _giftExchange.BudgetCurrency)", markup, StringComparison.Ordinal);
         Assert.True(
             markup.Split("href=\"@RecipientWishlistUrl\"", StringSplitOptions.None).Length >= 3,
             "Gift-match actions should preserve the budget for populated and empty recipient wishlists.");

@@ -48,18 +48,18 @@
     }
     else
     {
-        var spend = ReservedSpend.From(_items.Select(item => item.Price), Budget);
+        var spend = ReservedSpend.From(_items.Select(item => (item.Price, item.PriceCurrency)), Budget, BudgetCurrency);
         <p class="reserved-spend" data-testid="reserved-spend">
-            <strong>@UiText.Get("Event.SpendReserved", UiText.Money(spend.Total))</strong>
+            <strong>@UiText.Get("Event.SpendReserved", UiText.MoneyTotals(spend.Totals, BudgetCurrency ?? CurrencyOptions.DefaultCurrency))</strong>
             @if (spend.HasBudget)
             {
                 @if (spend.IsOverBudget)
                 {
-                    <span class="reserved-spend-over"> @UiText.Get("Event.SpendOver", UiText.Money(-spend.Remaining), UiText.Money(spend.Budget!.Value))</span>
+                    <span class="reserved-spend-over"> @UiText.Get("Event.SpendOver", UiText.Money(-spend.Remaining, BudgetCurrency), UiText.Money(spend.Budget!.Value, BudgetCurrency))</span>
                 }
                 else
                 {
-                    <span> @UiText.Get("Event.SpendLeft", UiText.Money(spend.Remaining), UiText.Money(spend.Budget!.Value))</span>
+                    <span> @UiText.Get("Event.SpendLeft", UiText.Money(spend.Remaining, BudgetCurrency), UiText.Money(spend.Budget!.Value, BudgetCurrency))</span>
                 }
             }
             @if (spend.UnpricedCount > 0)
@@ -92,7 +92,7 @@
                                     <span class="reserved-item-name">@item.ItemName</span>
                                     @if (item.Price.HasValue)
                                     {
-                                        <span class="reserved-item-price">@UiText.Money(item.Price.Value)</span>
+                                        <span class="reserved-item-price">@UiText.Money(item.Price.Value, item.PriceCurrency)</span>
                                     }
                                 </div>
                                 <p class="reserved-item-meta">
@@ -143,6 +143,8 @@
     }
 </section>
 
+@inject CurrencySettings CurrencyOptions
+
 @code {
     [Parameter]
     public string EventId { get; set; } = string.Empty;
@@ -153,6 +155,9 @@
     // Only set when one budget applies to everything the shopper reserves, such as a gift exchange match.
     [Parameter]
     public decimal? Budget { get; set; }
+
+    [Parameter]
+    public string? BudgetCurrency { get; set; }
 
     private static string SharedListsName => UiText.Get("Web.SharedEventLists");
 

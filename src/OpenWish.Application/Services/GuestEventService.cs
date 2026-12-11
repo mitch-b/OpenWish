@@ -160,7 +160,7 @@ public sealed class GuestEventService(
             assignment?.PublicId,
             assignment is null || needsOpening ? null :
                 PublicDisplayName.ForGiftRecipient(assignment.Receiver?.UserName, assignment.ReceiverParticipant?.GuestDisplayName),
-            PublicDisplayName.From(evt.CreatedBy?.UserName, string.Empty) is { Length: > 0 } organizer ? organizer : null);
+            PublicDisplayName.From(evt.CreatedBy?.UserName, string.Empty) is { Length: > 0 } organizer ? organizer : null, evt.BudgetCurrency);
         if (transaction is not null)
         {
             await transaction.CommitAsync();
@@ -264,4 +264,4 @@ public sealed record GuestEventSession(string ParticipantPublicId, string TokenH
 public sealed record GuestEventView(
     string EventName, DateTimeOffset Date, decimal? Budget, string? Guidance, string? DisplayName,
     bool Accepted, bool CanRespond, bool HasMatch, bool NeedsOpening, string? AssignmentPublicId, string? RecipientName,
-    string? OrganizerName = null);
+    string? OrganizerName = null, string? BudgetCurrency = null);

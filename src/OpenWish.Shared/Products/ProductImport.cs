@@ -69,7 +69,7 @@ public static class ProductImport
         return new ProductLinkSeed(seededUrl, seededStore);
     }
 
-    public static ProductImportResult Apply(WishlistItemModel item, Uri link, ProductModel? product, ProductLinkSeed? seed = null)
+    public static ProductImportResult Apply(WishlistItemModel item, Uri link, ProductModel? product, ProductLinkSeed? seed = null, string? defaultCurrency = null)
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(link);
@@ -106,7 +106,8 @@ public static class ProductImport
 
         var name = product.Name?.Trim();
         var description = product.Description?.Trim();
-        var price = product.Price is >= 0 ? decimal.Round(product.Price.Value, 2, MidpointRounding.AwayFromZero) : (decimal?)null;
+        var currency = Currencies.Normalize(product.PriceCurrency);
+        var price = product.Price is >= 0 ? Currencies.Round(product.Price.Value, currency ?? defaultCurrency) : (decimal?)null;
         var image = TryGetWebAddress(product.ImageUrl);
 
         var filledName = false;
@@ -123,9 +124,10 @@ public static class ProductImport
             filledDetail = true;
         }
 
-        if (!item.Price.HasValue && price.HasValue)
+        if (!item.Price.HasValue && string.IsNullOrWhiteSpace(item.PriceCurrency) && price.HasValue)
         {
             item.Price = price;
+            item.PriceCurrency = currency;
             filledDetail = true;
         }
 

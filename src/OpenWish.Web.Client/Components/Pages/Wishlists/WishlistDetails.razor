@@ -11,6 +11,7 @@
 @inject IWishlistService WishlistService
 @inject NavigationManager NavigationManager
 @inject IJSRuntime JSRuntime
+@inject CurrencySettings CurrencyOptions
 @inject ILogger<WishlistDetails> Logger
 
 @implements IAsyncDisposable
@@ -330,7 +331,9 @@ else
                 <h2 id="budget-guide-title">@UiText.Get("Wishlist.ShoppingBudget", BudgetDisplay)</h2>
                 @if (PricedItemCount == 0)
                 {
-                    <p>@UiText.Get("Web.NoIdeasHaveAPriceYetAddPricesToCompareThemWith")</p>
+                    <p>@(_items.Any(item => item.Price.HasValue)
+                        ? UiText.Get("Money.NoPricesInBudgetCurrency", BudgetCurrency)
+                        : UiText.Get("Web.NoIdeasHaveAPriceYetAddPricesToCompareThemWith"))</p>
                 }
                 else
                 {
@@ -412,6 +415,16 @@ else
 
             <div class="filter-section">
                 <span class="filter-label">@UiText.Get("Web.PriceRange") @GetPriceRangeLabel()</span>
+                @if (PriceCurrencies.Count > 1)
+                {
+                    <select class="form-select form-select-sm" aria-label="@UiText.Get("Money.FilterCurrency")"
+                            @bind="PriceRangeCurrencySelection" @bind:after="ClearPriceRange">
+                        @foreach (var currencyCode in PriceCurrencies)
+                        {
+                            <option value="@currencyCode">@currencyCode</option>
+                        }
+                    </select>
+                }
                 <div class="price-range-slider">
                     <input type="range"
                            class="form-range"
@@ -690,7 +703,7 @@ else
                                 <div class="item-meta">
                                     @if (item.Price.HasValue)
                                     {
-                                        <span class="item-price">@UiText.Money(item.Price.Value)</span>
+                                        <span class="item-price">@UiText.Money(item.Price.Value, item.PriceCurrency)</span>
                                         @if (HasBudget)
                                         {
                                             <span class="@GetBudgetStatusClass(item)">@GetBudgetStatusText(item)</span>
@@ -891,6 +904,7 @@ else
                                     OwnerId="@(_wishlist?.OwnerId ?? "")"
                                     IsOwner="@_isOwner"
                                     Budget="ValidBudget"
+                                    BudgetCurrency="@BudgetCurrency"
                                     CurrentUserId="@_currentUserId"
                                     OnReservationChanged="@RefreshReservationsAsync"
                                     OnCommentsChanged="@HandleCommentsChanged"
@@ -906,6 +920,7 @@ else
                                     OwnerId="@(_wishlist?.OwnerId ?? "")"
                                     IsOwner="@_isOwner"
                                     Budget="ValidBudget"
+                                    BudgetCurrency="@BudgetCurrency"
                                     CurrentUserId="@_currentUserId"
                                     OnReservationChanged="@RefreshReservationsAsync"
                                     OnCommentsChanged="@HandleCommentsChanged"
@@ -1001,6 +1016,9 @@ else
     [SupplyParameterFromQuery(Name = "budget")]
     public string? BudgetQuery { get; set; }
 
+    [SupplyParameterFromQuery(Name = "budgetCurrency")]
+    public string? BudgetCurrencyQuery { get; set; }
+
     // The public ID of an idea that was just added on the add page; the name comes from the list, never the link.
     [SupplyParameterFromQuery(Name = "added")]
     public string? AddedItemId { get; set; }
@@ -1026,13 +1044,22 @@ else
     private decimal MinPrice { get; set; } = 0;
     private decimal MaxPrice { get; set; } = 10000;
     private decimal PriceCeiling => Math.Max(10000, GetMaxPrice());
+    private IReadOnlyList<string> PriceCurrencies { get; set; } = [];
+    private string? _selectedPriceRangeCurrency;
+    private string PriceRangeCurrencySelection
+    {
+        get => _selectedPriceRangeCurrency ?? CurrencyOptions.DefaultCurrency;
+        set => _selectedPriceRangeCurrency = value;
+    }
     private bool BudgetFilterActive { get; set; }
-    private decimal? ValidBudget => GiftBudget.Parse(BudgetQuery);
+    private string? BudgetCurrency => BudgetCurrencyQuery is null ? Currencies.Legacy : Currencies.Normalize(BudgetCurrencyQuery);
+    private decimal? ValidBudget => BudgetCurrency is { } currency && GiftBudget.Parse(BudgetQuery) is { } budget &&
+        Currencies.Round(budget, currency) == budget ? budget : null;
     private bool HasBudget => ValidBudget.HasValue;
-    private string BudgetDisplay => UiText.Money(ValidBudget) ?? string.Empty;
-    private int PricedItemCount => _items.Count(item => item.Price.HasValue);
+    private string BudgetDisplay => UiText.Money(ValidBudget, BudgetCurrency) ?? string.Empty;
+    private int PricedItemCount => _items.Count(CanComparePrice);
     private int WithinBudgetItemCount => HasBudget
-        ? _items.Count(item => item.Price is { } price && price <= ValidBudget.GetValueOrDefault())
+        ? _items.Count(item => CanComparePrice(item) && item.Price <= ValidBudget)
         : 0;
     private string? _expandedItemId;
     private WishlistItemList? _itemListRef;
@@ -1060,7 +1087,7 @@ else
     private bool _isDeletingItem;
     private bool _isRanking;
     private string? _deleteItemError;
-    private string? _appliedBudgetQuery;
+    private (string? Amount, string? Currency) _appliedBudgetQuery;
     private readonly string _pasteListenerKey = $"wishlist-details-{Guid.NewGuid():N}";
     private DotNetObjectReference<WishlistDetails>? _pasteListenerReference;
     private bool _isListeningForPaste;
@@ -1102,12 +1129,12 @@ else
 
     protected override void OnParametersSet()
     {
-        if (string.Equals(_appliedBudgetQuery, BudgetQuery, StringComparison.Ordinal))
+        if (_appliedBudgetQuery == (BudgetQuery, BudgetCurrencyQuery))
         {
             return;
         }
 
-        _appliedBudgetQuery = BudgetQuery;
+        _appliedBudgetQuery = (BudgetQuery, BudgetCurrencyQuery);
         ApplyBudgetQuery();
     }
 
@@ -1137,6 +1164,18 @@ else
         _items = items
             .Where(ShouldDisplayItem)
             .ToList();
+        PriceCurrencies = _items.Where(item => item.Price.HasValue)
+            .Select(item => Currencies.Stored(item.PriceCurrency))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        if (_selectedPriceRangeCurrency is null || !PriceCurrencies.Contains(_selectedPriceRangeCurrency))
+        {
+            _selectedPriceRangeCurrency = PriceCurrencies.Contains(CurrencyOptions.DefaultCurrency)
+                ? CurrencyOptions.DefaultCurrency
+                : PriceCurrencies.FirstOrDefault();
+            MinPrice = 0;
+        }
         MaxPrice = PriceCeiling;
         ApplyBudgetQuery();
     }
@@ -1522,12 +1561,12 @@ else
         // Apply price range filter
         if (MinPrice > 0 || MaxPrice < PriceCeiling)
         {
-            filtered = filtered.Where(i => i.Price.HasValue && i.Price >= MinPrice && i.Price <= MaxPrice);
+            filtered = filtered.Where(i => Currencies.Stored(i.PriceCurrency) == PriceRangeCurrencySelection && i.Price >= MinPrice && i.Price <= MaxPrice);
         }
 
         if (BudgetFilterActive && ValidBudget is { } budget)
         {
-            filtered = filtered.Where(item => item.Price is { } price && price <= budget);
+            filtered = filtered.Where(item => CanComparePrice(item) && item.Price <= budget);
         }
 
         // Apply sorting
@@ -1546,12 +1585,12 @@ else
                 : filtered.OrderByDescending(i => i.Priority ?? int.MinValue),
 
             "price" => SortAscending
-                ? filtered.OrderBy(i => i.Price ?? decimal.MaxValue)
-                : filtered.OrderByDescending(i => i.Price ?? decimal.MinValue),
+                ? filtered.OrderBy(i => i.Price is null).ThenBy(i => Currencies.Stored(i.PriceCurrency), StringComparer.Ordinal).ThenBy(i => i.Price)
+                : filtered.OrderBy(i => i.Price is null).ThenBy(i => Currencies.Stored(i.PriceCurrency), StringComparer.Ordinal).ThenByDescending(i => i.Price),
 
-            "budget" when ValidBudget is { } sortBudget => SortAscending
-                ? filtered.OrderBy(item => GetBudgetSortOrder(item, sortBudget)).ThenBy(item => item.Price)
-                : filtered.OrderByDescending(item => GetBudgetSortOrder(item, sortBudget)).ThenByDescending(item => item.Price),
+            "budget" when HasBudget => SortAscending
+                ? filtered.OrderBy(item => !CanComparePrice(item)).ThenBy(item => item.Price)
+                : filtered.OrderBy(item => !CanComparePrice(item)).ThenByDescending(item => item.Price),
 
             "date" => SortAscending
                 ? filtered.OrderBy(i => i.CreatedOn)
@@ -1711,7 +1750,7 @@ else
     private decimal GetMaxPrice()
     {
         if (!_items.Any()) return 1000;
-        var max = _items.Where(i => i.Price.HasValue).Select(i => i.Price!.Value).DefaultIfEmpty(1000).Max();
+        var max = _items.Where(i => i.Price.HasValue && Currencies.Stored(i.PriceCurrency) == PriceRangeCurrencySelection).Select(i => i.Price!.Value).DefaultIfEmpty(1000).Max();
         return Math.Ceiling(max / 100) * 100; // Round up to nearest 100
     }
 
@@ -1722,7 +1761,7 @@ else
             return UiText.Get("Web.AllPrices");
         }
 
-        return $"{UiText.Money(MinPrice)} - {UiText.Money(MaxPrice)}";
+        return $"{UiText.Money(MinPrice, PriceRangeCurrencySelection)} - {UiText.Money(MaxPrice, PriceRangeCurrencySelection)}";
     }
 
     private static string GetStatusFilterLabel(string status) => status switch
@@ -1734,15 +1773,8 @@ else
         _ => status
     };
 
-    private static int GetBudgetSortOrder(WishlistItemModel item, decimal budget)
-    {
-        if (item.Price is not { } price)
-        {
-            return 2;
-        }
-
-        return price <= budget ? 0 : 1;
-    }
+    private bool CanComparePrice(WishlistItemModel item) =>
+        item.Price.HasValue && Currencies.Stored(item.PriceCurrency) == BudgetCurrency;
 
     private string GetBudgetStatusText(WishlistItemModel item)
     {
@@ -1751,12 +1783,14 @@ else
             return UiText.Get("Web.PriceNotSet");
         }
 
-        return price <= budget ? UiText.Get("Web.WithinBudget") : UiText.Get("Web.OverBudget2", UiText.Money(price - budget));
+        return !CanComparePrice(item)
+            ? UiText.Get("Money.DifferentCurrency")
+            : price <= budget ? UiText.Get("Web.WithinBudget") : UiText.Get("Web.OverBudget2", UiText.Money(price - budget, BudgetCurrency));
     }
 
     private string GetBudgetStatusClass(WishlistItemModel item) =>
-        item.Price is { } price && ValidBudget is { } budget
-            ? price <= budget
+        CanComparePrice(item) && ValidBudget is { } budget
+            ? item.Price <= budget
                 ? "budget-status budget-status-within"
                 : "budget-status budget-status-over"
             : "budget-status budget-status-unknown";
@@ -1818,6 +1852,7 @@ else
             Name = item.Name,
             Description = item.Description,
             Price = item.Price,
+            PriceCurrency = item.PriceCurrency,
             Url = item.Url,
             WhereToBuy = item.WhereToBuy,
             Priority = item.Priority,

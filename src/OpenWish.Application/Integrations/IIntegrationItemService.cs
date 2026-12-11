@@ -8,10 +8,11 @@ public enum IntegrationWriteStatus
     Created,
     NotFound,
     WishlistNotAllowed,
-    DuplicateExternalId
+    DuplicateExternalId,
+    InvalidPrice
 }
 
-public sealed record IntegrationWriteResult(IntegrationWriteStatus Status, IntegrationItemModel? Item = null, string? ExistingItemId = null);
+public sealed record IntegrationWriteResult(IntegrationWriteStatus Status, IntegrationItemModel? Item = null, string? ExistingItemId = null, string? Message = null);
 
 /// <summary>
 /// What a connected app may do for the person who connected it: read the lists they allowed and

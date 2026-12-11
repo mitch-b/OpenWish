@@ -80,10 +80,27 @@
         <fieldset class="wishlist-visibility-field">
             <legend class="form-label wishlist-visibility-legend"><OpenWishIcon Name="lock" /> @UiText.Get("Web.WhoCanSeeThisWishlist")</legend>
             <div class="visibility-options">
-                <label class="visibility-option @(!Model.IsPrivate && !Model.IsFriendsOnly ? "selected" : "")">
+                <label class="visibility-option @(Model.IsPublicByLink ? "selected" : "")">
+                    <input class="visually-hidden" type="radio" name="wishlist-visibility"
+                           value="public-by-link"
+                           checked="@Model.IsPublicByLink"
+                           @onchange="@(() => SetVisibility(false, false, isPublicByLink: true))" />
+                    <div class="visibility-icon"><OpenWishIcon Name="globe" /></div>
+                    <div class="visibility-content">
+                        <div class="visibility-title">@UiText.Get("PublicWishlist.Visibility")</div>
+                        <div class="visibility-desc">@UiText.Get("PublicWishlist.VisibilityHelp")</div>
+                    </div>
+                    <div class="visibility-check">
+                        @if (Model.IsPublicByLink)
+                        {
+                            <OpenWishIcon Name="check-circle-fill" Class="text-success" />
+                        }
+                    </div>
+                </label>
+                <label class="visibility-option @(!Model.IsPrivate && !Model.IsFriendsOnly && !Model.IsPublicByLink ? "selected" : "")">
                     <input class="visually-hidden" type="radio" name="wishlist-visibility"
                            value="all-friends"
-                           checked="@(!Model.IsPrivate && !Model.IsFriendsOnly)"
+                           checked="@(!Model.IsPrivate && !Model.IsFriendsOnly && !Model.IsPublicByLink)"
                            @onchange="@(() => SetVisibility(false, false))" />
                     <div class="visibility-icon"><OpenWishIcon Name="people" /></div>
                     <div class="visibility-content">
@@ -91,7 +108,7 @@
                         <div class="visibility-desc">@UiText.Get("Web.EveryoneInYourFriendListCanSeeThisWishlist")</div>
                     </div>
                     <div class="visibility-check">
-                        @if (!Model.IsPrivate && !Model.IsFriendsOnly)
+                        @if (!Model.IsPrivate && !Model.IsFriendsOnly && !Model.IsPublicByLink)
                         {
                             <OpenWishIcon Name="check-circle-fill" Class="text-success" />
                         }
@@ -133,6 +150,22 @@
                 </label>
             </div>
         </fieldset>
+        @if (Model.IsPublicByLink)
+        {
+            <fieldset class="mb-3">
+                <legend class="form-label fs-6">@UiText.Get("PublicWishlist.GuestOptions")</legend>
+                <div class="form-check">
+                    <InputCheckbox id="allow-guest-reservations" class="form-check-input"
+                                   @bind-Value="Model.AllowGuestReservations" @bind-Value:after="UpdateGuestPurchases" />
+                    <label class="form-check-label" for="allow-guest-reservations">@UiText.Get("PublicWishlist.AllowReservations")</label>
+                </div>
+                <div class="form-check">
+                    <InputCheckbox id="allow-guest-purchases" class="form-check-input"
+                                   @bind-Value="Model.AllowGuestPurchases" disabled="@(!Model.AllowGuestReservations)" />
+                    <label class="form-check-label" for="allow-guest-purchases">@UiText.Get("PublicWishlist.AllowPurchases")</label>
+                </div>
+            </fieldset>
+        }
         }
 
         <div class="wishlist-form-actions">
@@ -213,12 +246,26 @@ else
         _showIconPicker = false;
     }
 
-    private void SetVisibility(bool isPrivate, bool isFriendsOnly)
+    private void SetVisibility(bool isPrivate, bool isFriendsOnly, bool isPublicByLink = false)
     {
         if (Model is not null)
         {
             Model.IsPrivate = isPrivate;
             Model.IsFriendsOnly = isFriendsOnly;
+            Model.IsPublicByLink = isPublicByLink;
+            if (!isPublicByLink)
+            {
+                Model.AllowGuestReservations = false;
+                Model.AllowGuestPurchases = false;
+            }
+        }
+    }
+
+    private void UpdateGuestPurchases()
+    {
+        if (Model is { AllowGuestReservations: false })
+        {
+            Model.AllowGuestPurchases = false;
         }
     }
 

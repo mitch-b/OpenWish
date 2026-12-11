@@ -18,10 +18,13 @@ profile.
 
 **Surprises stay surprises**
 
-- Reservations and purchases are never shown to the person receiving the
-  gift. Shoppers can also reserve anonymously, hiding their name from other
-  shoppers. Item comments are visible to everyone who can see the item,
-  including the list owner.
+- OpenWish hides reservations and purchases from signed-in list owners.
+  Shoppers can reserve anonymously, hiding their name from other shoppers.
+  Item comments are visible to everyone who can see the item.
+- Choose **Public by link** to share a wishlist with people who do not have
+  an account. The link opens without shopping status. Shoppers can choose
+  to reveal it, and owners can let guests reserve gifts and mark them as
+  bought. Guests can manage their reservations from the same browser.
 - A private gift history gently warns you before you give someone the same
   gift twice.
 - Viewer-specific privacy protects private lists, sharing choices, and

@@ -1395,6 +1395,138 @@
   <data name="Validation.WishlistNameRequired" xml:space="preserve">
     <value>Enter a name for this wishlist.</value>
   </data>
+  <data name="PublicWishlist.ActionDisabled" xml:space="preserve">
+    <value>This action is turned off for this list.</value>
+  </data>
+  <data name="PublicWishlist.AllowPurchases" xml:space="preserve">
+    <value>Allow guests to mark gifts as bought</value>
+  </data>
+  <data name="PublicWishlist.AllowReservations" xml:space="preserve">
+    <value>Allow guest reservations</value>
+  </data>
+  <data name="PublicWishlist.AskForLink" xml:space="preserve">
+    <value>Ask the list owner for a current link.</value>
+  </data>
+  <data name="PublicWishlist.Bought" xml:space="preserve">
+    <value>Bought</value>
+  </data>
+  <data name="PublicWishlist.BrowserRequired" xml:space="preserve">
+    <value>Allow cookies in this browser, then reopen shopping status to reserve a gift.</value>
+  </data>
+  <data name="PublicWishlist.ByYou" xml:space="preserve">
+    <value>By you</value>
+  </data>
+  <data name="PublicWishlist.CancelReservation" xml:space="preserve">
+    <value>Cancel reservation</value>
+  </data>
+  <data name="PublicWishlist.ConfirmReplace" xml:space="preserve">
+    <value>Replace public link</value>
+  </data>
+  <data name="PublicWishlist.CopyLink" xml:space="preserve">
+    <value>Copy public link</value>
+  </data>
+  <data name="PublicWishlist.CopyManually" xml:space="preserve">
+    <value>Select the public link and copy it manually.</value>
+  </data>
+  <data name="PublicWishlist.CouldNotLoadLink" xml:space="preserve">
+    <value>The public link is unavailable. Try again.</value>
+  </data>
+  <data name="PublicWishlist.Empty" xml:space="preserve">
+    <value>There are no gift ideas on this list yet.</value>
+  </data>
+  <data name="PublicWishlist.Guest" xml:space="preserve">
+    <value>Guest</value>
+  </data>
+  <data name="PublicWishlist.GuestName" xml:space="preserve">
+    <value>First name or nickname (optional)</value>
+  </data>
+  <data name="PublicWishlist.GuestNameHelp" xml:space="preserve">
+    <value>Other shoppers can see this name on gifts you reserve.</value>
+  </data>
+  <data name="PublicWishlist.GuestOptions" xml:space="preserve">
+    <value>Guest shopping options</value>
+  </data>
+  <data name="PublicWishlist.HideShopping" xml:space="preserve">
+    <value>Hide shopping status</value>
+  </data>
+  <data name="PublicWishlist.Ideas" xml:space="preserve">
+    <value>Gift ideas</value>
+  </data>
+  <data name="PublicWishlist.InvalidName" xml:space="preserve">
+    <value>Enter a first name or nickname with up to 80 characters.</value>
+  </data>
+  <data name="PublicWishlist.ItemAction" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="PublicWishlist.ItemUnavailable" xml:space="preserve">
+    <value>That gift idea is unavailable.</value>
+  </data>
+  <data name="PublicWishlist.Link" xml:space="preserve">
+    <value>Public link</value>
+  </data>
+  <data name="PublicWishlist.LinkReplaced" xml:space="preserve">
+    <value>Public link replaced.</value>
+  </data>
+  <data name="PublicWishlist.MarkBought" xml:space="preserve">
+    <value>Mark as bought</value>
+  </data>
+  <data name="PublicWishlist.NotYourClaim" xml:space="preserve">
+    <value>Only the browser that reserved this gift can change it.</value>
+  </data>
+  <data name="PublicWishlist.OwnerPreview" xml:space="preserve">
+    <value>You’re viewing the public version of your list.</value>
+  </data>
+  <data name="PublicWishlist.PreviewLink" xml:space="preserve">
+    <value>Preview public page</value>
+  </data>
+  <data name="PublicWishlist.ReplaceLink" xml:space="preserve">
+    <value>Replace link</value>
+  </data>
+  <data name="PublicWishlist.ReplaceWarning" xml:space="preserve">
+    <value>The current link will stop working. Share the new link with anyone who needs access.</value>
+  </data>
+  <data name="PublicWishlist.ReservationsOff" xml:space="preserve">
+    <value>New guest reservations are turned off for this list.</value>
+  </data>
+  <data name="PublicWishlist.Reserve" xml:space="preserve">
+    <value>Reserve gift</value>
+  </data>
+  <data name="PublicWishlist.Reserved" xml:space="preserve">
+    <value>Reserved</value>
+  </data>
+  <data name="PublicWishlist.SameBrowser" xml:space="preserve">
+    <value>Use this same browser to manage gifts you reserve.</value>
+  </data>
+  <data name="PublicWishlist.ShoppingStatus" xml:space="preserve">
+    <value>Shopping status</value>
+  </data>
+  <data name="PublicWishlist.ShowShopping" xml:space="preserve">
+    <value>Show shopping status</value>
+  </data>
+  <data name="PublicWishlist.SpoilerWarning" xml:space="preserve">
+    <value>Shopping status can reveal gift surprises.</value>
+  </data>
+  <data name="PublicWishlist.Taken" xml:space="preserve">
+    <value>This gift has already been claimed.</value>
+  </data>
+  <data name="PublicWishlist.Unavailable" xml:space="preserve">
+    <value>This wishlist link is unavailable</value>
+  </data>
+  <data name="PublicWishlist.UndoBought" xml:space="preserve">
+    <value>Undo bought status</value>
+  </data>
+  <data name="PublicWishlist.UndoBuyFirst" xml:space="preserve">
+    <value>Undo the bought status before cancelling this reservation.</value>
+  </data>
+  <data name="PublicWishlist.ViewProduct" xml:space="preserve">
+    <value>View product</value>
+  </data>
+  <data name="PublicWishlist.Visibility" xml:space="preserve">
+    <value>Public by link</value>
+  </data>
+  <data name="PublicWishlist.VisibilityHelp" xml:space="preserve">
+    <value>Your friends and anyone with the link can see this wishlist.</value>
+  </data>
   <data name="Web.1Gift" xml:space="preserve">
     <value>1 gift</value>
   </data>

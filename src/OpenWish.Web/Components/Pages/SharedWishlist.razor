@@ -1,0 +1,239 @@
+@page "/shared/wishlists/{Token}"
+@attribute [AllowAnonymous]
+@attribute [EnableRateLimiting("public-wishlist")]
+@layout PublicWishlistLayout
+@using Microsoft.AspNetCore.RateLimiting
+@using OpenWish.Application.Services
+@using OpenWish.Web.Components.Layout
+@inject PublicWishlistService WishlistService
+@inject IWebHostEnvironment Environment
+
+<PageTitle>@(_view?.Name ?? UiText.Get("PublicWishlist.Unavailable")) · OpenWish</PageTitle>
+
+@if (_view is null)
+{
+    <h1>@UiText.Get("PublicWishlist.Unavailable")</h1>
+    <p>@UiText.Get("PublicWishlist.AskForLink")</p>
+}
+else
+{
+    var shopping = _view.Shopping;
+    <header class="mb-4">
+        <h1>@if (_view.Icon is { } icon) { <span aria-hidden="true">@icon</span> } @_view.Name</h1>
+        @if (_view.IsOwner)
+        {
+            <p class="text-body-secondary">@UiText.Get("PublicWishlist.OwnerPreview")</p>
+        }
+    </header>
+
+    @if (_view.IsOwner)
+    {
+        <h2 class="visually-hidden">@UiText.Get("PublicWishlist.Ideas")</h2>
+        @Ideas(null)
+    }
+    else
+    {
+        <EditForm Model="Input" FormName="shared-wishlist" OnSubmit="HandleShoppingAsync" Enhance>
+            @if (shopping is null)
+            {
+                <h2 class="visually-hidden">@UiText.Get("PublicWishlist.Ideas")</h2>
+                <p id="shopping-warning" class="text-body-secondary">@UiText.Get("PublicWishlist.SpoilerWarning")</p>
+                <button type="submit" class="btn btn-outline-primary mb-4" name="Input.Command" value="show"
+                        aria-describedby="shopping-warning">@UiText.Get("PublicWishlist.ShowShopping")</button>
+            }
+            else
+            {
+                <div class="d-flex flex-wrap gap-3 justify-content-between align-items-baseline">
+                    <h2 class="h4">@UiText.Get("PublicWishlist.ShoppingStatus")</h2>
+                    <a href="@SharePath" data-enhance-nav="false">@UiText.Get("PublicWishlist.HideShopping")</a>
+                </div>
+                @if (shopping.CanReserve)
+                {
+                    <div class="public-guest-name mb-4">
+                        <label for="guest-name" class="form-label">@UiText.Get("PublicWishlist.GuestName")</label>
+                        <InputText id="guest-name" @bind-Value="Input.GuestName" class="form-control" maxlength="80"
+                                   autocomplete="nickname" aria-describedby="guest-name-help" />
+                        <div id="guest-name-help" class="form-text">@UiText.Get("PublicWishlist.GuestNameHelp")</div>
+                    </div>
+                    <p class="text-body-secondary">@UiText.Get("PublicWishlist.SameBrowser")</p>
+                }
+                else
+                {
+                    <p class="text-body-secondary">@UiText.Get("PublicWishlist.ReservationsOff")</p>
+                }
+            }
+
+            @if (_feedback is not null)
+            {
+                <p class="alert alert-warning" role="alert">@_feedback</p>
+            }
+            @Ideas(shopping)
+        </EditForm>
+    }
+}
+
+@code {
+    private const string BrowserCookie = "OpenWish.PublicWishlist";
+    [Parameter] public string Token { get; set; } = "";
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+    [SupplyParameterFromForm(FormName = "shared-wishlist")] private ShoppingForm Input { get; set; } = new();
+
+    private PublicWishlistView? _view;
+    private string? _feedback;
+    private string SharePath => $"/shared/wishlists/{Token}";
+    private string? UserId => HttpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _view = await WishlistService.GetAsync(Token, UserId, showShopping: false, browserHash: null);
+        if (_view is null)
+        {
+            HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+        }
+    }
+
+    private async Task HandleShoppingAsync()
+    {
+        var browserHash = PublicWishlistService.BrowserHash(HttpContext.Request.Cookies[BrowserCookie]);
+        if (Input.Command != "show")
+        {
+            var command = Input.Command?.Split(':', 2);
+            if (command is not { Length: 2 } ||
+                !Enum.TryParse<PublicWishlistAction>(command[0], ignoreCase: false, out var action) ||
+                action.ToString() != command[0])
+            {
+                return;
+            }
+
+            var result = await WishlistService.ApplyAsync(Token, command[1], UserId, browserHash, action, Input.GuestName);
+            _feedback = result switch
+            {
+                PublicWishlistActionResult.Success => null,
+                PublicWishlistActionResult.BrowserRequired => UiText.Get("PublicWishlist.BrowserRequired"),
+                PublicWishlistActionResult.AlreadyTaken => UiText.Get("PublicWishlist.Taken"),
+                PublicWishlistActionResult.NotYourClaim => UiText.Get("PublicWishlist.NotYourClaim"),
+                PublicWishlistActionResult.InvalidName => UiText.Get("PublicWishlist.InvalidName"),
+                PublicWishlistActionResult.ActionDisabled => UiText.Get("PublicWishlist.ActionDisabled"),
+                PublicWishlistActionResult.UndoBuyFirst => UiText.Get("PublicWishlist.UndoBuyFirst"),
+                _ => UiText.Get("PublicWishlist.ItemUnavailable")
+            };
+        }
+
+        _view = await WishlistService.GetAsync(Token, UserId, showShopping: true, browserHash);
+        if (_view is null)
+        {
+            HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        if (Input.Command == "show" && _view.Shopping is { CanReserve: true } && browserHash is null)
+        {
+            HttpContext.Response.Cookies.Append(BrowserCookie, PublicWishlistService.CreateToken(), new CookieOptions
+            {
+                Path = "/shared/wishlists",
+                HttpOnly = true,
+                Secure = !Environment.IsDevelopment() || HttpContext.Request.IsHttps,
+                SameSite = SameSiteMode.Lax,
+                IsEssential = true,
+                MaxAge = TimeSpan.FromDays(365)
+            });
+        }
+    }
+
+    private RenderFragment Ideas(PublicWishlistShopping? shopping) => __builder =>
+    {
+        if (_view!.Items.Count == 0)
+        {
+            <p>@UiText.Get("PublicWishlist.Empty")</p>
+        }
+        else
+        {
+            <ul class="public-ideas list-unstyled">
+                @foreach (var idea in _view.Items)
+                {
+                    <li @key="idea.PublicId" class="card public-idea">
+                        @if (SafeUrl(idea.Image) is { } image)
+                        {
+                            <img src="@image" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                        }
+                        <div class="card-body">
+                            <h3 class="h5">@idea.Name</h3>
+                            @if (idea.Description is { Length: > 0 } description)
+                            {
+                                <p class="public-idea-description">@description</p>
+                            }
+                            @if (idea.Price is { } price)
+                            {
+                                <p class="fw-semibold">@UiText.Money(price)</p>
+                            }
+                            @if (idea.WhereToBuy is { Length: > 0 } store)
+                            {
+                                <p>@store</p>
+                            }
+                            @if (SafeUrl(idea.Url) is { } url)
+                            {
+                                <a href="@url" target="_blank" rel="noopener noreferrer">@UiText.Get("PublicWishlist.ViewProduct")</a>
+                            }
+
+                            @if (shopping is not null)
+                            {
+                                <div class="public-idea-shopping">
+                                    @if (shopping.Claims.TryGetValue(idea.PublicId, out var claim))
+                                    {
+                                        var status = claim.IsBought ? "PublicWishlist.Bought" : "PublicWishlist.Reserved";
+                                        <p class="mb-2 fw-semibold" data-shopping-status="@(claim.IsBought ? "bought" : "reserved")">
+                                            @UiText.Get(status)
+                                            @if (claim.IsMine)
+                                            {
+                                                <span>· @UiText.Get("PublicWishlist.ByYou")</span>
+                                            }
+                                            else if (claim.IsGuest)
+                                            {
+                                                <span>· @(claim.GuestDisplayName ?? UiText.Get("PublicWishlist.Guest"))</span>
+                                            }
+                                        </p>
+                                        @if (claim.IsMine)
+                                        {
+                                            @if (claim.IsBought)
+                                            {
+                                                @ActionButton(idea, PublicWishlistAction.UndoBuy, "PublicWishlist.UndoBought")
+                                            }
+                                            else
+                                            {
+                                                @if (shopping.CanBuy)
+                                                {
+                                                    @ActionButton(idea, PublicWishlistAction.Buy, "PublicWishlist.MarkBought")
+                                                }
+                                                @ActionButton(idea, PublicWishlistAction.Cancel, "PublicWishlist.CancelReservation")
+                                            }
+                                        }
+                                    }
+                                    else if (shopping.CanReserve)
+                                    {
+                                        @ActionButton(idea, PublicWishlistAction.Reserve, "PublicWishlist.Reserve")
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    };
+
+    private static RenderFragment ActionButton(PublicWishlistIdea idea, PublicWishlistAction action, string label) => __builder =>
+    {
+        var text = UiText.Get(label);
+        <button type="submit" class="btn btn-sm btn-outline-primary me-2 mb-1" name="Input.Command"
+                value="@($"{action}:{idea.PublicId}")" aria-label="@UiText.Get("PublicWishlist.ItemAction", text, idea.Name)">@text</button>
+    };
+
+    private static string? SafeUrl(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ? uri.AbsoluteUri : null;
+
+    private sealed class ShoppingForm
+    {
+        public string? Command { get; set; }
+        public string? GuestName { get; set; }
+    }
+}

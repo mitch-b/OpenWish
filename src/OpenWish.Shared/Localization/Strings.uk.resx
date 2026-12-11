@@ -1395,6 +1395,138 @@
   <data name="Validation.WishlistNameRequired" xml:space="preserve">
     <value>Введіть назву цього списку бажань.</value>
   </data>
+  <data name="PublicWishlist.ActionDisabled" xml:space="preserve">
+    <value>Цю дію вимкнено для цього списку.</value>
+  </data>
+  <data name="PublicWishlist.AllowPurchases" xml:space="preserve">
+    <value>Дозволити гостям позначати подарунки як куплені</value>
+  </data>
+  <data name="PublicWishlist.AllowReservations" xml:space="preserve">
+    <value>Дозволити гостям резервувати подарунки</value>
+  </data>
+  <data name="PublicWishlist.AskForLink" xml:space="preserve">
+    <value>Попросіть власника списку надіслати актуальне посилання.</value>
+  </data>
+  <data name="PublicWishlist.Bought" xml:space="preserve">
+    <value>Куплено</value>
+  </data>
+  <data name="PublicWishlist.BrowserRequired" xml:space="preserve">
+    <value>Дозвольте файли cookie в цьому браузері, а потім знову відкрийте статус подарунків, щоб зарезервувати подарунок.</value>
+  </data>
+  <data name="PublicWishlist.ByYou" xml:space="preserve">
+    <value>Вами</value>
+  </data>
+  <data name="PublicWishlist.CancelReservation" xml:space="preserve">
+    <value>Скасувати бронювання</value>
+  </data>
+  <data name="PublicWishlist.ConfirmReplace" xml:space="preserve">
+    <value>Замінити публічне посилання</value>
+  </data>
+  <data name="PublicWishlist.CopyLink" xml:space="preserve">
+    <value>Скопіювати публічне посилання</value>
+  </data>
+  <data name="PublicWishlist.CopyManually" xml:space="preserve">
+    <value>Виділіть публічне посилання та скопіюйте його вручну.</value>
+  </data>
+  <data name="PublicWishlist.CouldNotLoadLink" xml:space="preserve">
+    <value>Публічне посилання недоступне. Спробуйте ще раз.</value>
+  </data>
+  <data name="PublicWishlist.Empty" xml:space="preserve">
+    <value>У цьому списку поки немає ідей подарунків.</value>
+  </data>
+  <data name="PublicWishlist.Guest" xml:space="preserve">
+    <value>Гість</value>
+  </data>
+  <data name="PublicWishlist.GuestName" xml:space="preserve">
+    <value>Ім’я або псевдонім (необов’язково)</value>
+  </data>
+  <data name="PublicWishlist.GuestNameHelp" xml:space="preserve">
+    <value>Інші покупці бачать це ім’я біля подарунків, які ви зарезервували.</value>
+  </data>
+  <data name="PublicWishlist.GuestOptions" xml:space="preserve">
+    <value>Налаштування покупок для гостей</value>
+  </data>
+  <data name="PublicWishlist.HideShopping" xml:space="preserve">
+    <value>Приховати статус подарунків</value>
+  </data>
+  <data name="PublicWishlist.Ideas" xml:space="preserve">
+    <value>Ідеї подарунків</value>
+  </data>
+  <data name="PublicWishlist.InvalidName" xml:space="preserve">
+    <value>Введіть ім’я або псевдонім довжиною до 80 символів.</value>
+  </data>
+  <data name="PublicWishlist.ItemAction" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="PublicWishlist.ItemUnavailable" xml:space="preserve">
+    <value>Ця ідея подарунка недоступна.</value>
+  </data>
+  <data name="PublicWishlist.Link" xml:space="preserve">
+    <value>Публічне посилання</value>
+  </data>
+  <data name="PublicWishlist.LinkReplaced" xml:space="preserve">
+    <value>Публічне посилання замінено.</value>
+  </data>
+  <data name="PublicWishlist.MarkBought" xml:space="preserve">
+    <value>Позначити як куплений</value>
+  </data>
+  <data name="PublicWishlist.NotYourClaim" xml:space="preserve">
+    <value>Змінити бронювання можна лише в браузері, у якому його зробили.</value>
+  </data>
+  <data name="PublicWishlist.OwnerPreview" xml:space="preserve">
+    <value>Ви переглядаєте публічну версію свого списку.</value>
+  </data>
+  <data name="PublicWishlist.PreviewLink" xml:space="preserve">
+    <value>Переглянути публічну сторінку</value>
+  </data>
+  <data name="PublicWishlist.ReplaceLink" xml:space="preserve">
+    <value>Замінити посилання</value>
+  </data>
+  <data name="PublicWishlist.ReplaceWarning" xml:space="preserve">
+    <value>Поточне посилання перестане працювати. Поділіться новим посиланням з усіма, кому потрібен доступ.</value>
+  </data>
+  <data name="PublicWishlist.ReservationsOff" xml:space="preserve">
+    <value>Нові бронювання для гостей у цьому списку вимкнено.</value>
+  </data>
+  <data name="PublicWishlist.Reserve" xml:space="preserve">
+    <value>Зарезервувати подарунок</value>
+  </data>
+  <data name="PublicWishlist.Reserved" xml:space="preserve">
+    <value>Зарезервовано</value>
+  </data>
+  <data name="PublicWishlist.SameBrowser" xml:space="preserve">
+    <value>Керуйте своїми бронюваннями в цьому самому браузері.</value>
+  </data>
+  <data name="PublicWishlist.ShoppingStatus" xml:space="preserve">
+    <value>Статус подарунків</value>
+  </data>
+  <data name="PublicWishlist.ShowShopping" xml:space="preserve">
+    <value>Показати статус подарунків</value>
+  </data>
+  <data name="PublicWishlist.SpoilerWarning" xml:space="preserve">
+    <value>Статус подарунків може зіпсувати сюрприз.</value>
+  </data>
+  <data name="PublicWishlist.Taken" xml:space="preserve">
+    <value>Цей подарунок уже зарезервовано або куплено.</value>
+  </data>
+  <data name="PublicWishlist.Unavailable" xml:space="preserve">
+    <value>Це посилання на список бажань недоступне</value>
+  </data>
+  <data name="PublicWishlist.UndoBought" xml:space="preserve">
+    <value>Скасувати позначку про покупку</value>
+  </data>
+  <data name="PublicWishlist.UndoBuyFirst" xml:space="preserve">
+    <value>Спочатку скасуйте позначку про покупку, а потім скасуйте бронювання.</value>
+  </data>
+  <data name="PublicWishlist.ViewProduct" xml:space="preserve">
+    <value>Переглянути товар</value>
+  </data>
+  <data name="PublicWishlist.Visibility" xml:space="preserve">
+    <value>Публічний за посиланням</value>
+  </data>
+  <data name="PublicWishlist.VisibilityHelp" xml:space="preserve">
+    <value>Цей список бажань бачать ваші друзі й усі, хто має посилання.</value>
+  </data>
   <data name="Web.1Gift" xml:space="preserve">
     <value>1 подарунок</value>
   </data>

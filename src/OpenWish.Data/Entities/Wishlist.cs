@@ -14,6 +14,9 @@ public class Wishlist : BaseEntity
     public bool IsArchived { get; set; }
     public bool IsPrivate { get; set; } // Indicates if the wishlist is private (only owner can see)
     public bool IsFriendsOnly { get; set; } // When true, only friends with explicit permissions can see (not all friends)
+    public string? PublicShareToken { get; set; }
+    public bool AllowGuestReservations { get; set; }
+    public bool AllowGuestPurchases { get; set; }
     public ICollection<WishlistComment>? Comments { get; set; } // Comments on the wishlist
     public ICollection<WishlistReaction>? Reactions { get; set; } // Reactions to the wishlist
     public ICollection<WishlistPermission>? Permissions { get; set; } // Permissions for specific users

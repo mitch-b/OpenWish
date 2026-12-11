@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204100957_LocalizeNotificationText";
+    public override string LastMigrationId => "20261211063843_AddPublicWishlistSharing";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1334,6 +1334,14 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("Deleted")
                     .HasColumnType("boolean");
 
+                b.Property<string>("GuestBrowserHash")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("GuestDisplayName")
+                    .HasMaxLength(80)
+                    .HasColumnType("character varying(80)");
+
                 b.Property<bool>("IsAnonymous")
                     .HasColumnType("boolean");
 
@@ -1360,7 +1368,6 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasDefaultValueSql("timezone('utc', now())");
 
                 b.Property<string>("UserId")
-                    .IsRequired()
                     .HasColumnType("text");
 
                 b.Property<int>("WishlistItemId")
@@ -1375,7 +1382,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("WishlistItemId");
 
-                b.ToTable("ItemReservations");
+                b.ToTable("ItemReservations", t =>
+                    {
+                        t.HasCheckConstraint("CK_ItemReservations_OneReserver", "(\"UserId\" IS NULL) <> (\"GuestBrowserHash\" IS NULL)");
+                    });
             });
 
         modelBuilder.Entity("OpenWish.Data.Entities.Notification", b =>
@@ -1625,6 +1635,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
+                b.Property<bool>("AllowGuestPurchases")
+                    .HasColumnType("boolean");
+
+                b.Property<bool>("AllowGuestReservations")
+                    .HasColumnType("boolean");
+
                 b.Property<string>("ApplicationUserId")
                     .HasColumnType("text");
 
@@ -1668,6 +1684,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasDefaultValueSql("gen_random_uuid()");
 
+                b.Property<string>("PublicShareToken")
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
                 b.Property<byte[]>("RowVersion")
                     .IsConcurrencyToken()
                     .ValueGeneratedOnAddOrUpdate()
@@ -1687,6 +1707,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("OwnerId");
 
                 b.HasIndex("PublicId")
+                    .IsUnique();
+
+                b.HasIndex("PublicShareToken")
                     .IsUnique();
 
                 b.ToTable("Wishlists");
@@ -2353,8 +2376,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("OpenWish.Data.Entities.ApplicationUser", "User")
                     .WithMany()
                     .HasForeignKey("UserId")
-                    .OnDelete(DeleteBehavior.NoAction)
-                    .IsRequired();
+                    .OnDelete(DeleteBehavior.NoAction);
 
                 b.HasOne("OpenWish.Data.Entities.WishlistItem", "WishlistItem")
                     .WithMany()

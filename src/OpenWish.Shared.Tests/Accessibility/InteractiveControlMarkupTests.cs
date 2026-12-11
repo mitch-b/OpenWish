@@ -1398,11 +1398,13 @@ public class InteractiveControlMarkupTests
         var markup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistForm.razor");
         var styles = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistForm.razor.css");
 
-        Assert.Equal(3, markup.Split(
+        Assert.Equal(4, markup.Split(
             "type=\"radio\" name=\"wishlist-visibility\"",
             StringSplitOptions.None).Length - 1);
-        Assert.Contains("checked=\"@(!Model.IsPrivate && !Model.IsFriendsOnly)\"", markup, StringComparison.Ordinal);
+        Assert.Contains("checked=\"@(!Model.IsPrivate && !Model.IsFriendsOnly && !Model.IsPublicByLink)\"", markup, StringComparison.Ordinal);
         Assert.Contains("@onchange=\"@(() => SetVisibility(true, false))\"", markup, StringComparison.Ordinal);
+        Assert.Contains("value=\"public-by-link\"", markup, StringComparison.Ordinal);
+        Assert.Contains("disabled=\"@(!Model.AllowGuestReservations)\"", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("role=\"radio\"", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("HandleVisibilityKeyDown", markup, StringComparison.Ordinal);
         Assert.Contains(".visibility-option:focus-within", styles, StringComparison.Ordinal);

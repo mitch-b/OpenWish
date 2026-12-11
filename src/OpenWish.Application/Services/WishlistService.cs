@@ -31,6 +31,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
 
         await using var context = await _contextFactory.CreateDbContextAsync();
         var wishlistEntity = wishlistModel.ToEntity(name, ownerId);
+        ApplyPublicSharing(wishlistEntity, wishlistModel);
 
         if (wishlistModel.EventId.HasValue)
         {
@@ -189,6 +190,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             ?? throw new KeyNotFoundException($"Wishlist {id} not found");
 
         wishlistModel.ApplyTo(existingWishlist, name);
+        ApplyPublicSharing(existingWishlist, wishlistModel);
         existingWishlist.UpdatedOn = DateTimeOffset.UtcNow;
 
         await context.SaveChangesAsync();
@@ -225,6 +227,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         }
 
         wishlistModel.ApplyTo(existingWishlist, name);
+        ApplyPublicSharing(existingWishlist, wishlistModel);
         existingWishlist.UpdatedOn = DateTimeOffset.UtcNow;
 
         await context.SaveChangesAsync();
@@ -238,6 +241,47 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
 
         var updatedModel = existingWishlist.ToModel();
         return updatedModel;
+    }
+
+    public async Task<WishlistPublicLink> GetPublicLinkAsync(string publicId, string ownerId, bool replace = false)
+    {
+        await using var context = await _contextFactory.CreateDbContextAsync();
+        await using var transaction = replace && context.Database.IsRelational()
+            ? await context.Database.BeginTransactionAsync()
+            : null;
+        var wishlist = await GetOwnedWishlistAsync(context, publicId, ownerId, lockRow: transaction is not null);
+        if (wishlist.IsArchived || wishlist.PublicShareToken is null)
+        {
+            throw new KeyNotFoundException("This wishlist has no active public link.");
+        }
+
+        if (replace)
+        {
+            wishlist.PublicShareToken = PublicWishlistService.CreateToken();
+            wishlist.UpdatedOn = DateTimeOffset.UtcNow;
+            await context.SaveChangesAsync();
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync();
+            }
+        }
+
+        return new WishlistPublicLink($"/shared/wishlists/{wishlist.PublicShareToken}");
+    }
+
+    private static void ApplyPublicSharing(Wishlist wishlist, WishlistModel model)
+    {
+        if (model.IsPublicByLink)
+        {
+            wishlist.IsPrivate = false;
+            wishlist.IsFriendsOnly = false;
+        }
+
+        wishlist.PublicShareToken = model.IsPublicByLink
+            ? wishlist.PublicShareToken ?? PublicWishlistService.CreateToken()
+            : null;
+        wishlist.AllowGuestReservations = model.IsPublicByLink && model.AllowGuestReservations;
+        wishlist.AllowGuestPurchases = wishlist.AllowGuestReservations && model.AllowGuestPurchases;
     }
 
     public async Task DeleteWishlistAsync(int id)
@@ -1052,7 +1096,12 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             throw new KeyNotFoundException($"Item {itemId} not found in wishlist {wishlistId}");
         }
 
-        await EnsureItemIsVisibleAsync(context, item, userId);
+        var wishlist = await EnsureItemIsVisibleAsync(context, item, userId);
+
+        if (wishlist.OwnerId == userId)
+        {
+            throw new UnauthorizedAccessException("Wishlist owners cannot reserve their own gifts.");
+        }
 
         // Check if item is already reserved
         var existingReservation = await context.ItemReservations
@@ -1091,7 +1140,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         return true;
     }
 
-    private static Task<WishlistItem?> GetWishlistItemForUpdateAsync(
+    internal static Task<WishlistItem?> GetWishlistItemForUpdateAsync(
         ApplicationDbContext context,
         int wishlistId,
         int itemId)
@@ -1398,8 +1447,8 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         DateTimeOffset now)
     {
         var reserverIds = await context.ItemReservations
-            .Where(r => !r.Deleted && r.WishlistItemId == item.Id)
-            .Select(r => r.UserId)
+            .Where(r => !r.Deleted && r.WishlistItemId == item.Id && r.UserId != null)
+            .Select(r => r.UserId!)
             .Distinct()
             .ToListAsync();
         if (reserverIds.Count == 0)
@@ -1688,9 +1737,14 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
     private static async Task<Wishlist> GetOwnedWishlistAsync(
         ApplicationDbContext context,
         string wishlistPublicId,
-        string requestingUserId)
+        string requestingUserId,
+        bool lockRow = false)
     {
-        var wishlist = await context.Wishlists
+        var wishlists = lockRow
+            ? context.Wishlists.FromSql(
+                $"""SELECT * FROM "Wishlists" WHERE "PublicId" = {wishlistPublicId} FOR UPDATE""")
+            : context.Wishlists.AsQueryable();
+        var wishlist = await wishlists
             .FirstOrDefaultAsync(w => w.PublicId == wishlistPublicId && !w.Deleted)
             ?? throw new KeyNotFoundException($"Wishlist {wishlistPublicId} not found");
 

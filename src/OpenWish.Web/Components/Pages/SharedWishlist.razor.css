@@ -1,0 +1,28 @@
+.public-guest-name {
+    max-width: 24rem;
+}
+
+.public-ideas {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+}
+
+.public-idea {
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.public-idea img {
+    width: 100%;
+    height: 12rem;
+    object-fit: contain;
+}
+
+.public-idea-description {
+    white-space: pre-wrap;
+}
+
+.public-idea-shopping:not(:empty) {
+    margin-top: 1rem;
+}

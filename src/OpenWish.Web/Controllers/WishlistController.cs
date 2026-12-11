@@ -51,6 +51,39 @@ public class WishlistController(IWishlistService wishlistService, ApiUserContext
         }
     }
 
+    [HttpGet("{publicId}/public-link")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public Task<ActionResult<WishlistPublicLink>> GetPublicLink(string publicId) =>
+        ResolvePublicLinkAsync(publicId, replace: false);
+
+    [HttpPost("{publicId}/public-link")]
+    [Consumes("application/json")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public Task<ActionResult<WishlistPublicLink>> ReplacePublicLink(string publicId) =>
+        ResolvePublicLinkAsync(publicId, replace: true);
+
+    private async Task<ActionResult<WishlistPublicLink>> ResolvePublicLinkAsync(string publicId, bool replace)
+    {
+        var userId = await _userContextService.GetUserIdAsync();
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            return Ok(await _wishlistService.GetPublicLinkAsync(publicId, userId, replace));
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
     [HttpGet("{publicId}")]
     public async Task<ActionResult<WishlistModel>> GetWishlist(string publicId)
     {
@@ -111,6 +144,10 @@ public class WishlistController(IWishlistService wishlistService, ApiUserContext
         catch (KeyNotFoundException)
         {
             return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
         }
         catch (ArgumentException ex)
         {
@@ -839,6 +876,10 @@ public class WishlistController(IWishlistService wishlistService, ApiUserContext
         {
             return NotFound();
         }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
     }
 
     [HttpDelete("{wishlistPublicId}/items/{itemId}/reservation")]
@@ -961,6 +1002,10 @@ public class WishlistController(IWishlistService wishlistService, ApiUserContext
         catch (KeyNotFoundException)
         {
             return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
         }
     }
 

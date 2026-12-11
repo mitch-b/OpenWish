@@ -282,11 +282,14 @@
         {
             // The address is registered, but the provider did not prove this person owns it. Never link or
             // reveal the account: respond exactly as a new sign-up would, using the same email quota. If this
-            // provider created the unconfirmed account earlier, that response resends its confirmation email.
+            // provider created the unconfirmed account earlier, that response resends its confirmation email. An
+            // account with a password was registered by someone else, and confirming it would hand over the
+            // address, even if an earlier release linked this provider to it.
             var existing = await UserManager.FindByLoginAsync(externalLoginInfo.LoginProvider, externalLoginInfo.ProviderKey);
             if (existing is not null &&
                 string.Equals(await UserManager.GetEmailAsync(existing), email, StringComparison.OrdinalIgnoreCase) &&
-                !await UserManager.IsEmailConfirmedAsync(existing))
+                !await UserManager.IsEmailConfirmedAsync(existing) &&
+                !await UserManager.HasPasswordAsync(existing))
             {
                 await SendConfirmationLinkAsync(existing, email);
             }

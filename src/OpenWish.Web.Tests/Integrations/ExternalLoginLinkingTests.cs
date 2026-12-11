@@ -204,16 +204,8 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
             Assert.Equal(HttpStatusCode.Redirect, (await RegisterAsync(attacker, email)).StatusCode);
         }
 
-        // Earlier releases linked the victim's provider to the attacker's unconfirmed account.
+        await LinkProviderAsync(host, email);
         var before = await FindUserAsync(host, email);
-        await using (var scope = host.Services.CreateAsyncScope())
-        {
-            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var user = (await users.FindByIdAsync(before.Id))!;
-            Assert.True((await users.AddLoginAsync(user, new UserLoginInfo(
-                TestExternalLoginHandler.SchemeName, ProviderKey(email), "Test external provider"))).Succeeded);
-            before = user;
-        }
 
         using var victim = CreateBrowser(host);
         var page = await ReadPageAsync(await StartExternalSignInAsync(victim, email, verified: true));
@@ -277,6 +269,78 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
         Assert.Empty(await users.GetLoginsAsync(registeredUser));
     }
 
+    [Fact]
+    public async Task UnverifiedSignIn_DoesNotResendConfirmationForAPasswordAccountLinkedByAnEarlierRelease()
+    {
+        await using var host = factory.WithWebHostBuilder(_ => { });
+        var email = Unique("prelinked-unverified");
+        using (var attacker = CreateBrowser(host))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, (await RegisterAsync(attacker, email)).StatusCode);
+        }
+
+        await LinkProviderAsync(host, email);
+        await host.Services.WaitForAccountEmailsAsync();
+        var sent = factory.Emails.Messages.Count(message => message.To == email);
+        var before = await FindUserAsync(host, email);
+
+        using var victim = CreateBrowser(host);
+        var page = await ReadPageAsync(await StartExternalSignInAsync(victim, email, verified: false));
+        Assert.True(page.Contains("value=\"confirmation\""));
+        using var submit = await PostFormAsync(victim, page, "confirmation", new("Input.Email", email));
+        Assert.StartsWith("/Account/RegisterConfirmation", Location(submit));
+
+        await host.Services.WaitForAccountEmailsAsync();
+        Assert.Equal(sent, factory.Emails.Messages.Count(message => message.To == email));
+        var after = await FindUserAsync(host, email);
+        Assert.False(after.EmailConfirmed);
+        Assert.Equal(before.PasswordHash, after.PasswordHash);
+    }
+
+    [Fact]
+    public async Task ClaimInterruptedByAnInvitation_LeavesTheAccountUnconfirmedAndARetryRemovesTheFriendship()
+    {
+        await using var host = factory.WithWebHostBuilder(_ => { });
+        var email = Unique("interrupted");
+        using (var attacker = CreateBrowser(host))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, (await RegisterAsync(attacker, email)).StatusCode);
+        }
+
+        var inviterId = await CreateConfirmedUserAsync(host, Unique("inviter"));
+        await using (var context = await host.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>().CreateDbContextAsync())
+        {
+            context.PendingFriendInvites.Add(new PendingFriendInvite { SenderUserId = inviterId, Email = email, InviteDate = DateTimeOffset.UtcNow });
+            await context.SaveChangesAsync();
+        }
+
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            // The claim read the account, then an invitation registration finished before the claim wrote it.
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var friends = scope.ServiceProvider.GetRequiredService<IFriendService>();
+            var claimed = (await users.FindByEmailAsync(email))!;
+            Assert.True(await friends.CreateFriendshipFromInviteAsync(claimed.Id, inviterId));
+            var result = await ExternalAccountLinking.ClaimUnconfirmedAccountAsync(
+                users, scope.ServiceProvider.GetRequiredService<IDbContextFactory<ApplicationDbContext>>(), friends, claimed);
+            Assert.False(result.Succeeded);
+        }
+
+        var interrupted = await FindUserAsync(host, email);
+        Assert.False(interrupted.EmailConfirmed);
+        Assert.Equal(2, await ActiveFriendshipsAsync(host, interrupted.Id));
+
+        using var victim = CreateBrowser(host);
+        var page = await ReadPageAsync(await StartExternalSignInAsync(victim, email, verified: true));
+        using var linked = await PostFormAsync(victim, page, "linkExisting", new("LinkExisting.Email", email));
+        Assert.Equal(ReturnUrl, Location(linked));
+
+        var after = await FindUserAsync(host, email);
+        Assert.True(after.EmailConfirmed);
+        Assert.Null(after.PasswordHash);
+        Assert.Equal(0, await ActiveFriendshipsAsync(host, after.Id));
+    }
+
     [Theory]
     [InlineData("person@gmail.com", null, true)]
     [InlineData("person@GoogleMail.com", null, true)]
@@ -316,6 +380,16 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
         await using var scope = host.Services.CreateAsyncScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         return (await users.FindByEmailAsync(email))!;
+    }
+
+    /// <summary>Links the test provider the way earlier releases did, without checking the account first.</summary>
+    private static async Task LinkProviderAsync(WebApplicationFactory<Program> host, string email)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = (await users.FindByEmailAsync(email))!;
+        Assert.True((await users.AddLoginAsync(user, new UserLoginInfo(
+            TestExternalLoginHandler.SchemeName, ProviderKey(email), "Test external provider"))).Succeeded);
     }
 
     private static async Task<string> CreateConfirmedUserAsync(WebApplicationFactory<Program> host, string email)

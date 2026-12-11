@@ -269,14 +269,27 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
         Assert.Empty(await users.GetLoginsAsync(registeredUser));
     }
 
-    [Fact]
-    public async Task UnverifiedSignIn_DoesNotResendConfirmationForAPasswordAccountLinkedByAnEarlierRelease()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task UnverifiedSignIn_DoesNotResendConfirmationForAnAccountLinkedByAnEarlierRelease(bool attackerUsedPassword)
     {
         await using var host = factory.WithWebHostBuilder(_ => { });
         var email = Unique("prelinked-unverified");
-        using (var attacker = CreateBrowser(host))
+        if (attackerUsedPassword)
         {
+            using var attacker = CreateBrowser(host);
             Assert.Equal(HttpStatusCode.Redirect, (await RegisterAsync(attacker, email)).StatusCode);
+        }
+        else
+        {
+            // The attacker signed up through a provider account of their own that claimed this address.
+            await using var scope = host.Services.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = new ApplicationUser { UserName = email, Email = email };
+            Assert.True((await users.CreateAsync(user)).Succeeded);
+            Assert.True((await users.AddLoginAsync(user, new UserLoginInfo(
+                TestExternalLoginHandler.SchemeName, "attacker-" + ProviderKey(email), "Test external provider"))).Succeeded);
         }
 
         await LinkProviderAsync(host, email);

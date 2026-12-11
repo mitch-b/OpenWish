@@ -53,7 +53,11 @@ else
                         <OpenWishIcon Name="people-fill" /> @UiText.Get("Web.Collaborative")
                     </span>
                 }
-                @if (_wishlist.IsPrivate)
+                @if (_wishlist is { IsPublicByLink: true, IsArchived: false })
+                {
+                    <span class="badge badge-private"><OpenWishIcon Name="globe" /> @UiText.Get("PublicWishlist.Visibility")</span>
+                }
+                else if (_wishlist.IsPrivate)
                 {
                     <span class="badge badge-private"><OpenWishIcon Name="lock" /> @UiText.Get("Web.OnlyYouCanSeeThisList")</span>
                 }
@@ -73,7 +77,7 @@ else
             <div class="hero-tools" role="group" aria-label="@UiText.Get("Web.ShareAndExport")">
                 <button id="copy-wishlist-link" class="btn btn-outline-secondary hero-tool" type="button" @onclick="ShareWishlist">
                     <OpenWishIcon Name="@(_linkCopied ? "check-lg" : "share")" />
-                    <span class="btn-text">@(_linkCopied ? UiText.Get("Web.LinkCopied") : UiText.Get("Web.CopyLink"))</span>
+                    <span class="btn-text">@(_linkCopied ? UiText.Get("Web.LinkCopied") : CanSharePublicLink ? UiText.Get("PublicWishlist.CopyLink") : UiText.Get("Web.CopyLink"))</span>
                     <span class="btn-short" aria-hidden="true">@(_linkCopied ? UiText.Get("Wishlist.CopiedShort") : UiText.Get("Wishlist.LinkShort"))</span>
                 </button>
                 @if (_items is { Count: > 0 })
@@ -1993,12 +1997,24 @@ else
         }
     }
 
+    private bool CanSharePublicLink => _isOwner && _wishlist is { IsPublicByLink: true, IsArchived: false };
+
+    private async Task<string> GetShareableUrlAsync()
+    {
+        if (CanSharePublicLink)
+        {
+            var link = await WishlistService.GetPublicLinkAsync(WishlistId, _currentUserId!);
+            return NavigationManager.ToAbsoluteUri(link.Path).AbsoluteUri;
+        }
+
+        return ShareableUrl.FromCurrentUri(NavigationManager.Uri);
+    }
+
     private async Task ShareWishlist()
     {
-        var wishlistUrl = ShareableUrl.FromCurrentUri(NavigationManager.Uri);
-
         try
         {
+            var wishlistUrl = await GetShareableUrlAsync();
             await JSRuntime.InvokeVoidAsync("navigator.clipboard.writeText", wishlistUrl);
             FeedbackMessage = UiText.Get("Web.WishlistURLCopiedToClipboard");
             _feedbackIsError = false;
@@ -2022,9 +2038,13 @@ else
             return;
         }
 
-        var text = WishlistText.Build(_wishlist.Name, _items, ShareableUrl.FromCurrentUri(NavigationManager.Uri));
         try
         {
+            var url = await GetShareableUrlAsync();
+            var items = CanSharePublicLink
+                ? _items.Where(item => !item.IsPrivate && !item.Deleted)
+                : _items;
+            var text = WishlistText.Build(_wishlist.Name, items, url);
             await JSRuntime.InvokeVoidAsync("openWishCopyText", text);
             FeedbackMessage = UiText.Get("Web.WishlistCopiedAsText");
             _feedbackIsError = false;

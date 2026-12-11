@@ -10,6 +10,7 @@
 @inject IFriendService FriendService
 @inject ICircleService CircleService
 @inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
 @inject IUserContextService UserContextService
 @inject ILogger<ManageWishlist> Logger
 @inject IEventService EventService
@@ -84,7 +85,11 @@ else
             <h2 class="h4">@UiText.Get("Web.WhoCanSeeThis")</h2>
 
             <div class="visibility-status">
-                @if (_wishlist.IsPrivate)
+                @if (_wishlist.IsPublicByLink)
+                {
+                    <span class="status-badge status-all"><OpenWishIcon Name="globe" /> @UiText.Get("PublicWishlist.Visibility")</span>
+                }
+                else if (_wishlist.IsPrivate)
                 {
                     <span class="status-badge status-private"><OpenWishIcon Name="lock" /> @UiText.Get("Web.Private")</span>
                 }
@@ -106,6 +111,40 @@ else
                 <a href="@DetailsSectionHref" class="manage-wishlist-change-link"
                    data-enhance-nav="@(RendererInfo.IsInteractive ? null : "false")">@UiText.Get("Web.ChangeVisibility")</a>
             </p>
+
+            @if (_publicLink is not null)
+            {
+                <div class="mb-4">
+                    <label for="public-wishlist-link" class="form-label fw-semibold">@UiText.Get("PublicWishlist.Link")</label>
+                    <input id="public-wishlist-link" class="form-control mb-2" value="@_publicLink" readonly />
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-primary" type="button" disabled="@(!RendererInfo.IsInteractive || _publicLinkBusy)"
+                                @onclick="CopyPublicLinkAsync">@UiText.Get("PublicWishlist.CopyLink")</button>
+                        <a class="btn btn-outline-secondary" href="@_publicLink" target="_blank" rel="noopener">@UiText.Get("PublicWishlist.PreviewLink")</a>
+                        <button class="btn btn-outline-secondary" type="button" disabled="@(!RendererInfo.IsInteractive || _publicLinkBusy)"
+                                @onclick="() => _confirmReplaceLink = true">@UiText.Get("PublicWishlist.ReplaceLink")</button>
+                    </div>
+                    @if (_confirmReplaceLink)
+                    {
+                        <div class="mt-2">
+                            <p>@UiText.Get("PublicWishlist.ReplaceWarning")</p>
+                            <button class="btn btn-outline-danger" type="button" disabled="@_publicLinkBusy"
+                                    @onclick="() => RefreshPublicLinkAsync(replace: true)">@UiText.Get("PublicWishlist.ConfirmReplace")</button>
+                            <button class="btn btn-link" type="button" disabled="@_publicLinkBusy"
+                                    @onclick="() => _confirmReplaceLink = false">@UiText.Get("Web.Cancel")</button>
+                        </div>
+                    }
+                </div>
+            }
+            @if (_publicLinkFeedback is not null)
+            {
+                <p role="status">@_publicLinkFeedback</p>
+            }
+            @if (_publicLink is null && _publicLinkFeedback is not null && _wishlist.IsPublicByLink && !_wishlist.IsArchived)
+            {
+                <button class="btn btn-outline-secondary mb-3" type="button" disabled="@(!RendererInfo.IsInteractive || _publicLinkBusy)"
+                        @onclick="() => RefreshPublicLinkAsync()">@UiText.Get("Web.TryAgain")</button>
+            }
 
             @if (_loadingFriendsWithAccess)
             {
@@ -480,6 +519,10 @@ else
     private WishlistModel? _wishlist;
     private WishlistDeleteDialog deleteDialog = null!;
     private bool _savingDetails;
+    private string? _publicLink;
+    private string? _publicLinkFeedback;
+    private bool _publicLinkBusy;
+    private bool _confirmReplaceLink;
     private string? _detailsStatusMessage;
     private string? _detailsErrorMessage;
     private bool _isDeleting;
@@ -525,6 +568,7 @@ else
 
     private string SharingSummary => _wishlist switch
     {
+        { IsPublicByLink: true } => UiText.Get("PublicWishlist.VisibilityHelp"),
         { IsPrivate: true } => UiText.Get("Web.OnlyYouCanSeeThisList2"),
         { IsFriendsOnly: true } => UiText.Get("Web.OnlyTheFriendsAndCirclesYouChooseCanSeeThisList"),
         _ => UiText.Get("Web.EveryoneInYourFriendListCanSeeThisList"),
@@ -548,7 +592,7 @@ else
 
             if (_isOwner)
             {
-                await Task.WhenAll(RefreshEventsAsync(), RefreshFriendsWithAccessAsync(), RefreshCirclesAsync());
+                await Task.WhenAll(RefreshEventsAsync(), RefreshFriendsWithAccessAsync(), RefreshCirclesAsync(), RefreshPublicLinkAsync());
             }
         }
         catch (UnauthorizedAccessException)
@@ -577,6 +621,55 @@ else
 
         _isOwner = _wishlist.OwnerId == _currentUserId;
         return Task.CompletedTask;
+    }
+
+    private async Task RefreshPublicLinkAsync(bool replace = false)
+    {
+        _publicLinkFeedback = null;
+        _confirmReplaceLink = false;
+        if (_wishlist is not { IsPublicByLink: true, IsArchived: false } || _currentUserId is null)
+        {
+            _publicLink = null;
+            return;
+        }
+
+        _publicLinkBusy = true;
+        try
+        {
+            var link = await WishlistService.GetPublicLinkAsync(WishlistId, _currentUserId, replace);
+            _publicLink = NavigationManager.ToAbsoluteUri(link.Path).AbsoluteUri;
+            if (replace)
+            {
+                _publicLinkFeedback = UiText.Get("PublicWishlist.LinkReplaced");
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or KeyNotFoundException or UnauthorizedAccessException)
+        {
+            _publicLink = null;
+            _publicLinkFeedback = UiText.Get("PublicWishlist.CouldNotLoadLink");
+        }
+        finally
+        {
+            _publicLinkBusy = false;
+        }
+    }
+
+    private async Task CopyPublicLinkAsync()
+    {
+        if (_publicLink is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("openWishCopyText", _publicLink);
+            _publicLinkFeedback = UiText.Get("Web.LinkCopied");
+        }
+        catch (JSException)
+        {
+            _publicLinkFeedback = UiText.Get("PublicWishlist.CopyManually");
+        }
     }
 
     private async Task RefreshCirclesAsync()
@@ -839,7 +932,7 @@ else
             _sharingStatusMessage = null;
             _sharingErrorMessage = null;
             _detailsStatusMessage = UiText.Get("Web.ChangesSaved");
-            await RefreshFriendsWithAccessAsync();
+            await Task.WhenAll(RefreshFriendsWithAccessAsync(), RefreshPublicLinkAsync());
         }
         catch (Exception ex)
         {

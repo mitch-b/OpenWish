@@ -154,6 +154,7 @@ else
     private string PrivacyLabel => Wishlist switch
     {
         { IsArchived: true } => UiText.Get("Web.OnlyYou"),
+        { IsPublicByLink: true } => UiText.Get("PublicWishlist.Visibility"),
         { IsPrivate: true } => UiText.Get("Web.Private"),
         { IsFriendsOnly: true } => HasEventAccess ? UiText.Get("Web.SpecificFriendsEvent") : UiText.Get("Web.SpecificFriends"),
         _ => HasEventAccess ? UiText.Get("Web.AllFriendsEvent") : UiText.Get("Web.AllFriends")
@@ -162,6 +163,7 @@ else
     private string PrivacyDescription => Wishlist switch
     {
         { IsArchived: true } => UiText.Get("Web.ArchivedOnlyYouCanSeeThisWishlistUntilYouRestoreIt"),
+        { IsPublicByLink: true } => UiText.Get("PublicWishlist.VisibilityHelp"),
         { IsPrivate: true } => UiText.Get("Web.PrivateOnlyYouAndPeopleYouShareItWithCanSeeIt"),
         { IsFriendsOnly: true } => HasEventAccess ? UiText.Get("Web.SharedWithSpecificFriendsAndEventMembers") : UiText.Get("Web.SharedWithSpecificFriends"),
         _ => HasEventAccess ? UiText.Get("Web.SharedWithAllFriendsAndEventMembers") : UiText.Get("Web.SharedWithAllFriends")
@@ -170,6 +172,7 @@ else
     private string PrivacyIcon => Wishlist switch
     {
         { IsArchived: true } => "lock",
+        { IsPublicByLink: true } => "globe",
         { IsPrivate: true } => "lock",
         { IsFriendsOnly: true } => "person-check",
         _ => "eye"

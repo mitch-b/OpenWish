@@ -38,6 +38,17 @@ public class WishlistHttpClientService(HttpClient httpClient) : IWishlistService
         response.EnsureSuccessStatusCode();
     }
 
+    public async Task<WishlistPublicLink> GetPublicLinkAsync(string publicId, string ownerId, bool replace = false)
+    {
+        var path = $"{BaseUrl}/{Uri.EscapeDataString(publicId)}/public-link";
+        using var response = replace
+            ? await _httpClient.PostAsJsonAsync(path, new { })
+            : await _httpClient.GetAsync(path);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<WishlistPublicLink>()
+            ?? throw new InvalidOperationException("Unable to deserialize the public link.");
+    }
+
     public async Task<WishlistModel> UpdateWishlistAsync(int id, WishlistModel wishlist)
     {
         var response = await _httpClient.PutAsJsonAsync($"{BaseUrl}/{id}", wishlist);

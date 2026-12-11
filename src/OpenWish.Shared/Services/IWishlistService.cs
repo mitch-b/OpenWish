@@ -32,6 +32,7 @@ public interface IWishlistService
     /// <returns>Collection of wishlist models owned by the user.</returns>
     Task<IEnumerable<WishlistModel>> GetUserWishlistsAsync(string userId, bool archived = false);
     Task SetWishlistArchivedAsync(string publicId, string userId, bool archived);
+    Task<WishlistPublicLink> GetPublicLinkAsync(string publicId, string ownerId, bool replace = false);
 
     /// <summary>Updates a wishlist by its internal ID.</summary>
     /// <param name="id">The internal wishlist ID.</param>

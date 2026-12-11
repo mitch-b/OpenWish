@@ -1247,6 +1247,7 @@ async function verifyOwnerJourney(browser, manifest, results) {
   if (await itemSearch.getAttribute("aria-controls") !== "wishlist-items") {
     throw new Error("Wishlist search does not identify the item results it filters.");
   }
+  await page.locator(".view-toggle button:enabled").first().waitFor({ state: "visible" });
   await itemSearch.fill("Dutch Oven");
   await page.getByRole("status").filter({ hasText: "1 of 3 wishlist items shown." })
     .waitFor({ state: "attached" });
@@ -1573,17 +1574,23 @@ async function verifyOwnerJourney(browser, manifest, results) {
       `Concurrent-delete comment creation returned ${commentResponse.status()}: ${await commentResponse.text()}`
     );
   }
-  const reservationResponse = await context.request.post(`${concurrentDeleteItemUrl}/reserve`, {
-    data: { isAnonymous: false }
-  });
-  if (!reservationResponse.ok()) {
-    throw new Error(
-      `Concurrent-delete reservation creation returned ${reservationResponse.status()}: ` +
-      `${await reservationResponse.text()}`
-    );
-  }
-  if (await reservationResponse.json() !== true) {
-    throw new Error("Concurrent-delete reservation creation did not reserve the item.");
+  const shopper = await browser.newContext();
+  try {
+    await login(shopper, "friend", friendEmail);
+    const reservationResponse = await shopper.request.post(`${concurrentDeleteItemUrl}/reserve`, {
+      data: { isAnonymous: false }
+    });
+    if (!reservationResponse.ok()) {
+      throw new Error(
+        `Concurrent-delete reservation creation returned ${reservationResponse.status()}: ` +
+        `${await reservationResponse.text()}`
+      );
+    }
+    if (await reservationResponse.json() !== true) {
+      throw new Error("Concurrent-delete reservation creation did not reserve the item.");
+    }
+  } finally {
+    await shopper.close();
   }
 
   const concurrentDeleteResponses = await Promise.all([
@@ -7569,6 +7576,89 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
   ] });
 }
 
+async function verifyPublicWishlist(browser, results) {
+  const owner = await browser.newContext({ locale: "en-US", viewport: { width: 1280, height: 900 } });
+  const guest = await browser.newContext({ ...devices["iPhone 13"], locale: "en-US" });
+  const otherGuest = await browser.newContext({ locale: "en-US" });
+  try {
+    await login(owner, "owner", ownerEmail);
+    const settings = await owner.newPage();
+    await settings.goto(`${baseUrl}/wishlists/new`);
+    const create = settings.locator('.new-wishlist-form button[type="submit"]:enabled');
+    await create.waitFor();
+    await settings.locator("#name").fill("Public birthday picks");
+    await settings.locator('label').filter({ has: settings.locator('input[value="public-by-link"]') }).click();
+    const reservations = settings.locator("#allow-guest-reservations");
+    const purchases = settings.locator("#allow-guest-purchases");
+    await purchases.waitFor();
+    if (!(await purchases.isDisabled()) || await reservations.isChecked()) {
+      throw new Error("Guest actions should start turned off.");
+    }
+    await reservations.check();
+    await purchases.check();
+    await create.click();
+    await settings.waitForURL(/\/wishlists\/[^/]+\/items\/new/);
+    const wishlistId = new URL(settings.url()).pathname.split("/")[2];
+
+    for (const data of [{ name: "Ceramic bowl" }, { name: "Private notebook", isPrivate: true }]) {
+      const response = await owner.request.post(`${baseUrl}/api/wishlists/${wishlistId}/items`, { data });
+      if (!response.ok()) {
+        throw new Error(`Creating a gift idea returned ${response.status()}.`);
+      }
+    }
+
+    await settings.goto(`${baseUrl}/wishlists/${wishlistId}/manage?section=sharing`);
+    const link = await settings.locator("#public-wishlist-link").inputValue();
+    const shopper = await guest.newPage();
+    await shopper.goto(link);
+    await shopper.getByRole("heading", { name: "Ceramic bowl" }).waitFor();
+    if (await shopper.getByText("Private notebook").count() || await shopper.locator("[data-shopping-status]").count()) {
+      throw new Error("The shared landing exposed hidden information.");
+    }
+
+    await shopper.getByRole("button", { name: "Show shopping status" }).click();
+    await shopper.getByRole("textbox", { name: "First name or nickname" }).fill("Morgan");
+    await shopper.getByRole("button", { name: /Reserve gift.*Ceramic bowl/ }).click();
+    await shopper.locator('[data-shopping-status="reserved"]').getByText("By you").waitFor();
+    await shopper.getByRole("button", { name: /Mark as bought.*Ceramic bowl/ }).click();
+    await shopper.locator('[data-shopping-status="bought"]').waitFor();
+    await shopper.screenshot({ path: path.join(evidenceDirectory, "public-wishlist-mobile.png"), fullPage: true });
+
+    const other = await otherGuest.newPage();
+    await other.goto(link);
+    if (await other.getByText("Morgan").count() || await other.locator("[data-shopping-status]").count()) {
+      throw new Error("A fresh visit revealed shopping details.");
+    }
+    await other.getByRole("button", { name: "Show shopping status" }).click();
+    await other.locator('[data-shopping-status="bought"]').getByText("Morgan").waitFor();
+
+    const [preview] = await Promise.all([
+      owner.waitForEvent("page"),
+      settings.locator(`a[href="${link}"]`).click()
+    ]);
+    await preview.getByText("You’re viewing the public version of your list.").waitFor();
+    if (await preview.locator("[data-shopping-status]").count() || await preview.getByRole("button", { name: "Show shopping status" }).count()) {
+      throw new Error("The signed-in owner could view shopping details.");
+    }
+    await preview.screenshot({ path: path.join(evidenceDirectory, "public-wishlist-preview.png"), fullPage: true });
+
+    await shopper.reload();
+    await shopper.getByRole("button", { name: "Show shopping status" }).click();
+    await shopper.getByRole("button", { name: /Undo bought status.*Ceramic bowl/ }).click();
+    await shopper.getByRole("button", { name: /Cancel reservation.*Ceramic bowl/ }).click();
+    await shopper.getByRole("button", { name: /Reserve gift.*Ceramic bowl/ }).waitFor();
+  } finally {
+    await owner.close();
+    await guest.close();
+    await otherGuest.close();
+  }
+  results.push({ scenario: "public-wishlist", assertions: [
+    "owners can create a public wishlist with independent guest action settings and preview its link",
+    "fresh opens and owner previews keep gift status hidden while shoppers can opt in",
+    "mobile guests can reserve, mark as bought, undo, and cancel with the same browser"
+  ] });
+}
+
 await fs.mkdir(evidenceDirectory, { recursive: true });
 await fs.mkdir(walkthroughDirectory, { recursive: true });
 
@@ -7605,7 +7695,7 @@ try {
 
   const selectedScenario = process.env.OPENWISH_BROWSER_SCENARIO;
   const shard = process.env.OPENWISH_BROWSER_SHARD;
-  if (selectedScenario && !["connected-app", "family-exchange", "first-match", "account-free-guests", "ukrainian-localization"].includes(selectedScenario)) {
+  if (selectedScenario && !["connected-app", "family-exchange", "first-match", "account-free-guests", "ukrainian-localization", "public-wishlist"].includes(selectedScenario)) {
     throw new Error(`Unknown browser scenario: ${selectedScenario}`);
   }
   if (shard && !["core", "independent"].includes(shard)) {
@@ -7617,6 +7707,7 @@ try {
   if (!selectedScenario && shard !== "core") {
     results.push(await runJourney("responsive-sweep", () => verifyResponsiveSweep(browser, { baseUrl, manifest, outputDirectory: evidenceDirectory })));
     await runJourney("ukrainian-localization", () => verifyUkrainianLocalization(browser, manifest, results));
+    await runJourney("public-wishlist", () => verifyPublicWishlist(browser, results));
     if (!shard) {
       // CI runs the shards on separate stacks; locally, let the per-IP sign-in
       // rate-limit window reset so the core shard starts from the same state.
@@ -7649,7 +7740,9 @@ try {
     await runJourney("registration-and-first-match", () => verifyFirstMatchOpening(browser, results));
     await runJourney("account-free-guests", () => verifyAccountFreeGuests(browser, results));
   }
-  if (selectedScenario === "ukrainian-localization") {
+  if (selectedScenario === "public-wishlist") {
+    await runJourney("public-wishlist", () => verifyPublicWishlist(browser, results));
+  } else if (selectedScenario === "ukrainian-localization") {
     await runJourney("ukrainian-localization", () => verifyUkrainianLocalization(browser, manifest, results));
   } else if (selectedScenario === "account-free-guests") {
     await runJourney("account-free-guests", () => verifyAccountFreeGuests(browser, results));

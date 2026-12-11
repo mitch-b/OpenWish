@@ -187,6 +187,8 @@
                 nameof(IdentityErrorDescriber.DuplicateEmail))).ToArray();
             if (errors.Length == 0)
             {
+                // Use the quota like a new registration would.
+                AccountEmails.TryAcquire(Input.Email);
                 RedirectToConfirmation();
             }
 

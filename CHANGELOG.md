@@ -8,8 +8,8 @@ All notable user-facing changes to OpenWish are documented here.
 
 ### Security
 
-- Confirmation and password reset emails are limited per address and per
-  server, and repeated sign-up, password reset, and confirmation requests from
+- Confirmation, email change, and password reset emails are limited per
+  address and per server, and repeated sign-up, password reset, and confirmation requests from
   one network address are slowed down.
 - Creating an account with an address that is already registered shows the
   same "Check your email" screen as a new address, and the confirmation and

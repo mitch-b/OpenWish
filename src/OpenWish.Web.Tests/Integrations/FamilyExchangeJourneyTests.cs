@@ -43,6 +43,7 @@ public sealed partial class FamilyExchangeJourneyTests(OpenWishAppFactory factor
         var registered = await client.PostAsync(registrationUrl, new FormUrlEncodedContent(fields));
         Assert.Equal(HttpStatusCode.Redirect, registered.StatusCode);
         Assert.Contains("RegisterConfirmation", registered.Headers.Location!.OriginalString);
+        await registrationHost.Services.WaitForAccountEmailsAsync();
         Assert.Equal(destination, QueryHelpers.ParseQuery(Assert.IsType<Uri>(sender.Link).Query)["returnUrl"]);
 
         using (var scope = registrationHost.Services.CreateScope())
@@ -61,6 +62,7 @@ public sealed partial class FamilyExchangeJourneyTests(OpenWishAppFactory factor
         resendFields.Add(new("Input.Email", email));
         var resent = await client.PostAsync(resendUrl, new FormUrlEncodedContent(resendFields));
         Assert.Equal(HttpStatusCode.OK, resent.StatusCode);
+        await registrationHost.Services.WaitForAccountEmailsAsync();
         var callback = Assert.IsType<Uri>(sender.Link);
         Assert.Equal(destination, QueryHelpers.ParseQuery(callback.Query)["returnUrl"]);
         var confirmation = await client.GetStringAsync(callback.PathAndQuery);

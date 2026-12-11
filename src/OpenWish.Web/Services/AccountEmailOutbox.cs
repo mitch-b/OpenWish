@@ -40,7 +40,7 @@ public sealed class AccountEmailOutbox(IServiceScopeFactory scopeFactory, ILogge
                 await using var scope = scopeFactory.CreateAsyncScope();
                 await email.Send(scope.ServiceProvider.GetRequiredService<IEmailSender<ApplicationUser>>());
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 logger.LogError(ex, "An account email could not be sent.");
             }

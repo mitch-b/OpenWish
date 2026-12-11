@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
 using OpenWish.Web.Services;
 using Xunit;
 
@@ -36,7 +35,7 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
             using var response = await SubmitAsync(browser, resend, "resend-email-confirmation", recipient.ToUpperInvariant());
             await AssertGenericResendAsync(response);
         }
-        Assert.Equal(3, MessagesTo(recipient).Length);
+        Assert.Equal(2, MessagesTo(recipient).Length);
 
         using var secondBrowser = CreateBrowser(host);
         using var secondRegistration = await SubmitAsync(secondBrowser, register, "register", confirmed);
@@ -57,7 +56,7 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
         Assert.Equal(successfulReset.StatusCode, suppressedReset.StatusCode);
         Assert.Equal(successfulReset.Headers.Location, suppressedReset.Headers.Location);
         Assert.Single(MessagesTo(confirmed), message => message.Body.Contains("Account/ResetPassword", StringComparison.Ordinal));
-        Assert.Equal(3, MessagesTo(recipient).Length);
+        Assert.Equal(2, MessagesTo(recipient).Length);
     }
 
     [Fact]
@@ -83,6 +82,24 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
 
         await browser.WaitForAccountEmailsAsync();
         Assert.Single(MessagesTo(recipient));
+    }
+
+    [Fact]
+    public async Task RecoveryRequests_UseTheQuotaWhetherOrNotTheAddressHasAnAccount()
+    {
+        await using var host = factory.WithWebHostBuilder(_ => { });
+        using var browser = CreateBrowser(host);
+        var address = $"unregistered-{Guid.NewGuid():N}@example.test";
+
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            using var reset = await SubmitAsync(browser, "Account/ForgotPassword", "forgot-password", address);
+            Assert.Equal(HttpStatusCode.Redirect, reset.StatusCode);
+        }
+
+        using var registration = await SubmitAsync(browser, "Account/Register", "register", address);
+        Assert.Equal(HttpStatusCode.Redirect, registration.StatusCode);
+        Assert.Empty(MessagesTo(address));
     }
 
     [Fact]
@@ -139,7 +156,7 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
 
     private static AccountBrowser CreateBrowser(WebApplicationFactory<Program> host) =>
         new(new(host.CreateClient(new() { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost/") })),
-            host.Services.GetRequiredService<AccountEmailOutbox>());
+            host.Services);
 
     private static async Task<HttpResponseMessage> SubmitAsync(AccountBrowser browser, string path, string form, string email)
     {
@@ -179,21 +196,13 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
     [GeneratedRegex("href=\"([^\"]+/Account/ConfirmEmail\\?[^\"]+)\"")]
     private static partial Regex ConfirmationLink();
 
-    private sealed class AccountBrowser(OpenWishBrowser browser, AccountEmailOutbox outbox) : IDisposable
+    private sealed class AccountBrowser(OpenWishBrowser browser, IServiceProvider services) : IDisposable
     {
         public HttpClient Client => browser.Client;
 
         public Task<string> GetPageAsync(string path) => browser.GetPageAsync(path);
 
-        public async Task WaitForAccountEmailsAsync()
-        {
-            var deadline = DateTime.UtcNow.AddSeconds(10);
-            while (outbox.PendingCount > 0)
-            {
-                Assert.True(DateTime.UtcNow < deadline, "Account emails were not sent in time.");
-                await Task.Delay(10);
-            }
-        }
+        public Task WaitForAccountEmailsAsync() => services.WaitForAccountEmailsAsync();
 
         public void Dispose() => browser.Dispose();
     }

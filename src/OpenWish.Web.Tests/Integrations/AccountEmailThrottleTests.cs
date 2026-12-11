@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using OpenWish.Web.Services;
 using Xunit;
 
@@ -60,6 +61,31 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
     }
 
     [Fact]
+    public async Task Registration_RespondsBeforeTheConfirmationEmailIsDelivered()
+    {
+        await using var host = factory.WithWebHostBuilder(_ => { });
+        using var browser = CreateBrowser(host);
+        var recipient = $"slow-mail-{Guid.NewGuid():N}@example.test";
+        var delivery = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        factory.Emails.DeliveryGate = delivery.Task;
+        try
+        {
+            using var response = await PostFormAsync(browser, "Account/Register", "register", recipient)
+                .WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Empty(MessagesTo(recipient));
+        }
+        finally
+        {
+            factory.Emails.DeliveryGate = Task.CompletedTask;
+            delivery.SetResult();
+        }
+
+        await browser.WaitForAccountEmailsAsync();
+        Assert.Single(MessagesTo(recipient));
+    }
+
+    [Fact]
     public async Task AccountEmailSubmissions_ShareAnIpLimitAndAllowNavigation()
     {
         await using var host = factory.WithWebHostBuilder(_ => { });
@@ -111,10 +137,18 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
     private CapturedEmail[] MessagesTo(string recipient) =>
         factory.Emails.Messages.Where(message => message.To == recipient).ToArray();
 
-    private static OpenWishBrowser CreateBrowser(WebApplicationFactory<Program> host) =>
-        new(host.CreateClient(new() { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost/") }));
+    private static AccountBrowser CreateBrowser(WebApplicationFactory<Program> host) =>
+        new(new(host.CreateClient(new() { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost/") })),
+            host.Services.GetRequiredService<AccountEmailOutbox>());
 
-    private static async Task<HttpResponseMessage> SubmitAsync(OpenWishBrowser browser, string path, string form, string email)
+    private static async Task<HttpResponseMessage> SubmitAsync(AccountBrowser browser, string path, string form, string email)
+    {
+        var response = await PostFormAsync(browser, path, form, email);
+        await browser.WaitForAccountEmailsAsync();
+        return response;
+    }
+
+    private static async Task<HttpResponseMessage> PostFormAsync(AccountBrowser browser, string path, string form, string email)
     {
         var fields = OpenWishBrowser.FormFields(await browser.GetPageAsync(path), form);
         fields.Add(new("Input.Email", email));
@@ -134,7 +168,7 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
         Assert.Contains("Verification email sent", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
     }
 
-    private static async Task ConfirmAsync(OpenWishBrowser browser, CapturedEmail message)
+    private static async Task ConfirmAsync(AccountBrowser browser, CapturedEmail message)
     {
         var link = ConfirmationLink().Match(message.Body);
         Assert.True(link.Success);
@@ -144,6 +178,25 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
 
     [GeneratedRegex("href=\"([^\"]+/Account/ConfirmEmail\\?[^\"]+)\"")]
     private static partial Regex ConfirmationLink();
+
+    private sealed class AccountBrowser(OpenWishBrowser browser, AccountEmailOutbox outbox) : IDisposable
+    {
+        public HttpClient Client => browser.Client;
+
+        public Task<string> GetPageAsync(string path) => browser.GetPageAsync(path);
+
+        public async Task WaitForAccountEmailsAsync()
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(10);
+            while (outbox.PendingCount > 0)
+            {
+                Assert.True(DateTime.UtcNow < deadline, "Account emails were not sent in time.");
+                await Task.Delay(10);
+            }
+        }
+
+        public void Dispose() => browser.Dispose();
+    }
 
     private sealed class TestClock : TimeProvider
     {

@@ -176,6 +176,8 @@ else
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddSingleton(new AccountEmailThrottle(TimeProvider.System));
+builder.Services.AddSingleton<AccountEmailOutbox>();
+builder.Services.AddHostedService(services => services.GetRequiredService<AccountEmailOutbox>());
 builder.Services.Configure<RequestLocalizationOptions>(OpenWishLocalization.Configure);
 builder.Services.AddRateLimiter(options =>
 {

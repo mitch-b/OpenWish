@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using OpenWish.Web.Services;
 using Xunit;
 
 namespace OpenWish.Web.Tests.Integrations;
@@ -145,6 +147,12 @@ public sealed partial class LanguageSelectionTests(OpenWishAppFactory factory)
             }));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var outbox = isolated.Services.GetRequiredService<AccountEmailOutbox>();
+        for (var wait = 0; outbox.PendingCount > 0 && wait < 1000; wait++)
+        {
+            await Task.Delay(10);
+        }
+
         var confirmation = Assert.Single(factory.Emails.Messages, message => message.To == email);
         Assert.Equal("Підтвердьте свою електронну адресу", confirmation.Subject);
         Assert.Contains("<html lang=\"uk\">", confirmation.Body, StringComparison.Ordinal);

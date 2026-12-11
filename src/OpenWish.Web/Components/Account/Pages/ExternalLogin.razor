@@ -15,7 +15,6 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
 @inject IUserStore<ApplicationUser> UserStore
-@inject AccountEmailThrottle AccountEmails
 @inject AccountEmailOutbox AccountEmailOutbox
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
@@ -345,14 +344,7 @@
                 !string.IsNullOrWhiteSpace(email) &&
                 !await UserManager.IsEmailConfirmedAsync(user))
             {
-                if (!await SendConfirmationLinkAsync(user, email))
-                {
-                    RedirectManager.RedirectToWithStatus(
-                        "Account/Login",
-                        "Error: " + UiText.Get("Web.TooManyEmailRequestsTryAgainLater"),
-                        HttpContext);
-                }
-
+                await SendConfirmationLinkAsync(user, email);
                 RedirectManager.RedirectTo(
                     "Account/RegisterConfirmation",
                     new() { ["email"] = email, ["returnUrl"] = ReturnUrl });
@@ -369,11 +361,16 @@
         RedirectManager.RedirectTo(ReturnUrl);
     }
 
-    private async Task<bool> SendConfirmationLinkAsync(ApplicationUser user, string email)
+    private async Task SendConfirmationLinkAsync(ApplicationUser user, string email)
     {
-        if (!AccountEmails.TryAcquire(email, HttpContext.Connection.RemoteIpAddress))
+        using var ticket = AccountEmailOutbox.TryAdmit(email, HttpContext.Connection.RemoteIpAddress);
+        if (ticket is null)
         {
-            return false;
+            // The account stays unconfirmed; signing in with the provider again sends a new link.
+            RedirectManager.RedirectToWithStatus(
+                "Account/Login",
+                "Error: " + UiText.Get("Web.TooManyEmailRequestsTryAgainLater"),
+                HttpContext);
         }
 
         var userId = await UserManager.GetUserIdAsync(user);
@@ -388,8 +385,7 @@
                 ["code"] = code,
                 ["returnUrl"] = ReturnUrl
             });
-        AccountEmailOutbox.Enqueue(sender => sender.SendConfirmationLinkAsync(user, email, callbackUrl));
-        return true;
+        ticket.Send(sender => sender.SendConfirmationLinkAsync(user, email, callbackUrl));
     }
 
     private ApplicationUser CreateUser()

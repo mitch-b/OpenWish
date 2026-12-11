@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using OpenWish.Data.Entities;
 using OpenWish.Web.Services;
 using Xunit;
@@ -140,6 +141,24 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
     }
 
     [Fact]
+    public async Task Registration_ThatFailsValidationDoesNotUseTheQuota()
+    {
+        await using var host = factory.WithWebHostBuilder(_ => { });
+        using var browser = CreateBrowser(host);
+        var address = $"weak-password-{Guid.NewGuid():N}@example.test";
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            using var rejected = await SubmitAsync(browser, "Account/Register", "register", address, "abcdefgh");
+            Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
+            Assert.DoesNotContain("send another account email right now", WebUtility.HtmlDecode(await rejected.Content.ReadAsStringAsync()), StringComparison.Ordinal);
+        }
+
+        using var registration = await SubmitAsync(browser, "Account/Register", "register", address);
+        Assert.Equal(HttpStatusCode.Redirect, registration.StatusCode);
+        Assert.Single(MessagesTo(address));
+    }
+
+    [Fact]
     public async Task AccountEmailSubmissions_ShareAnIpLimitAndAllowNavigation()
     {
         await using var host = WithSourceLimit(50);
@@ -237,14 +256,38 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
     }
 
     [Fact]
-    public void CanAcquire_ReportsTheLimitWithoutUsingTheQuota()
+    public void ReleasedReservations_ReturnTheirQuota()
     {
         var throttle = new AccountEmailThrottle(new TestClock(), new() { HourlyLimitPerSource = 1 });
         var source = IPAddress.Parse("203.0.113.10");
-        Assert.True(throttle.CanAcquire("one@example.test", source));
-        Assert.True(throttle.CanAcquire("one@example.test", source));
-        Assert.True(throttle.TryAcquire("one@example.test", source));
-        Assert.False(throttle.CanAcquire("two@example.test", source));
+        var reservation = Assert.IsType<AccountEmailThrottle.Reservation>(throttle.TryReserve("one@example.test", source));
+        Assert.Null(throttle.TryReserve("two@example.test", source));
+
+        reservation.Release();
+        reservation.Release();
+        Assert.True(throttle.TryAcquire("two@example.test", source));
+        Assert.False(throttle.TryAcquire("three@example.test", source));
+    }
+
+    [Fact]
+    public void Admission_RefusesWhenTheQueueIsFullAndFreesUnusedSpace()
+    {
+        var throttle = new AccountEmailThrottle(new TestClock(), new() { HourlyLimit = 500, HourlyLimitPerSource = 500 });
+        var outbox = new AccountEmailOutbox(
+            new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            throttle,
+            NullLogger<AccountEmailOutbox>.Instance);
+        var source = IPAddress.Parse("203.0.113.10");
+        var tickets = Enumerable.Range(0, AccountEmailOutbox.Capacity)
+            .Select(index => Assert.IsType<AccountEmailTicket>(outbox.TryAdmit($"queued-{index}@example.test", source)))
+            .ToList();
+
+        Assert.Null(outbox.TryAdmit("refused@example.test", source));
+        tickets[0].Send(_ => Task.CompletedTask);
+        tickets[1].Dispose();
+        tickets[2].Cancel();
+        Assert.Equal(AccountEmailOutbox.Capacity - 2, outbox.PendingCount);
+        Assert.NotNull(outbox.TryAdmit("admitted@example.test", source));
     }
 
     private WebApplicationFactory<Program> WithSourceLimit(int limit) =>
@@ -258,20 +301,19 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
         new(new(host.CreateClient(new() { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost/") })),
             host.Services);
 
-    private static async Task<HttpResponseMessage> SubmitAsync(AccountBrowser browser, string path, string form, string email)
+    private static async Task<HttpResponseMessage> SubmitAsync(AccountBrowser browser, string path, string form, string email, string password = "OpenWish-Test-42!")
     {
-        var response = await PostFormAsync(browser, path, form, email);
+        var response = await PostFormAsync(browser, path, form, email, password);
         await browser.WaitForAccountEmailsAsync();
         return response;
     }
 
-    private static async Task<HttpResponseMessage> PostFormAsync(AccountBrowser browser, string path, string form, string email)
+    private static async Task<HttpResponseMessage> PostFormAsync(AccountBrowser browser, string path, string form, string email, string password = "OpenWish-Test-42!")
     {
         var fields = OpenWishBrowser.FormFields(await browser.GetPageAsync(path), form);
         fields.Add(new("Input.Email", email));
         if (form == "register")
         {
-            const string password = "OpenWish-Test-42!";
             fields.Add(new("Input.Password", password));
             fields.Add(new("Input.ConfirmPassword", password));
         }

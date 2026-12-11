@@ -11,7 +11,7 @@ public sealed class AccountEmailThrottle
     public const string SubmissionPolicy = "account-email-submissions";
     private const int RecipientLimit = 3;
     private static readonly TimeSpan _window = TimeSpan.FromHours(1);
-    private readonly Queue<(long SentAt, string Recipient, string Source)> _attempts = new();
+    private readonly LinkedList<Attempt> _attempts = new();
     private readonly object _lock = new();
     private readonly TimeProvider _timeProvider;
     private readonly int _instanceLimit;
@@ -33,13 +33,14 @@ public sealed class AccountEmailThrottle
         _logger = logger ?? NullLogger<AccountEmailThrottle>.Instance;
     }
 
-    /// <summary>Reports whether an email to this recipient from this source would currently be allowed, without using the quota.</summary>
-    public bool CanAcquire(string email, IPAddress? source) => Check(email, source, reserve: false);
-
     /// <summary>Uses one email from the hourly quotas, or returns false when a limit has been reached.</summary>
-    public bool TryAcquire(string email, IPAddress? source) => Check(email, source, reserve: true);
+    public bool TryAcquire(string email, IPAddress? source) => TryReserve(email, source) is not null;
 
-    private bool Check(string email, IPAddress? source, bool reserve)
+    /// <summary>
+    /// Uses one email from the hourly quotas, or returns null when a limit has been reached. Release the
+    /// reservation if the request turns out to ask for nothing, such as a registration that fails validation.
+    /// </summary>
+    public Reservation? TryReserve(string email, IPAddress? source)
     {
         // Count the mailbox that SMTP delivers to, so display-name variants share one quota.
         var mailbox = MailAddress.TryCreate(email.Trim(), out var address) ? address.Address : email.Trim();
@@ -48,9 +49,9 @@ public sealed class AccountEmailThrottle
         lock (_lock)
         {
             var now = _timeProvider.GetTimestamp();
-            while (_attempts.TryPeek(out var oldest) && _timeProvider.GetElapsedTime(oldest.SentAt, now) >= _window)
+            while (_attempts.First is { } oldest && _timeProvider.GetElapsedTime(oldest.Value.SentAt, now) >= _window)
             {
-                _attempts.Dequeue();
+                _attempts.RemoveFirst();
             }
 
             if (_attempts.Count < _instanceLimit)
@@ -62,7 +63,7 @@ public sealed class AccountEmailThrottle
             if (_attempts.Count(attempt => attempt.Source == sourceKey) >= _sourceLimit ||
                 _attempts.Count(attempt => attempt.Recipient == recipient) >= RecipientLimit)
             {
-                return false;
+                return null;
             }
 
             if (_attempts.Count >= _instanceLimit)
@@ -75,15 +76,22 @@ public sealed class AccountEmailThrottle
                         _instanceLimit);
                 }
 
-                return false;
+                return null;
             }
 
-            if (reserve)
+            return new Reservation(this, _attempts.AddLast(new Attempt(now, recipient, sourceKey)));
+        }
+    }
+
+    private void Release(LinkedListNode<Attempt> attempt)
+    {
+        lock (_lock)
+        {
+            // The attempt may already have expired out of the window.
+            if (attempt.List is not null)
             {
-                _attempts.Enqueue((now, recipient, sourceKey));
+                _attempts.Remove(attempt);
             }
-
-            return true;
         }
     }
 
@@ -109,4 +117,18 @@ public sealed class AccountEmailThrottle
         Array.Clear(bytes, 8, 8);
         return new IPAddress(bytes) + "/64";
     }
+
+    public sealed class Reservation
+    {
+        private readonly AccountEmailThrottle _throttle;
+        private readonly LinkedListNode<Attempt> _attempt;
+
+        internal Reservation(AccountEmailThrottle throttle, LinkedListNode<Attempt> attempt) =>
+            (_throttle, _attempt) = (throttle, attempt);
+
+        /// <summary>Returns this request's share of the quotas.</summary>
+        public void Release() => _throttle.Release(_attempt);
+    }
+
+    internal sealed record Attempt(long SentAt, string Recipient, string Source);
 }

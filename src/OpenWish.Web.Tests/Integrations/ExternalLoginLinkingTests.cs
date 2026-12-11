@@ -33,6 +33,14 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
             Assert.Equal(HttpStatusCode.Redirect, (await RegisterAsync(attacker, email)).StatusCode);
         }
 
+        // The attacker also attaches a provider account of their own.
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            Assert.True((await users.AddLoginAsync((await users.FindByEmailAsync(email))!, new UserLoginInfo(
+                TestExternalLoginHandler.SchemeName, "attacker-" + ProviderKey(email), "Test external provider"))).Succeeded);
+        }
+
         var before = await FindUserAsync(host, email);
         Assert.False(before.EmailConfirmed);
         Assert.NotNull(before.PasswordHash);

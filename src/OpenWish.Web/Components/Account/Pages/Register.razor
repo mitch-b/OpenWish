@@ -16,7 +16,6 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @attribute [EnableRateLimiting(AccountEmailThrottle.SubmissionPolicy)]
 
-@inject AccountEmailThrottle AccountEmails
 @inject AccountEmailOutbox AccountEmailOutbox
 @inject ILogger<Register> Logger
 @inject NavigationManager NavigationManager
@@ -107,6 +106,7 @@
 
 @code {
     private IEnumerable<IdentityError>? identityErrors;
+    private bool emailLimitReached;
     private string? inviterUserId;
     private bool _isInvitedRegistration;
     private InputModel _input = new();
@@ -131,7 +131,9 @@
     [SupplyParameterFromQuery(Name = "invite")]
     private string? Invite { get; set; }
 
-    private string? Message => identityErrors is null ? null : $"Error: {string.Join(", ", identityErrors.Select(error => error.Description))}";
+    private string? Message => emailLimitReached
+        ? "Error: " + UiText.Get("Web.TooManyEmailRequestsTryAgainLater")
+        : identityErrors is null ? null : $"Error: {string.Join(", ", identityErrors.Select(error => error.Description))}";
 
     protected override void OnInitialized()
     {
@@ -172,6 +174,15 @@
     public async Task RegisterUser(EditContext editContext)
     {
         Input.Email = Input.Email.Trim();
+        // Reserve before creating the account, so a refused request leaves nothing half-registered
+        // and looks the same whether or not the address is already registered.
+        using var ticket = AccountEmailOutbox.TryAdmit(Input.Email, HttpContext.Connection.RemoteIpAddress);
+        if (ticket is null)
+        {
+            emailLimitReached = true;
+            return;
+        }
+
         var user = CreateUser();
 
         await UserStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
@@ -187,11 +198,12 @@
                 nameof(IdentityErrorDescriber.DuplicateEmail))).ToArray();
             if (errors.Length == 0)
             {
-                // Use the quota like a new registration would.
-                AccountEmails.TryAcquire(Input.Email);
+                // Keep the quota used, like a new registration.
                 RedirectToConfirmation();
             }
 
+            // A registration that fails validation asks for no email, so it shouldn't use the quota.
+            ticket.Cancel();
             identityErrors = errors;
             return;
         }
@@ -199,17 +211,14 @@
         Logger.LogInformation("User created a new account with password.");
 
         var userId = await UserManager.GetUserIdAsync(user);
-        if (AccountEmails.TryAcquire(Input.Email))
-        {
-            var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
-            code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-            var callbackUrl = NavigationManager.GetUriWithQueryParameters(
-                BaseUriService.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
-                new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code, ["returnUrl"] = ReturnUrl });
+        var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
+        code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
+        var callbackUrl = NavigationManager.GetUriWithQueryParameters(
+            BaseUriService.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
+            new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code, ["returnUrl"] = ReturnUrl });
 
-            var email = Input.Email;
-            AccountEmailOutbox.Enqueue(sender => sender.SendConfirmationLinkAsync(user, email, callbackUrl));
-        }
+        var email = Input.Email;
+        ticket.Send(sender => sender.SendConfirmationLinkAsync(user, email, callbackUrl));
 
         // If registration is from an invite, create the friendship
         if (!string.IsNullOrEmpty(inviterUserId))

@@ -123,6 +123,19 @@ OpenWishSettings__EmailConfig__SmtpPass=your-app-password
 OpenWishSettings__EmailConfig__SmtpFrom=noreply@yourdomain.com
 ```
 
+Confirmation, email change, and password reset emails are limited per hour.
+Each address gets at most 3, each network address (or IPv6 /64) can trigger
+`HourlyLimitPerSource` (default 5), and the whole server sends at most
+`HourlyLimit` (default 200). A request over a limit is refused with a
+"try again later" message rather than queued, and reaching the server limit
+logs a warning. Raise the limits if many people sign up from one network at
+once:
+
+```bash
+OpenWishSettings__AccountEmails__HourlyLimit=200
+OpenWishSettings__AccountEmails__HourlyLimitPerSource=5
+```
+
 **Important**: 
 - **SMTP is required for first account registration**. The confirmation email is sent before account activation is complete.
 - Use application-specific passwords, not your Gmail password. See [Gmail App Passwords](https://myaccount.google.com/apppasswords).

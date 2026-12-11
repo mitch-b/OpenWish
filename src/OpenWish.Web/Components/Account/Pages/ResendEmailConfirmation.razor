@@ -12,7 +12,6 @@
 @inject UserManager<ApplicationUser> UserManager
 @attribute [EnableRateLimiting(AccountEmailThrottle.SubmissionPolicy)]
 
-@inject AccountEmailThrottle AccountEmails
 @inject AccountEmailOutbox AccountEmailOutbox
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
@@ -79,13 +78,19 @@
 
     private async Task OnValidSubmitAsync()
     {
-        message = UiText.Get("Web.VerificationEmailSentPleaseCheckYourEmail");
+        // Every request uses the quota before the account lookup, so the limit message appears
+        // whether or not the address has an account.
+        using var ticket = AccountEmailOutbox.TryAdmit(Input.Email, HttpContext.Connection.RemoteIpAddress);
+        if (ticket is null)
+        {
+            message = "Error: " + UiText.Get("Web.TooManyEmailRequestsTryAgainLater");
+            return;
+        }
 
-        // Every request uses the quota, so exhausting it can't reveal which addresses have accounts.
-        var permitted = AccountEmails.TryAcquire(Input.Email);
+        message = UiText.Get("Web.VerificationEmailSentPleaseCheckYourEmail");
         var user = await UserManager.FindByEmailAsync(Input.Email.Trim());
         var email = user?.Email;
-        if (!permitted || user is null || string.IsNullOrWhiteSpace(email) || await UserManager.IsEmailConfirmedAsync(user))
+        if (user is null || string.IsNullOrWhiteSpace(email) || await UserManager.IsEmailConfirmedAsync(user))
         {
             return;
         }
@@ -96,7 +101,7 @@
         var callbackUrl = NavigationManager.GetUriWithQueryParameters(
             BaseUriService.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
             new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code, ["returnUrl"] = ReturnUrl });
-        AccountEmailOutbox.Enqueue(sender => sender.SendConfirmationLinkAsync(user, email, callbackUrl));
+        ticket.Send(sender => sender.SendConfirmationLinkAsync(user, email, callbackUrl));
     }
 
     private sealed class InputModel

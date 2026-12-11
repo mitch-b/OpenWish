@@ -65,7 +65,7 @@ else
                     }
                     @if (Event.Budget is > 0)
                     {
-                        <span><OpenWishIcon Name="cash" /> @UiText.Get("Event.CardBudget", UiText.Money(Event.Budget.Value))</span>
+                        <span><OpenWishIcon Name="cash" /> @UiText.Get("Event.CardBudget", UiText.Money(Event.Budget.Value, Event.BudgetCurrency))</span>
                     }
                 </div>
             }

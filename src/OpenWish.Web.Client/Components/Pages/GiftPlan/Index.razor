@@ -6,6 +6,7 @@
 @using OpenWish.Web.Client.Components.Shared
 
 @inject IGiftPlanService GiftPlanService
+@inject CurrencySettings CurrencyOptions
 @inject IUserContextService UserContextService
 @inject ILogger<Index> Logger
 @inject IJSRuntime JSRuntime
@@ -83,8 +84,8 @@
                     </div>
                     <div>
                         <dt>@UiText.Get("Web.EstimatedTotal")</dt>
-                        <dd data-testid="gift-plan-total">@UiText.Money(_plan.Total)</dd>
-                        <dd class="plan-note">@UiText.Get("GiftPlan.AmountRemaining", UiText.Money(_plan.ToBuyTotal))</dd>
+                        <dd data-testid="gift-plan-total">@UiText.MoneyTotals(_plan.Totals, CurrencyOptions.DefaultCurrency)</dd>
+                        <dd class="plan-note">@UiText.Get("GiftPlan.AmountRemaining", UiText.MoneyTotals(_plan.ToBuyTotals, CurrencyOptions.DefaultCurrency))</dd>
                         @if (_plan.UnpricedCount > 0)
                         {
                             <dd class="plan-note">@UnpricedText(_plan.UnpricedCount)</dd>
@@ -173,13 +174,14 @@
                                 <h3 id="@RecipientId(recipient)">@recipient.RecipientName</h3>
                                 <p class="plan-recipient-meta">
                                     @UiText.Plural("Count.Gifts", recipient.Items.Count)
-                                    &middot; @UiText.Money(recipient.Total)
+                                    &middot; @UiText.MoneyTotals(recipient.Totals, CurrencyOptions.DefaultCurrency)
                                     @if (budget is { } limit)
                                     {
-                                        <span class="@(recipient.Total > limit ? "plan-recipient-over" : null)" data-testid="gift-plan-recipient-budget">
-                                            @(recipient.Total > limit
-                                                ? UiText.Get("Web.OverTheBudget", UiText.Money(recipient.Total - limit), UiText.Money(limit))
-                                                : UiText.Get("Web.LeftOf", UiText.Money(limit - recipient.Total), UiText.Money(limit)))
+                                        var subtotal = CurrencyTotal.For(recipient.Totals, limit.Currency);
+                                        <span class="@(subtotal > limit.Amount ? "plan-recipient-over" : null)" data-testid="gift-plan-recipient-budget">
+                                            @(subtotal > limit.Amount
+                                                ? UiText.Get("Web.OverTheBudget", UiText.Money(subtotal - limit.Amount, limit.Currency), UiText.Money(limit.Amount, limit.Currency))
+                                                : UiText.Get("Web.LeftOf", UiText.Money(limit.Amount - subtotal, limit.Currency), UiText.Money(limit.Amount, limit.Currency)))
                                         </span>
                                     }
                                     @if (recipient.UnpricedCount > 0)
@@ -199,7 +201,7 @@
                                 @if (RecipientOverall(recipient).ToBuyCount > 0)
                                 {
                                     <button type="button" class="btn btn-outline-secondary btn-sm plan-recipient-copy" data-testid="gift-plan-copy-person"
-                                            data-copy-text="@GiftPlanText.BuildForRecipient(RecipientOverall(recipient), _now)"
+                                            data-copy-text="@GiftPlanText.BuildForRecipient(RecipientOverall(recipient), _now, CurrencyOptions.DefaultCurrency)"
                                             disabled="@(_busyKey is not null || !RendererInfo.IsInteractive)" @onclick="() => CopyRecipientAsync(recipient)">
                                         <OpenWishIcon Name="clipboard" /> @(_copiedRecipientKey == RecipientKey(recipient) ? UiText.Get("Web.Copied") : UiText.Get("Web.CopyList"))
                                         <span class="visually-hidden"> @UiText.Get("Web.OfGiftsStillToBuyFor") @recipient.RecipientName</span>
@@ -221,7 +223,7 @@
                                     <div class="plan-item-main">
                                         <div class="plan-item-heading">
                                             <a class="plan-item-name" href="/wishlists/@item.WishlistPublicId">@item.ItemName</a>
-                                            <span class="plan-price">@(item.Price is { } price ? UiText.Money(price) : UiText.Get("Web.NoPrice"))</span>
+                                            <span class="plan-price">@(item.Price is { } price ? UiText.Money(price, item.PriceCurrency) : UiText.Get("Web.NoPrice"))</span>
                                         </div>
                                         <small class="plan-item-meta">
                                             @item.WishlistName
@@ -253,7 +255,7 @@
                                             @if (item.IsOverBudget)
                                             {
                                                 <span class="plan-status plan-status-warning" data-testid="gift-plan-over-budget">
-                                                    <OpenWishIcon Name="exclamation-triangle" /> @UiText.Get("GiftPlan.OverEventBudget", UiText.Money(item.EventBudget!.Value), item.EventName)
+                                                    <OpenWishIcon Name="exclamation-triangle" /> @UiText.Get("GiftPlan.OverEventBudget", UiText.Money(item.EventBudget!.Value, item.EventBudgetCurrency), item.EventName)
                                                 </span>
                                             }
                                         </div>
@@ -348,7 +350,7 @@
                                             <small>@UiText.Get("Web.MarkedBought") @item.PurchasedOn!.Value.ToLocalTime().ToString(UiText.Get("Date.ShortDate"))</small>
                                         </div>
                                         <div class="plan-item-side">
-                                            <span class="plan-price">@(item.Price is { } price ? UiText.Money(price) : UiText.Get("Web.NoPrice"))</span>
+                                            <span class="plan-price">@(item.Price is { } price ? UiText.Money(price, item.PriceCurrency) : UiText.Get("Web.NoPrice"))</span>
                                         </div>
                                     </li>
                                 }
@@ -398,7 +400,7 @@
     private GiftPlanRecipientModel RecipientOverall(GiftPlanRecipientModel recipient) =>
         _plan?.Recipients.FirstOrDefault(r => r.Items.Any(i => KeyOf(i) == KeyOf(recipient.Items[0]))) ?? recipient;
 
-    private string ShoppingListText => _plan is null ? string.Empty : GiftPlanText.Build(_plan, _now);
+    private string ShoppingListText => _plan is null ? string.Empty : GiftPlanText.Build(_plan, _now, CurrencyOptions.DefaultCurrency);
 
     private static string ElementIdFor(string prefix, GiftPlanItemModel item) =>
         $"plan-{prefix}-" + new string(KeyOf(item).Where(char.IsLetterOrDigit).ToArray());
@@ -704,12 +706,13 @@
         item.IsWrapped ? "is-wrapped" : item.IsPurchased ? "is-bought" : "is-to-buy";
 
     // A per-person budget only makes sense when every gift for them belongs to the same budgeted occasion.
-    private static decimal? RecipientBudget(GiftPlanRecipientModel recipient)
+    private static (decimal Amount, string? Currency)? RecipientBudget(GiftPlanRecipientModel recipient)
     {
         var first = recipient.Items[0];
         return first.EventBudget is { } budget && first.EventPublicId is { } eventId &&
-               recipient.Items.All(item => item.EventPublicId == eventId && item.EventBudget == budget)
-            ? budget
+               recipient.Items.All(item => item.EventPublicId == eventId && item.EventBudget == budget &&
+                   Currencies.Stored(item.EventBudgetCurrency) == Currencies.Stored(first.EventBudgetCurrency))
+            ? (budget, first.EventBudgetCurrency)
             : null;
     }
 

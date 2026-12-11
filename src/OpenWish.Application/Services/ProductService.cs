@@ -40,17 +40,19 @@ public partial class ProductService : IProductService
     private readonly HttpClient _client;
     private readonly ILogger<ProductService> _logger;
     private readonly ProductLookupCache? _cache;
+    private readonly string? _defaultCurrency;
 
     static ProductService()
     {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
     }
 
-    public ProductService(IHttpClientFactory httpClientFactory, ILogger<ProductService> logger, ProductLookupCache? cache = null)
+    public ProductService(IHttpClientFactory httpClientFactory, ILogger<ProductService> logger, ProductLookupCache? cache = null, CurrencySettings? currencies = null)
     {
         _client = httpClientFactory.CreateClient("ProductHttpClient");
         _logger = logger;
         _cache = cache;
+        _defaultCurrency = currencies?.DefaultCurrency;
     }
 
     /// <summary>
@@ -306,7 +308,7 @@ public partial class ProductService : IProductService
             return null;
         }
 
-        var details = ProductPageParser.Parse(page.Html, page.Uri);
+        var details = ProductPageParser.Parse(page.Html, page.Uri, _defaultCurrency);
         if (details.IsBlocked)
         {
             page.Reason = "bot check";
@@ -337,6 +339,7 @@ public partial class ProductService : IProductService
             Name = pageName,
             Description = description,
             Price = details.Price,
+            PriceCurrency = details.PriceCurrency,
             ImageUrl = imageUrl,
             Url = pageUri.AbsoluteUri,
             StoreName = storeName

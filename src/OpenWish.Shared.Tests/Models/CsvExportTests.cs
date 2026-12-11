@@ -45,9 +45,9 @@ public class CsvExportTests
         };
 
         Assert.Equal(
-            "Idea,Price,Where to buy,Link,Priority,Most wanted,Notes\r\n" +
-            "\"Skillet, cast iron\",38.00,Shop,https://example.com/s,High,Yes,12 inch\r\n" +
-            "Apron,,,,,,\r\n",
+            "Idea,Price,Where to buy,Link,Priority,Most wanted,Notes,Currency\r\n" +
+            "\"Skillet, cast iron\",38.00,Shop,https://example.com/s,High,Yes,12 inch,USD\r\n" +
+            "Apron,,,,,,,\r\n",
             WishlistCsv.Build(items));
     }
 
@@ -76,10 +76,10 @@ public class CsvExportTests
         };
 
         Assert.Equal(
-            "Recipient,Gift,Price,Budget,Status,Occasion,Occasion date,Wishlist,Link\r\n" +
-            "Sooner,Mug,,,Bought,,2026-11-04,Kitchen,\r\n" +
-            "Sooner,Pan,,,Wrapped,,2026-11-04,Kitchen,https://example.com/p\r\n" +
-            "Later,Scarf,20.00,25.00,To buy,Party,2026-12-01,Winter,\r\n",
+            "Recipient,Gift,Price,Budget,Status,Occasion,Occasion date,Wishlist,Link,Price currency,Budget currency\r\n" +
+            "Sooner,Mug,,,Bought,,2026-11-04,Kitchen,,,\r\n" +
+            "Sooner,Pan,,,Wrapped,,2026-11-04,Kitchen,https://example.com/p,,\r\n" +
+            "Later,Scarf,20.00,25.00,To buy,Party,2026-12-01,Winter,,USD,USD\r\n",
             GiftPlanCsv.Build(plan, _now));
     }
 
@@ -104,9 +104,9 @@ public class CsvExportTests
         var csv = EventsCsv.Build(events);
 
         Assert.Equal(
-            "Event,Date,Budget,Gift exchange,Names drawn,Organizer,Description\r\n" +
-            "Birthday,2026-11-06,,No,No,AlexDemo,Cake\r\n" +
-            "Family exchange,2026-11-21,40.00,Yes,Yes,,\r\n",
+            "Event,Date,Budget,Gift exchange,Names drawn,Organizer,Description,Budget currency\r\n" +
+            "Birthday,2026-11-06,,No,No,AlexDemo,Cake,\r\n" +
+            "Family exchange,2026-11-21,40.00,Yes,Yes,,,USD\r\n",
             csv);
         Assert.DoesNotContain("@", csv);
     }

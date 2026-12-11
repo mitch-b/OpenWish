@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using OpenWish.Shared.Models;
 
 namespace OpenWish.Shared.Products;
 
@@ -62,6 +63,9 @@ public static partial class ProductLink
 
     [GeneratedRegex(@"\d{1,3}(?:[.,\s\u00A0\u202F']\d{3})+(?:[.,]\d{1,2})?(?!\d)|\d+(?:[.,]\d{1,2})?(?!\d)")]
     private static partial Regex PriceTokenRegex();
+
+    [GeneratedRegex(@"\d{1,3}(?:[.,\s\u00A0\u202F']\d{3})+(?:[.,]\d{1,4})?(?!\d)|\d+(?:[.,]\d{1,4})?(?!\d)")]
+    private static partial Regex PrecisionPriceTokenRegex();
 
     [GeneratedRegex(@"^amazon(?:\.[a-z.]+)?\s*:\s*", RegexOptions.IgnoreCase)]
     private static partial Regex AmazonTitlePrefixRegex();
@@ -369,9 +373,9 @@ public static partial class ProductLink
 
     /// <summary>
     /// Reads a price from text such as "$1,299.99", "1.299,99 €", "12", or "$10 - $20".
-    /// Returns the first price rounded to cents; zero and negative prices are ignored.
+    /// Returns the first positive price, rounded to the currency precision.
     /// </summary>
-    public static bool TryParsePrice(string? text, out decimal price)
+    public static bool TryParsePrice(string? text, out decimal price, string? currency = null)
     {
         price = 0;
         if (string.IsNullOrWhiteSpace(text))
@@ -387,7 +391,8 @@ public static partial class ProductLink
 
         if (!PlainDecimalRegex().IsMatch(trimmed) || !decimal.TryParse(trimmed, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var value))
         {
-            var match = PriceTokenRegex().Match(trimmed);
+            var extendedPrecision = Currencies.Digits(currency) > 2;
+            var match = (extendedPrecision ? PrecisionPriceTokenRegex() : PriceTokenRegex()).Match(trimmed);
             if (!match.Success)
             {
                 return false;
@@ -407,7 +412,7 @@ public static partial class ProductLink
                 var separator = lastComma >= 0 ? ',' : '.';
                 var separatorCount = token.Count(character => character == separator);
                 var digitsAfter = token.Length - token.LastIndexOf(separator) - 1;
-                token = separatorCount == 1 && digitsAfter is 1 or 2
+                token = separatorCount == 1 && digitsAfter >= 1 && digitsAfter <= (extendedPrecision ? 4 : 2)
                     ? token.Replace(separator, '.')
                     : token.Replace(separator.ToString(), string.Empty);
             }
@@ -418,7 +423,7 @@ public static partial class ProductLink
             }
         }
 
-        value = Math.Round(value, 2, MidpointRounding.AwayFromZero);
+        value = Currencies.Round(value, currency);
         if (value <= 0 || value > MaxPrice)
         {
             return false;

@@ -96,6 +96,11 @@ public class IntegrationApiController(
             Error = "wishlist_not_allowed",
             ErrorDescription = "The person has not allowed this app to use that wishlist."
         }),
+        IntegrationWriteStatus.InvalidPrice => BadRequest(new IntegrationErrorModel
+        {
+            Error = "invalid_price",
+            ErrorDescription = result.Message
+        }),
         IntegrationWriteStatus.DuplicateExternalId => Conflict(new IntegrationErrorModel
         {
             Error = "duplicate_external_id",

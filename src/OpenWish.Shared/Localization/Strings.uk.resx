@@ -6885,6 +6885,24 @@
   <data name="Wishlists.VisibleToFriends.Other" xml:space="preserve">
     <value>Це бачать {0} друзів</value>
   </data>
+  <data name="Money.PriceCurrency" xml:space="preserve">
+    <value>Валюта ціни</value>
+  </data>
+  <data name="Money.FilterCurrency" xml:space="preserve">
+    <value>Валюта діапазону цін</value>
+  </data>
+  <data name="Money.DifferentCurrency" xml:space="preserve">
+    <value>Ціна в іншій валюті, ніж бюджет</value>
+  </data>
+  <data name="Money.AmountTooLarge" xml:space="preserve">
+    <value>Введіть суму менше одного мільярда.</value>
+  </data>
+  <data name="Money.DecimalPlaces" xml:space="preserve">
+    <value>Введіть щонайбільше {0} знаків після коми.</value>
+  </data>
+  <data name="Money.NoPricesInBudgetCurrency" xml:space="preserve">
+    <value>Немає ідей із ціною у валюті {0}.</value>
+  </data>
   <data name="Web.AcceptRequestFrom" xml:space="preserve">
     <value>Прийняти запит до друзів від {0}</value>
   </data>
@@ -7398,8 +7416,14 @@
   <data name="Web.ChangeNotSaved" xml:space="preserve">
     <value>Не вдалося зберегти зміни. Оновіть сторінку й спробуйте ще раз.</value>
   </data>
+  <data name="Web.CurrencyDecimalPlaces" xml:space="preserve">
+    <value>Для сум у {0} дозволено таку максимальну кількість знаків після коми: {1}.</value>
+  </data>
   <data name="Web.DisconnectAppPrompt" xml:space="preserve">
     <value>Від’єднати «{0}»?</value>
+  </data>
+  <data name="Web.PriceCurrencyInvalid" xml:space="preserve">
+    <value>Виберіть дійсну валюту.</value>
   </data>
   <data name="Web.PriceDecimalPlaces" xml:space="preserve">
     <value>Ціна може мати не більше двох знаків після коми.</value>

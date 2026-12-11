@@ -111,6 +111,11 @@ All OpenWish configuration uses environment variables. This section documents th
 
 ### Optional Configuration
 
+Set `OpenWishSettings__DefaultCurrency` to a three-letter ISO 4217 currency code
+such as `UAH` or `EUR`. It defaults to `USD` and applies to newly priced items and
+budgets. Changing the setting keeps the currency of saved amounts. Upgrading
+records prices and budgets from older versions as USD.
+
 #### Email (SMTP)
 
 Configure email for password reset and account confirmation (required for first account registration):

@@ -27,17 +27,26 @@ public static class ProductBookmarklet
         "const y=[].concat(x['@type']);if(y.includes('Product')||y.includes('ProductGroup')){j=x;return}f(x['@graph'])};" +
         "d.querySelectorAll('script[type=\"application/ld+json\"]').forEach(s=>{try{f(JSON.parse(s.textContent))}catch(e){}});" +
         "j=j||{};" +
-        "const o=[].concat(j.offers||[])[0]||{},g=[].concat(j.image||[])[0],a=d.getElementById('landingImage'),c=d.querySelector('.a-price .a-offscreen');" +
+        "const g=[].concat(j.image||[])[0],a=d.getElementById('landingImage'),c=d.querySelector('.a-price .a-offscreen');" +
+        "const offer=(x,n,cur)=>{if(!x||n>4)return;if(Array.isArray(x)){for(const v of x){const p=offer(v,n+1,cur);if(p)return p}return}" +
+        "const k=x.priceCurrency||cur;for(const v of [x.price,x.lowPrice,x.highPrice]){if(Number(v)>0)return [v,k]}" +
+        "return offer(x.priceSpecification,n+1,k)||offer(x.offers,n+1)};" +
+        "const tag=k=>{const v=m(k+':amount');return v?[v,m(k+':currency')]:null};" +
+        "const scope='[itemscope]',prop='[itemprop=priceCurrency]';" +
+        "const micro=()=>{const p=d.querySelector('[itemprop=price],[itemprop=lowPrice]');if(!p)return;" +
+        "const s=p.parentElement.closest(scope),e=s&&Array.from(s.querySelectorAll(prop)).find(e=>e.parentElement.closest(scope)===s);" +
+        "return [p.getAttribute('content')||p.getAttribute('value')||p.textContent,e&&(e.getAttribute('content')||e.getAttribute('value')||e.textContent)]};" +
+        "const [price,currency]=offer(j.offers,0)||tag('product:price')||tag('og:price')||tag('product:sale_price')||(c?[c.textContent]:null)||micro()||[];" +
         "const p={url:l.href," +
         "title:j.name||m('og:title')||t('productTitle')||d.title," +
         "description:j.description||m('og:description')||m('description')," +
-        "price:o.price||o.lowPrice||m('product:price:amount')||m('og:price:amount')||(c?c.textContent:'')," +
+        "price,currency," +
         "image:(g&&(g.url||g))||m('og:image')||m('twitter:image')||(a?a.getAttribute('data-old-hires')||a.src:'')};" +
         "const q=new URLSearchParams(),b=" + MaxQueryLength + ";" +
-        "for(const k of['url','title','price','image','description']){" +
+        "for(const k of['url','title','price','currency','image','description']){if(k==='currency'&&!q.has('price'))continue;" +
         "let v=String(p[k]||'').trim().slice(0,k==='description'?600:2000);if(!v)continue;q.set(k,v);" +
         "while(String(q).length>b&&(k==='title'||k==='description')&&v.length>40){v=v.slice(0,v.length>>1).trim();q.set(k,v)}" +
-        "if(String(q).length>b)q.delete(k)}" +
+        "if(String(q).length>b){q.delete(k);if(k==='currency')q.delete('price')}}" +
         "const u=__OPENWISH_APP__+'" + CapturePath + "?'+q;" +
         "if(!window.open(u,'_blank'))l.href=u" +
         "})()";

@@ -67,7 +67,7 @@ else
                 {
                     <li data-testid="event-header-budget">
                         <OpenWishIcon Name="cash" />
-                        <span><strong>@UiText.Money(budget)</strong> @UiText.Get("Web.Budget")</span>
+                        <span><strong>@UiText.Money(budget, _event.BudgetCurrency)</strong> @UiText.Get("Web.Budget")</span>
                     </li>
                 }
                 @if (!_isOwner)
@@ -250,7 +250,7 @@ else
                             </div>
                             <div class="event-fact">
                                 <span class="event-fact-label">@UiText.Get("Web.Budget2")</span>
-                                <strong>@(UiText.Money(_event.Budget) ?? UiText.Get("Web.NoBudgetSet"))</strong>
+                                <strong>@(UiText.Money(_event.Budget, _event.BudgetCurrency) ?? UiText.Get("Web.NoBudgetSet"))</strong>
                             </div>
                             <div class="event-fact">
                                 <span class="event-fact-label">@UiText.Get("Web.HostedBy")</span>
@@ -343,7 +343,8 @@ else
                 <div class="page-section-panel" hidden="@(ActiveSection != "reserved")">
                     <EventReservedItems EventId="@EventId"
                                          CurrentUserId="@_currentUserId"
-                                         Budget="@_matchBudget" />
+                                         Budget="@_matchBudget.Amount"
+                                         BudgetCurrency="@_matchBudget.Currency" />
                 </div>
 
         </PageSections>
@@ -405,7 +406,7 @@ else
     private bool _isAcceptedParticipant;
     private bool _isPendingInvitee;
     private bool _wishlistsLoaded;
-    private decimal? _matchBudget; // The budget the match panel shops within, so both panels agree
+    private (decimal? Amount, string? Currency) _matchBudget; // The budget the match panel shops within, so both panels agree
     private EventUserModel? _pendingInvitation;
     private string? _loadedEventId;
     private string? _loadError;
@@ -639,7 +640,7 @@ else
         return Task.CompletedTask;
     }
 
-    private void HandleMatchBudgetResolved(decimal? budget) => _matchBudget = budget;
+    private void HandleMatchBudgetResolved((decimal? Amount, string? Currency) budget) => _matchBudget = budget;
 
     private async Task HandleNamesDrawn()
     {

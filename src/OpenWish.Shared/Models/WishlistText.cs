@@ -19,7 +19,7 @@ public static class WishlistText
             builder.Append("- ").Append(item.Name);
             if (item.Price is { } price)
             {
-                builder.Append(" (").Append(FormatPrice(price)).Append(')');
+                builder.Append(" (").Append(FormatPrice(price, item.PriceCurrency)).Append(')');
             }
 
             if (!string.IsNullOrWhiteSpace(item.Url))
@@ -43,8 +43,8 @@ public static class WishlistText
         return builder.ToString();
     }
 
-    private static string FormatPrice(decimal price)
+    private static string FormatPrice(decimal price, string? currency)
     {
-        return UiText.Money(price, includeCents: price != decimal.Truncate(price));
+        return UiText.Money(price, currency, includeCents: price != decimal.Truncate(price));
     }
 }

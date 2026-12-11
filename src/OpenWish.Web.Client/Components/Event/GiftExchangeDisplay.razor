@@ -70,7 +70,7 @@
             <dl class="gift-match-facts">
                 <div>
                     <dt>@UiText.Get("Web.SuggestedBudget")</dt>
-                    <dd>@(UiText.Money(_giftExchange.Budget) ?? UiText.Get("Web.NoBudgetSet"))</dd>
+                    <dd>@(UiText.Money(_giftExchange.Budget, _giftExchange.BudgetCurrency) ?? UiText.Get("Web.NoBudgetSet"))</dd>
                 </div>
                 <div>
                     <dt>@UiText.Get("Web.ExchangeDate")</dt>
@@ -128,7 +128,7 @@
     [Parameter] public bool WishlistsLoaded { get; set; }
     [Parameter] public bool UseGiftBoxReveal { get; set; }
     [Parameter] public ICollection<WishlistModel>? EventWishlists { get; set; }
-    [Parameter] public EventCallback<decimal?> OnMatchBudgetResolved { get; set; }
+    [Parameter] public EventCallback<(decimal? Amount, string? Currency)> OnMatchBudgetResolved { get; set; }
 
     private GiftExchangeModel? _giftExchange;
     private WishlistModel? _recipientWishlist;
@@ -150,11 +150,11 @@
     private string RecipientWishlistUrl => _recipientWishlist is null
         ? $"/events/{EventId}?section=event-wishlists"
         : _giftExchange?.Budget is { } budget && GiftBudget.IsValid(budget)
-            ? $"/wishlists/{_recipientWishlist.PublicId}?budget={budget.ToString(CultureInfo.InvariantCulture)}"
+            ? $"/wishlists/{_recipientWishlist.PublicId}?budget={budget.ToString(CultureInfo.InvariantCulture)}&budgetCurrency={Currencies.Stored(_giftExchange.BudgetCurrency)}"
             : $"/wishlists/{_recipientWishlist.PublicId}";
 
     private string RecipientWishlistActionLabel => _giftExchange?.Budget is { } budget && GiftBudget.IsValid(budget)
-        ? UiText.Get("Web.ShopWithinBudget", UiText.Money(budget))
+        ? UiText.Get("Web.ShopWithinBudget", UiText.Money(budget, _giftExchange.BudgetCurrency))
         : UiText.Get("Web.ViewSWishlist", RecipientDisplayName);
 
     private static int GetItemCount(WishlistModel wishlist) =>
@@ -198,7 +198,7 @@
             _giftExchange = await EventService.GetMyGiftExchangeByPublicIdAsync(EventId, CurrentUserId);
 
             UpdateRecipientWishlist();
-            await OnMatchBudgetResolved.InvokeAsync(_giftExchange?.Budget);
+            await OnMatchBudgetResolved.InvokeAsync((_giftExchange?.Budget, _giftExchange?.BudgetCurrency));
         }
         catch (Exception ex)
         {

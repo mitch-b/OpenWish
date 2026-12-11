@@ -89,11 +89,15 @@
         <div class="col-md-6">
             <label for="budget" class="form-label fw-bold">@BudgetLabel <span class="text-muted fw-normal">@UiText.Get("Web.Optional")</span></label>
             <div class="input-group event-budget-input">
-                <span class="input-group-text" aria-hidden="true">$</span>
-                <InputNumber id="budget" class="form-control" inputmode="decimal"
-                             placeholder="50" @bind-Value="@Model!.Budget" />
+                <span class="input-group-text" id="budget-currency">@(BudgetCurrency == Currencies.Legacy ? "$" : BudgetCurrency)</span>
+                <InputNumber id="budget" class="form-control" inputmode="decimal" aria-describedby="budget-currency" step="@Currencies.Step(BudgetCurrency)"
+                             placeholder="50" @bind-Value="@Model!.Budget" @bind-Value:after="ClearBudgetError" />
             </div>
             <ValidationMessage For="@(() => Model.Budget)" class="text-danger" />
+            @if (_budgetError is not null)
+            {
+                <div class="text-danger" role="alert">@_budgetError</div>
+            }
         </div>
     </div>
 
@@ -143,6 +147,8 @@
     </div>
 </EditForm>
 
+@inject CurrencySettings CurrencyOptions
+
 @code {
     [Parameter] public EventModel? Model { get; set; }
     [Parameter] public EventCallback<EventModel> OnSubmit { get; set; }
@@ -177,6 +183,11 @@
     private string DateHelpText => Model?.IsGiftExchange == true
         ? UiText.Get("Web.WhenGiftsWillBeExchangedShownInEachParticipantsLocalTime")
         : UiText.Get("Web.ShownInEachParticipantsLocalTime");
+    private string? _budgetError;
+
+    private void ClearBudgetError() => _budgetError = null;
+
+    private string BudgetCurrency => Model?.BudgetCurrency ?? CurrencyOptions.DefaultCurrency;
     private string BudgetLabel => Model?.IsGiftExchange == true ? UiText.Get("Web.SuggestedBudgetPerGift") : UiText.Get("Web.SuggestedBudget");
 
     private void SelectGiftExchange()
@@ -192,6 +203,12 @@
 
     private async Task HandleSubmit()
     {
+        if (Model?.Budget is { } amount && Currencies.Round(amount, BudgetCurrency) != amount)
+        {
+            _budgetError = UiText.Get("Money.DecimalPlaces", Currencies.Digits(BudgetCurrency));
+            return;
+        }
+
         if (OnSubmit.HasDelegate)
         {
             await OnSubmit.InvokeAsync(Model);

@@ -17,7 +17,8 @@ public class EventModel : BaseEntityModel
     public string? AvoidPairingsFromEventPublicId { get; set; } // Only populated for the organizer
     public string? AvoidPairingsFromEventName { get; set; } // Only populated for the organizer
     public bool IsRecurring { get; set; } // Indicates if the event is recurring
-    [Range(typeof(decimal), "0", "999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true, ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.EventBudget))]
+    public string? BudgetCurrency { get; set; }
+    [Range(typeof(decimal), "0", "999999999.9999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true, ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.EventBudget))]
     public decimal? Budget { get; set; } // Budget for the event
     public bool IsGiftExchange { get; set; } // Indicates if this event has Gift Exchange
     // Null means an older client omitted the optional field during an update.

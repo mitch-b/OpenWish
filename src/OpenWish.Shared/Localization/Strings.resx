@@ -6885,6 +6885,24 @@
   <data name="Wishlists.VisibleToFriends.Other" xml:space="preserve">
     <value>{0} friends can see this</value>
   </data>
+  <data name="Money.PriceCurrency" xml:space="preserve">
+    <value>Price currency</value>
+  </data>
+  <data name="Money.FilterCurrency" xml:space="preserve">
+    <value>Currency for price range</value>
+  </data>
+  <data name="Money.DifferentCurrency" xml:space="preserve">
+    <value>Different currency from the budget</value>
+  </data>
+  <data name="Money.AmountTooLarge" xml:space="preserve">
+    <value>Enter an amount below one billion.</value>
+  </data>
+  <data name="Money.DecimalPlaces" xml:space="preserve">
+    <value>Enter at most {0} decimal places.</value>
+  </data>
+  <data name="Money.NoPricesInBudgetCurrency" xml:space="preserve">
+    <value>No ideas have a price in {0}.</value>
+  </data>
   <data name="Web.AcceptRequestFrom" xml:space="preserve">
     <value>Accept friend request from {0}</value>
   </data>
@@ -7398,8 +7416,14 @@
   <data name="Web.ChangeNotSaved" xml:space="preserve">
     <value>That change could not be saved. Refresh and try again.</value>
   </data>
+  <data name="Web.CurrencyDecimalPlaces" xml:space="preserve">
+    <value>Amounts in {0} can have at most {1} decimal places.</value>
+  </data>
   <data name="Web.DisconnectAppPrompt" xml:space="preserve">
     <value>Disconnect {0}?</value>
+  </data>
+  <data name="Web.PriceCurrencyInvalid" xml:space="preserve">
+    <value>Choose a valid currency.</value>
   </data>
   <data name="Web.PriceDecimalPlaces" xml:space="preserve">
     <value>Price cannot have more than two decimal places.</value>

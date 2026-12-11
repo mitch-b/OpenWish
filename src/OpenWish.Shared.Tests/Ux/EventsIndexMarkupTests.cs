@@ -52,7 +52,7 @@ public class EventsIndexMarkupTests
 
         Assert.Contains("<span class=\"event-role\">Organizer</span>", markup, StringComparison.Ordinal);
         Assert.Contains("Hosted by @Event.CreatedBy?.UserName", markup, StringComparison.Ordinal);
-        Assert.Contains("UiText.Money(Event.Budget.Value)", markup, StringComparison.Ordinal);
+        Assert.Contains("UiText.Money(Event.Budget.Value, Event.BudgetCurrency)", markup, StringComparison.Ordinal);
         Assert.Contains("event-card-past", markup, StringComparison.Ordinal);
         Assert.Contains("!string.IsNullOrEmpty(_currentUserId) && _currentUserId == Event?.CreatedBy?.Id", markup, StringComparison.Ordinal);
     }

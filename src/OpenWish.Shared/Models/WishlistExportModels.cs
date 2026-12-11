@@ -25,6 +25,7 @@ public class WishlistExportItem
     public string? Image { get; set; }
     public string? Description { get; set; }
     public decimal? Price { get; set; }
+    public string? PriceCurrency { get; set; }
     public string? WhereToBuy { get; set; }
     public int? Priority { get; set; }
     public bool IsPrivate { get; set; }

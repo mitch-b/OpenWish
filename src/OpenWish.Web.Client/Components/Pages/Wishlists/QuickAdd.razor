@@ -7,6 +7,7 @@
 @inject IWishlistService WishlistService
 @inject IUserContextService UserContextService
 @inject NavigationManager NavigationManager
+@inject CurrencySettings CurrencyOptions
 @inject IJSRuntime JSRuntime
 @inject ILogger<QuickAdd> Logger
 
@@ -37,7 +38,7 @@
                     }
                     @if (_capture.Price.HasValue)
                     {
-                        <span>@UiText.Money(_capture.Price.Value)</span>
+                        <span>@UiText.Money(_capture.Price.Value, _capture.PriceCurrency ?? CurrencyOptions.DefaultCurrency)</span>
                     }
                     @if (_capture.Link is null)
                     {
@@ -187,6 +188,7 @@
     [SupplyParameterFromQuery(Name = "title")] public string? SharedTitle { get; set; }
     [SupplyParameterFromQuery(Name = "description")] public string? SharedDescription { get; set; }
     [SupplyParameterFromQuery(Name = "price")] public string? SharedPrice { get; set; }
+    [SupplyParameterFromQuery(Name = "currency")] public string? SharedCurrency { get; set; }
     [SupplyParameterFromQuery(Name = "image")] public string? SharedImage { get; set; }
 
     private ProductCapture _capture = new();
@@ -213,7 +215,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        _capture = ProductCapture.FromQuery(SharedUrl, SharedText, SharedTitle, SharedDescription, SharedPrice, SharedImage);
+        _capture = ProductCapture.FromQuery(SharedUrl, SharedText, SharedTitle, SharedDescription, SharedPrice, SharedImage, SharedCurrency, CurrencyOptions.DefaultCurrency);
         _captureQuery = _capture.ToQueryString();
         _imageFailed = false;
         _formError = null;

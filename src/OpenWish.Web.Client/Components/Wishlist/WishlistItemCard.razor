@@ -129,7 +129,7 @@
             builder.OpenElement(15, "strong");
             builder.AddContent(16, "Price: ");
             builder.CloseElement();
-            builder.AddContent(17, UiText.Money(Item.Price));
+            builder.AddContent(17, UiText.Money(Item.Price, Item.PriceCurrency));
             builder.CloseElement();
         }
         

@@ -52,6 +52,7 @@ public class WishlistPortabilityService(IDbContextFactory<ApplicationDbContext> 
                         i.Image,
                         i.Description,
                         i.Price,
+                        i.PriceCurrency,
                         i.WhereToBuy,
                         i.Priority,
                         i.IsPrivate,
@@ -66,7 +67,7 @@ public class WishlistPortabilityService(IDbContextFactory<ApplicationDbContext> 
         return new WishlistExportFile
         {
             Format = WishlistExportFile.FormatName,
-            Version = 1,
+            Version = lists.Any(list => list.Items.Any(item => item.Price.HasValue && Currencies.Stored(item.PriceCurrency) != Currencies.Legacy)) ? 2 : 1,
             ExportedOn = DateTimeOffset.UtcNow,
             Lists = lists.Select(list => new WishlistExportList
             {
@@ -79,6 +80,7 @@ public class WishlistPortabilityService(IDbContextFactory<ApplicationDbContext> 
                     Image = i.Image,
                     Description = i.Description,
                     Price = i.Price,
+                    PriceCurrency = i.Price.HasValue ? Currencies.Stored(i.PriceCurrency) : null,
                     WhereToBuy = i.WhereToBuy,
                     Priority = i.Priority,
                     IsPrivate = i.IsPrivate,
@@ -110,7 +112,7 @@ public class WishlistPortabilityService(IDbContextFactory<ApplicationDbContext> 
             throw new InvalidDataException("That file is not an OpenWish wishlist export.");
         }
 
-        if (file.Version != 1)
+        if (file.Version is not (1 or 2))
         {
             throw new InvalidDataException("That export was made by a newer version of OpenWish and cannot be imported here.");
         }
@@ -195,7 +197,14 @@ public class WishlistPortabilityService(IDbContextFactory<ApplicationDbContext> 
             return null;
         }
 
-        var price = item.Price is { } value && value >= 0 && value <= 999_999_999.99m ? decimal.Round(value, 2) : (decimal?)null;
+        var currency = string.IsNullOrWhiteSpace(item.PriceCurrency) ? Currencies.Legacy : Currencies.Normalize(item.PriceCurrency);
+        var price = currency is not null && item.Price is >= 0 and <= Currencies.MaximumAmount
+            ? Currencies.Round(item.Price.Value, currency)
+            : (decimal?)null;
+        if (price > Currencies.MaximumAmount)
+        {
+            price = null;
+        }
         return new WishlistItem
         {
             Name = name,
@@ -203,6 +212,7 @@ public class WishlistPortabilityService(IDbContextFactory<ApplicationDbContext> 
             Image = SafeUrl(item.Image),
             Description = Clean(item.Description),
             Price = price,
+            PriceCurrency = price.HasValue ? currency : null,
             WhereToBuy = Clean(item.WhereToBuy),
             Priority = item.Priority is >= 1 and <= 3 ? item.Priority : null,
             IsPrivate = item.IsPrivate,

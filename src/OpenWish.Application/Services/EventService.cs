@@ -30,6 +30,7 @@ public class EventService(
     private readonly INotificationService _notificationService = notificationService;
     private readonly IAppEmailSender _emailSender = emailSender;
     private readonly string? _baseUri = openWishSettings.Value.BaseUri;
+    private readonly string _defaultCurrency = Currencies.Normalize(openWishSettings.Value.DefaultCurrency) ?? Currencies.Legacy;
     private readonly ILogger<EventService> _logger = logger;
 
     public async Task<bool> SendGuestAccessAsync(string eventPublicId, string participantPublicId, string ownerId)
@@ -245,6 +246,7 @@ public class EventService(
         // Gift-exchange invitees choose between an account and private no-account access.
         eventModel.AllowGuestParticipants = eventModel.IsGiftExchange && eventModel.AllowGuestParticipants != false;
         var eventEntity = eventModel.ToEntity(creator);
+        eventEntity.BudgetCurrency = Currencies.Save(eventModel.Budget, null, _defaultCurrency);
         eventEntity.CreatedOn = DateTimeOffset.UtcNow;
 
         context.Events.Add(eventEntity);
@@ -516,6 +518,8 @@ public class EventService(
                 guest.GuestEmailSentOn = null;
             }
         }
+        existingEvent.BudgetCurrency = Currencies.Save(eventModel.Budget, null,
+            existingEvent.Budget.HasValue ? Currencies.Stored(existingEvent.BudgetCurrency) : _defaultCurrency);
         eventModel.ApplyTo(existingEvent);
         existingEvent.UpdatedOn = DateTimeOffset.UtcNow;
 
@@ -1209,6 +1213,7 @@ public class EventService(
             AvoidPairingsFromEvent = request.AvoidPreviousPairings && source.IsGiftExchange && source.NamesDrawnOn.HasValue ? source : null,
             IsRecurring = true,
             Budget = source.Budget,
+            BudgetCurrency = source.BudgetCurrency,
             IsGiftExchange = source.IsGiftExchange,
             GiftExchangeStyle = NormalizeGiftExchangeStyle(source.GiftExchangeStyle),
             UseGiftBoxReveal = source.UseGiftBoxReveal,
@@ -1478,6 +1483,7 @@ public class EventService(
                 Image = reservation.WishlistItem.Image,
                 WhereToBuy = reservation.WishlistItem.WhereToBuy,
                 Price = reservation.WishlistItem.Price,
+                PriceCurrency = reservation.WishlistItem.PriceCurrency,
                 WishlistName = wishlist.Name,
                 WishlistPublicId = wishlist.PublicId,
                 WishlistOwnerId = wishlist.OwnerId,
@@ -1772,6 +1778,7 @@ public class EventService(
                 IsAnonymous = false,
                 ReceiverPreferences = string.Empty,
                 Budget = eventEntity.Budget,
+                BudgetCurrency = eventEntity.BudgetCurrency,
                 CreatedOn = DateTimeOffset.UtcNow,
                 UpdatedOn = DateTimeOffset.UtcNow
             };

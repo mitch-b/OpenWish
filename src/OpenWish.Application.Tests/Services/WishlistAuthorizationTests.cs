@@ -324,6 +324,35 @@ public class WishlistAuthorizationTests
         Assert.Contains("two decimal places", exception.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task ItemCurrency_FollowsTheDefaultAtCreationAndSurvivesEditsAndRetries()
+    {
+        var factory = CreateFactory();
+        var wishlist = CreateWishlist();
+        await using (var context = factory.CreateDbContext())
+        {
+            context.Wishlists.Add(wishlist);
+            await context.SaveChangesAsync();
+        }
+
+        var request = new WishlistItemModel { PublicId = Guid.NewGuid().ToString(), Name = "Tea infuser", Price = 12.50m };
+        var uah = new WishlistService(factory, new NoOpActivityService(), NullLogger<WishlistService>.Instance, new CurrencySettings("UAH"));
+        var eur = new WishlistService(factory, new NoOpActivityService(), NullLogger<WishlistService>.Instance, new CurrencySettings("EUR"));
+        var saved = await uah.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, request);
+        Assert.Equal("UAH", saved.PriceCurrency);
+        Assert.Equal("UAH", (await eur.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, request)).PriceCurrency);
+
+        request.Price = 14m;
+        Assert.Equal("UAH", (await eur.UpdateWishlistItemAsync(wishlist.Id, saved.Id, request)).PriceCurrency);
+        request.PriceCurrency = " kwd ";
+        request.Price = 14.005m;
+        Assert.Equal("KWD", (await eur.UpdateWishlistItemAsync(wishlist.Id, saved.Id, request)).PriceCurrency);
+        request.PriceCurrency = "JPY";
+        await Assert.ThrowsAsync<ArgumentException>(() => eur.UpdateWishlistItemAsync(wishlist.Id, saved.Id, request));
+        request.Price = null;
+        Assert.Null((await eur.UpdateWishlistItemAsync(wishlist.Id, saved.Id, request)).PriceCurrency);
+    }
+
     [Theory]
     [InlineData("", null, "Give the idea a name.")]
     [InlineData("   ", null, "Give the idea a name.")]

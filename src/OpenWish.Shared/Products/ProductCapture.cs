@@ -16,6 +16,7 @@ public sealed record ProductCapture
     public string? Name { get; init; }
     public string? Description { get; init; }
     public decimal? Price { get; init; }
+    public string? PriceCurrency { get; init; }
     public string? Image { get; init; }
 
     public bool HasLink => Link is not null;
@@ -31,7 +32,9 @@ public sealed record ProductCapture
         string? title = null,
         string? description = null,
         string? price = null,
-        string? image = null)
+        string? image = null,
+        string? priceCurrency = null,
+        string? defaultCurrency = null)
     {
         Uri? sharedUrl = null;
         string? titleHint = null;
@@ -49,7 +52,8 @@ public sealed record ProductCapture
         // Text shared with a link usually names the product, while a share's title is often just the app's name.
         var name = CleanName(titleHint, storeName) ?? CleanName(title, storeName) ?? CleanName(text, storeName);
         var cleanDescription = ProductLink.CleanDescription(description, name);
-        decimal? cleanPrice = ProductLink.TryParsePrice(price, out var parsedPrice) ? parsedPrice : null;
+        var currency = Currencies.Normalize(priceCurrency);
+        decimal? cleanPrice = ProductLink.TryParsePrice(price, out var parsedPrice, currency ?? defaultCurrency) ? parsedPrice : null;
 
         return new ProductCapture
         {
@@ -58,6 +62,7 @@ public sealed record ProductCapture
             Name = name,
             Description = cleanDescription,
             Price = cleanPrice,
+            PriceCurrency = cleanPrice.HasValue ? currency : null,
             Image = CleanImage(image)
         };
     }
@@ -76,9 +81,10 @@ public sealed record ProductCapture
             item.Description = Description;
         }
 
-        if (!item.Price.HasValue && Price.HasValue)
+        if (!item.Price.HasValue && string.IsNullOrWhiteSpace(item.PriceCurrency) && Price.HasValue)
         {
             item.Price = Price;
+            item.PriceCurrency = PriceCurrency;
         }
 
         if (string.IsNullOrWhiteSpace(item.Image) && Image is not null)
@@ -104,7 +110,8 @@ public sealed record ProductCapture
         addPart("url", Link?.AbsoluteUri);
         addPart("title", Name);
         addPart("description", Description);
-        addPart("price", Price?.ToString("0.##", CultureInfo.InvariantCulture));
+        addPart("price", Price?.ToString("0.####", CultureInfo.InvariantCulture));
+        addPart("currency", Price.HasValue ? PriceCurrency : null);
         addPart("image", Image);
         return parts.Count == 0 ? string.Empty : "?" + string.Join('&', parts);
 

@@ -125,14 +125,15 @@ OpenWishSettings__EmailConfig__SmtpFrom=noreply@yourdomain.com
 
 Confirmation, email change, and password reset emails are limited per hour.
 Each address gets at most 3, each network address (or IPv6 /64) can trigger
-`HourlyLimitPerSource` (default 10), and the whole server sends at most
-`HourlyLimit` (default 200). Requests over a limit get the usual "check your
-email" response without an email, and reaching the server limit logs a
-warning. Raise the limits if many people sign up from one network at once:
+`HourlyLimitPerSource` (default 5), and the whole server sends at most
+`HourlyLimit` (default 200). A request over a limit is refused with a
+"try again later" message rather than queued, and reaching the server limit
+logs a warning. Raise the limits if many people sign up from one network at
+once:
 
 ```bash
 OpenWishSettings__AccountEmails__HourlyLimit=200
-OpenWishSettings__AccountEmails__HourlyLimitPerSource=10
+OpenWishSettings__AccountEmails__HourlyLimitPerSource=5
 ```
 
 **Important**: 

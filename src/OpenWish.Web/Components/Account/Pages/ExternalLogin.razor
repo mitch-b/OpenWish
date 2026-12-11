@@ -345,7 +345,14 @@
                 !string.IsNullOrWhiteSpace(email) &&
                 !await UserManager.IsEmailConfirmedAsync(user))
             {
-                await SendConfirmationLinkAsync(user, email);
+                if (!await SendConfirmationLinkAsync(user, email))
+                {
+                    RedirectManager.RedirectToWithStatus(
+                        "Account/Login",
+                        "Error: " + UiText.Get("Web.TooManyEmailRequestsTryAgainLater"),
+                        HttpContext);
+                }
+
                 RedirectManager.RedirectTo(
                     "Account/RegisterConfirmation",
                     new() { ["email"] = email, ["returnUrl"] = ReturnUrl });
@@ -362,11 +369,11 @@
         RedirectManager.RedirectTo(ReturnUrl);
     }
 
-    private async Task SendConfirmationLinkAsync(ApplicationUser user, string email)
+    private async Task<bool> SendConfirmationLinkAsync(ApplicationUser user, string email)
     {
         if (!AccountEmails.TryAcquire(email, HttpContext.Connection.RemoteIpAddress))
         {
-            return;
+            return false;
         }
 
         var userId = await UserManager.GetUserIdAsync(user);
@@ -382,6 +389,7 @@
                 ["returnUrl"] = ReturnUrl
             });
         AccountEmailOutbox.Enqueue(sender => sender.SendConfirmationLinkAsync(user, email, callbackUrl));
+        return true;
     }
 
     private ApplicationUser CreateUser()

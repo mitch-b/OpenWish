@@ -10,5 +10,5 @@ public record AccountEmailSettings
     /// Messages one network source may trigger in an hour, so a single client cannot use the whole
     /// instance limit. IPv6 clients are grouped by their /64 network.
     /// </summary>
-    public int HourlyLimitPerSource { get; set; } = 10;
+    public int HourlyLimitPerSource { get; set; } = 5;
 }

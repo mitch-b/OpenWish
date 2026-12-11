@@ -33,7 +33,13 @@ public sealed class AccountEmailThrottle
         _logger = logger ?? NullLogger<AccountEmailThrottle>.Instance;
     }
 
-    public bool TryAcquire(string email, IPAddress? source)
+    /// <summary>Reports whether an email to this recipient from this source would currently be allowed, without using the quota.</summary>
+    public bool CanAcquire(string email, IPAddress? source) => Check(email, source, reserve: false);
+
+    /// <summary>Uses one email from the hourly quotas, or returns false when a limit has been reached.</summary>
+    public bool TryAcquire(string email, IPAddress? source) => Check(email, source, reserve: true);
+
+    private bool Check(string email, IPAddress? source, bool reserve)
     {
         // Count the mailbox that SMTP delivers to, so display-name variants share one quota.
         var mailbox = MailAddress.TryCreate(email.Trim(), out var address) ? address.Address : email.Trim();
@@ -65,14 +71,18 @@ public sealed class AccountEmailThrottle
                 {
                     _instanceLimitReported = true;
                     _logger.LogWarning(
-                        "The hourly account email limit of {Limit} was reached; confirmation and password reset emails are not being sent. Raise OpenWishSettings:AccountEmails:HourlyLimit if this traffic is expected.",
+                        "The hourly account email limit of {Limit} was reached; confirmation and password reset requests are being refused until it recovers. Raise OpenWishSettings:AccountEmails:HourlyLimit if this traffic is expected.",
                         _instanceLimit);
                 }
 
                 return false;
             }
 
-            _attempts.Enqueue((now, recipient, sourceKey));
+            if (reserve)
+            {
+                _attempts.Enqueue((now, recipient, sourceKey));
+            }
+
             return true;
         }
     }

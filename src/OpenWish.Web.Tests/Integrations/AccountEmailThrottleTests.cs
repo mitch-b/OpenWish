@@ -1,7 +1,12 @@
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OpenWish.Data.Entities;
 using OpenWish.Web.Services;
 using Xunit;
 
@@ -13,7 +18,7 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
     [Fact]
     public async Task AccountMail_UsesSharedRecipientQuotaAndGenericResponses()
     {
-        await using var host = factory.WithWebHostBuilder(_ => { });
+        await using var host = WithSourceLimit(50);
         using var browser = CreateBrowser(host);
         const string register = "Account/Register";
         const string resend = "Account/ResendEmailConfirmation";
@@ -31,10 +36,14 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
         Assert.Single(MessagesTo(recipient));
         Assert.Contains("Check your email", await browser.GetPageAsync($"Account/RegisterConfirmation?email={missing}"));
 
-        for (var attempt = 0; attempt < 3; attempt++)
+        using (var response = await SubmitAsync(browser, resend, "resend-email-confirmation", recipient.ToUpperInvariant()))
         {
-            using var response = await SubmitAsync(browser, resend, "resend-email-confirmation", recipient.ToUpperInvariant());
             await AssertGenericResendAsync(response);
+        }
+
+        using (var response = await SubmitAsync(browser, resend, "resend-email-confirmation", recipient.ToUpperInvariant()))
+        {
+            await AssertLimitReachedAsync(response);
         }
         Assert.Equal(2, MessagesTo(recipient).Length);
 
@@ -52,11 +61,14 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
 
         await ConfirmAsync(browser, registrationMessage);
         using var successfulReset = await SubmitAsync(browser, forgot, "forgot-password", confirmed);
-        using var suppressedReset = await SubmitAsync(browser, forgot, "forgot-password", recipient);
+        using var unknownReset = await SubmitAsync(browser, forgot, "forgot-password", missing);
+        using var limitedReset = await SubmitAsync(browser, forgot, "forgot-password", recipient);
         Assert.Equal(HttpStatusCode.Redirect, successfulReset.StatusCode);
-        Assert.Equal(successfulReset.StatusCode, suppressedReset.StatusCode);
-        Assert.Equal(successfulReset.Headers.Location, suppressedReset.Headers.Location);
+        Assert.Equal(successfulReset.StatusCode, unknownReset.StatusCode);
+        Assert.Equal(successfulReset.Headers.Location, unknownReset.Headers.Location);
+        await AssertLimitReachedAsync(limitedReset);
         Assert.Single(MessagesTo(confirmed), message => message.Body.Contains("Account/ResetPassword", StringComparison.Ordinal));
+        Assert.Empty(MessagesTo(missing));
         Assert.Equal(2, MessagesTo(recipient).Length);
     }
 
@@ -99,14 +111,38 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
         }
 
         using var registration = await SubmitAsync(browser, "Account/Register", "register", address);
-        Assert.Equal(HttpStatusCode.Redirect, registration.StatusCode);
+        await AssertLimitReachedAsync(registration);
         Assert.Empty(MessagesTo(address));
+        using var scope = host.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        Assert.Null(await users.FindByEmailAsync(address));
+    }
+
+    [Fact]
+    public async Task AccountMail_RefusesARetryableRequestOnceASourceReachesItsLimit()
+    {
+        await using var host = factory.WithWebHostBuilder(_ => { });
+        using var browser = CreateBrowser(host);
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            using var earlier = await SubmitAsync(browser, "Account/ForgotPassword", "forgot-password", $"source-{Guid.NewGuid():N}@example.test");
+            Assert.Equal(HttpStatusCode.Redirect, earlier.StatusCode);
+        }
+
+        var registered = $"source-limited-{Guid.NewGuid():N}@example.test";
+        using var registration = await SubmitAsync(browser, "Account/Register", "register", registered);
+        using var resend = await SubmitAsync(browser, "Account/ResendEmailConfirmation", "resend-email-confirmation", registered);
+        using var reset = await SubmitAsync(browser, "Account/ForgotPassword", "forgot-password", registered);
+        await AssertLimitReachedAsync(registration);
+        await AssertLimitReachedAsync(resend);
+        await AssertLimitReachedAsync(reset);
+        Assert.Empty(MessagesTo(registered));
     }
 
     [Fact]
     public async Task AccountEmailSubmissions_ShareAnIpLimitAndAllowNavigation()
     {
-        await using var host = factory.WithWebHostBuilder(_ => { });
+        await using var host = WithSourceLimit(50);
         using var browser = CreateBrowser(host);
         var routes = new[]
         {
@@ -200,6 +236,21 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
         Assert.Equal(2, logger.Warnings.Count);
     }
 
+    [Fact]
+    public void CanAcquire_ReportsTheLimitWithoutUsingTheQuota()
+    {
+        var throttle = new AccountEmailThrottle(new TestClock(), new() { HourlyLimitPerSource = 1 });
+        var source = IPAddress.Parse("203.0.113.10");
+        Assert.True(throttle.CanAcquire("one@example.test", source));
+        Assert.True(throttle.CanAcquire("one@example.test", source));
+        Assert.True(throttle.TryAcquire("one@example.test", source));
+        Assert.False(throttle.CanAcquire("two@example.test", source));
+    }
+
+    private WebApplicationFactory<Program> WithSourceLimit(int limit) =>
+        factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("OpenWishSettings:AccountEmails:HourlyLimitPerSource", limit.ToString(CultureInfo.InvariantCulture)));
+
     private CapturedEmail[] MessagesTo(string recipient) =>
         factory.Emails.Messages.Where(message => message.To == recipient).ToArray();
 
@@ -232,6 +283,14 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
     {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("Verification email sent", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static async Task AssertLimitReachedAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var page = await response.Content.ReadAsStringAsync();
+        Assert.Contains("send another account email right now", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
+        Assert.DoesNotContain("Verification email sent", page, StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task ConfirmAsync(AccountBrowser browser, CapturedEmail message)

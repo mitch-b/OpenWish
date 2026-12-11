@@ -107,6 +107,7 @@
 
 @code {
     private IEnumerable<IdentityError>? identityErrors;
+    private bool emailLimitReached;
     private string? inviterUserId;
     private bool _isInvitedRegistration;
     private InputModel _input = new();
@@ -131,7 +132,9 @@
     [SupplyParameterFromQuery(Name = "invite")]
     private string? Invite { get; set; }
 
-    private string? Message => identityErrors is null ? null : $"Error: {string.Join(", ", identityErrors.Select(error => error.Description))}";
+    private string? Message => emailLimitReached
+        ? "Error: " + UiText.Get("Web.TooManyEmailRequestsTryAgainLater")
+        : identityErrors is null ? null : $"Error: {string.Join(", ", identityErrors.Select(error => error.Description))}";
 
     protected override void OnInitialized()
     {
@@ -172,6 +175,14 @@
     public async Task RegisterUser(EditContext editContext)
     {
         Input.Email = Input.Email.Trim();
+        // Refuse before creating the account, so a limited request leaves nothing half-registered
+        // and looks the same whether or not the address is already registered.
+        if (!AccountEmails.CanAcquire(Input.Email, HttpContext.Connection.RemoteIpAddress))
+        {
+            emailLimitReached = true;
+            return;
+        }
+
         var user = CreateUser();
 
         await UserStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);

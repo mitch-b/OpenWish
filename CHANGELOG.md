@@ -8,10 +8,13 @@ All notable user-facing changes to OpenWish are documented here.
 
 ### Security
 
-- Each network address (or IPv6 /64 network) can trigger at most 10
+- Each network address (or IPv6 /64 network) can trigger at most 5
   confirmation, email change, and password reset emails an hour, so one
   visitor can no longer use the server-wide limit and stop these emails for
   everyone else.
+- When a limit is reached, the page now says to try again later instead of
+  claiming an email was sent. The message is the same whether or not the
+  address has an account.
 - The server-wide limit rises from 30 to 200 account emails an hour. Both
   limits can be changed with `OpenWishSettings__AccountEmails__HourlyLimit`
   and `OpenWishSettings__AccountEmails__HourlyLimitPerSource`.

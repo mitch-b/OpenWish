@@ -5799,6 +5799,9 @@
   <data name="Web.ToggleClaims" xml:space="preserve">
     <value>Toggle Claims</value>
   </data>
+  <data name="Web.TooManyEmailRequestsTryAgainLater" xml:space="preserve">
+    <value>We can't send another account email right now. Wait a little while, up to an hour, and try again.</value>
+  </data>
   <data name="Web.TooManyRequests" xml:space="preserve">
     <value>Too many requests</value>
   </data>

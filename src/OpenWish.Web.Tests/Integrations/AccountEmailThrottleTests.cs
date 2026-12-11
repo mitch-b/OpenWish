@@ -138,6 +138,7 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
         Assert.True(throttle.TryAcquire(" PERSON@example.test "));
         Assert.True(throttle.TryAcquire("person@EXAMPLE.TEST"));
         Assert.False(throttle.TryAcquire("person@example.test"));
+        Assert.False(throttle.TryAcquire("Someone Else <person@example.test>"));
 
         for (var recipient = 0; recipient < 27; recipient++)
         {

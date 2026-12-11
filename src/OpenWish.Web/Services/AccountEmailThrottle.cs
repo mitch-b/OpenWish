@@ -1,3 +1,5 @@
+using System.Net.Mail;
+
 namespace OpenWish.Web.Services;
 
 public sealed class AccountEmailThrottle(TimeProvider timeProvider)
@@ -11,7 +13,9 @@ public sealed class AccountEmailThrottle(TimeProvider timeProvider)
 
     public bool TryAcquire(string email)
     {
-        var recipient = email.Trim().Normalize().ToUpperInvariant();
+        // Count the mailbox that SMTP delivers to, so display-name variants share one quota.
+        var mailbox = MailAddress.TryCreate(email.Trim(), out var address) ? address.Address : email.Trim();
+        var recipient = mailbox.Normalize().ToUpperInvariant();
         lock (_lock)
         {
             var now = timeProvider.GetTimestamp();

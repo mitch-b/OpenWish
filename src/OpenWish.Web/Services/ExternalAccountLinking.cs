@@ -1,6 +1,10 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using OpenWish.Data;
 using OpenWish.Data.Entities;
+using OpenWish.Shared.Services;
 
 namespace OpenWish.Web.Services;
 
@@ -15,15 +19,52 @@ public static class ExternalAccountLinking
     /// </summary>
     public const string EmailVerifiedClaimType = "email_verified";
 
-    public static bool IsEmailVerified(ClaimsPrincipal? principal) =>
-        bool.TryParse(principal?.FindFirstValue(EmailVerifiedClaimType), out var verified) && verified;
+    /// <summary>Google's <c>hd</c> claim: the Google Workspace domain that manages the account.</summary>
+    public const string HostedDomainClaimType = "hd";
+
+    private static readonly string[] _googleConsumerDomains = ["gmail.com", "googlemail.com"];
+
+    /// <summary>
+    /// Whether the provider proves this person currently owns the email address it returned.
+    /// </summary>
+    public static bool IsEmailVerified(ExternalLoginInfo info)
+    {
+        var principal = info.Principal;
+        if (!bool.TryParse(principal?.FindFirstValue(EmailVerifiedClaimType), out var verified) || !verified)
+        {
+            return false;
+        }
+
+        if (!string.Equals(info.LoginProvider, GoogleDefaults.AuthenticationScheme, StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        // Google verified other addresses once, but they may have changed hands since. It is authoritative
+        // only for Gmail and for Google Workspace accounts on their own domain.
+        var email = principal!.FindFirstValue(ClaimTypes.Email);
+        var at = email?.LastIndexOf('@') ?? -1;
+        if (at < 0)
+        {
+            return false;
+        }
+
+        var domain = email![(at + 1)..];
+        return _googleConsumerDomains.Contains(domain, StringComparer.OrdinalIgnoreCase) ||
+            string.Equals(principal.FindFirstValue(HostedDomainClaimType), domain, StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>
     /// Hands an account whose email was never confirmed to the person who just proved they own that address.
-    /// Whoever registered it may not be that person, so every credential they could have set is removed and
-    /// the security stamp is rotated, which signs out any session before the account is confirmed and linked.
+    /// Whoever registered it may not be that person, so every credential they could have set is removed,
+    /// friendships formed before confirmation (such as through an invitation link) end, and the security stamp
+    /// is rotated, which signs out any session before the account is confirmed and linked.
     /// </summary>
-    public static async Task<IdentityResult> ClaimUnconfirmedAccountAsync(UserManager<ApplicationUser> users, ApplicationUser user)
+    public static async Task<IdentityResult> ClaimUnconfirmedAccountAsync(
+        UserManager<ApplicationUser> users,
+        IDbContextFactory<ApplicationDbContext> contextFactory,
+        IFriendService friends,
+        ApplicationUser user)
     {
         if (await users.HasPasswordAsync(user) &&
             await users.RemovePasswordAsync(user) is { Succeeded: false } removedPassword)
@@ -55,6 +96,21 @@ public static class ExternalAccountLinking
         if (await users.CountRecoveryCodesAsync(user) > 0)
         {
             await users.GenerateNewTwoFactorRecoveryCodesAsync(user, 0);
+        }
+
+        List<string> friendIds;
+        await using (var context = await contextFactory.CreateDbContextAsync())
+        {
+            friendIds = await context.Friends
+                .Where(f => !f.Deleted && (f.UserId == user.Id || f.FriendUserId == user.Id))
+                .Select(f => f.UserId == user.Id ? f.FriendUserId : f.UserId)
+                .Distinct()
+                .ToListAsync();
+        }
+
+        foreach (var friendId in friendIds)
+        {
+            await friends.RemoveFriendAsync(user.Id, friendId);
         }
 
         var confirmed = await users.ConfirmEmailAsync(user, await users.GenerateEmailConfirmationTokenAsync(user));

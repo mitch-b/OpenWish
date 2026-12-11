@@ -4,6 +4,21 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.25.2] - 2026-12-10
+
+### Security
+
+- Signing in with an external provider such as Google no longer links to an
+  existing account whose email was never confirmed. Previously, someone could
+  register your address with a password, wait for you to sign in with Google,
+  and then use their password to open your account. Now, when the provider
+  verified the address, OpenWish removes the unconfirmed account's password,
+  other sign-in methods, and two-factor settings, signs out any sessions,
+  confirms the address, and then links the provider.
+- External sign-ins link to an existing account only when the provider reports
+  that it verified the email address. Otherwise the sign-in looks like a new
+  sign-up and never reveals whether the address is registered.
+
 ## [0.25.1] - 2026-12-10
 
 ### Security

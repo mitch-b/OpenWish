@@ -104,6 +104,8 @@ if (!string.IsNullOrWhiteSpace(googleClientId) &&
     {
         googleOptions.ClientId = googleClientId;
         googleOptions.ClientSecret = googleClientSecret;
+        // Google reports whether it verified the address; only verified addresses may link existing accounts.
+        googleOptions.ClaimActions.MapJsonKey(ExternalAccountLinking.EmailVerifiedClaimType, "email_verified");
     });
 }
 

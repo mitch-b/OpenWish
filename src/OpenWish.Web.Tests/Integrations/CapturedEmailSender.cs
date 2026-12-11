@@ -10,6 +10,7 @@ public sealed class CapturedEmailSender : ISender
     public ConcurrentQueue<CapturedEmail> Messages { get; } = new();
     public bool FailGuestDelivery { get; set; }
     public string? FailGuestAddress { get; set; }
+    public Task DeliveryGate { get; set; } = Task.CompletedTask;
 
     public SendResponse Send(IFluentEmail email, CancellationToken? token = null)
     {
@@ -27,8 +28,11 @@ public sealed class CapturedEmailSender : ISender
         return new SendResponse();
     }
 
-    public Task<SendResponse> SendAsync(IFluentEmail email, CancellationToken? token = null) =>
-        Task.FromResult(Send(email, token));
+    public async Task<SendResponse> SendAsync(IFluentEmail email, CancellationToken? token = null)
+    {
+        await DeliveryGate;
+        return Send(email, token);
+    }
 }
 
 public sealed record CapturedEmail(string To, string Subject, string Body);

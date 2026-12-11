@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.25.1",
+    "date": "2026-12-10",
+    "title": "Safer account emails",
+    "summary": "Confirmation and password reset emails are limited, and account screens no longer reveal who has an account.",
+    "highlights": [
+      "Repeated requests for confirmation and password reset emails are limited, so nobody can flood an inbox or the server's email.",
+      "Signing up, resending a confirmation, and resetting a password look the same whether or not an address is registered.",
+      "Account emails are sent in the background, so these screens respond just as fast for every address."
+    ]
+  },
+  {
     "version": "0.25.0",
     "date": "2026-12-05",
     "title": "A gift you can spot, and a theme that follows you",

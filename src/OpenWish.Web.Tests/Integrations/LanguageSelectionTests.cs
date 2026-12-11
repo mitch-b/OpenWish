@@ -145,6 +145,8 @@ public sealed partial class LanguageSelectionTests(OpenWishAppFactory factory)
             }));
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        await isolated.Services.WaitForAccountEmailsAsync();
+
         var confirmation = Assert.Single(factory.Emails.Messages, message => message.To == email);
         Assert.Equal("Підтвердьте свою електронну адресу", confirmation.Subject);
         Assert.Contains("<html lang=\"uk\">", confirmation.Body, StringComparison.Ordinal);

@@ -4,6 +4,19 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-10
+
+### Security
+
+- Confirmation, email change, and password reset emails are limited per
+  address and per server, and repeated sign-up, password reset, and confirmation requests from
+  one network address are slowed down.
+- Creating an account with an address that is already registered shows the
+  same "Check your email" screen as a new address, and the confirmation and
+  password reset screens respond the same way for every address. Account
+  emails are sent in the background so response times don't reveal whether an
+  address has an account.
+
 ## [0.25.0] - 2026-12-05
 
 ### Added

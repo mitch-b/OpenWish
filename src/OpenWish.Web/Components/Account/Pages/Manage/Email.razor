@@ -10,6 +10,7 @@
 
 @inject UserManager<ApplicationUser> UserManager
 @inject IEmailSender<ApplicationUser> EmailSender
+@inject AccountEmailThrottle AccountEmails
 @inject IdentityUserAccessor UserAccessor
 @inject NavigationManager NavigationManager
 @inject IBaseUriService BaseUriService
@@ -91,6 +92,12 @@
             return;
         }
 
+        message = UiText.Get("Web.ConfirmationLinkToChangeEmailSentPleaseCheckYourEmail");
+        if (!AccountEmails.TryAcquire(Input.NewEmail))
+        {
+            return;
+        }
+
         var userId = await UserManager.GetUserIdAsync(user);
         var code = await UserManager.GenerateChangeEmailTokenAsync(user, Input.NewEmail);
         code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
@@ -99,13 +106,17 @@
             new Dictionary<string, object?> { ["userId"] = userId, ["email"] = Input.NewEmail, ["code"] = code });
 
         await EmailSender.SendConfirmationLinkAsync(user, Input.NewEmail, callbackUrl);
-
-        message = UiText.Get("Web.ConfirmationLinkToChangeEmailSentPleaseCheckYourEmail");
     }
 
     private async Task OnSendEmailVerificationAsync()
     {
         if (email is null)
+        {
+            return;
+        }
+
+        message = UiText.Get("Web.VerificationEmailSentPleaseCheckYourEmail");
+        if (!AccountEmails.TryAcquire(email))
         {
             return;
         }
@@ -118,8 +129,6 @@
             new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code });
 
         await EmailSender.SendConfirmationLinkAsync(user, email, callbackUrl);
-
-        message = UiText.Get("Web.VerificationEmailSentPleaseCheckYourEmail");
     }
 
     private sealed class InputModel

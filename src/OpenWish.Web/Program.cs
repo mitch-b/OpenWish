@@ -175,6 +175,9 @@ else
 }
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSingleton(new AccountEmailThrottle(TimeProvider.System));
+builder.Services.AddSingleton<AccountEmailOutbox>();
+builder.Services.AddHostedService(services => services.GetRequiredService<AccountEmailOutbox>());
 builder.Services.Configure<RequestLocalizationOptions>(OpenWishLocalization.Configure);
 builder.Services.AddRateLimiter(options =>
 {
@@ -197,6 +200,22 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
+    options.AddPolicy(AccountEmailThrottle.SubmissionPolicy, context =>
+    {
+        if (!HttpMethods.IsPost(context.Request.Method))
+        {
+            return RateLimitPartition.GetNoLimiter("account-email-navigation");
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(5),
+                QueueLimit = 0
+            });
+    });
     options.AddPolicy("invitations", context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ??

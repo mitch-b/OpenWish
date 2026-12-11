@@ -5,6 +5,7 @@
 @using System.Text
 @using System.Text.Encodings.Web
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.RateLimiting
 @using Microsoft.AspNetCore.WebUtilities
 @using OpenWish.Data.Entities
 @using OpenWish.Shared.Services
@@ -13,7 +14,10 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject IUserStore<ApplicationUser> UserStore
 @inject SignInManager<ApplicationUser> SignInManager
-@inject IEmailSender<ApplicationUser> EmailSender
+@attribute [EnableRateLimiting(AccountEmailThrottle.SubmissionPolicy)]
+
+@inject AccountEmailThrottle AccountEmails
+@inject AccountEmailOutbox AccountEmailOutbox
 @inject ILogger<Register> Logger
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
@@ -177,20 +181,35 @@
 
         if (!result.Succeeded)
         {
-            identityErrors = result.Errors;
+            // Never reveal that an address is already registered: hide duplicate errors and treat a
+            // duplicate-only result like a successful registration.
+            var errors = result.Errors.Where(error => error.Code is not (nameof(IdentityErrorDescriber.DuplicateUserName) or
+                nameof(IdentityErrorDescriber.DuplicateEmail))).ToArray();
+            if (errors.Length == 0)
+            {
+                // Use the quota like a new registration would.
+                AccountEmails.TryAcquire(Input.Email);
+                RedirectToConfirmation();
+            }
+
+            identityErrors = errors;
             return;
         }
 
         Logger.LogInformation("User created a new account with password.");
 
         var userId = await UserManager.GetUserIdAsync(user);
-        var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
-        code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-        var callbackUrl = NavigationManager.GetUriWithQueryParameters(
-            BaseUriService.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
-            new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code, ["returnUrl"] = ReturnUrl });
+        if (AccountEmails.TryAcquire(Input.Email))
+        {
+            var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
+            code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
+            var callbackUrl = NavigationManager.GetUriWithQueryParameters(
+                BaseUriService.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
+                new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code, ["returnUrl"] = ReturnUrl });
 
-        await EmailSender.SendConfirmationLinkAsync(user, Input.Email, callbackUrl);
+            var email = Input.Email;
+            AccountEmailOutbox.Enqueue(sender => sender.SendConfirmationLinkAsync(user, email, callbackUrl));
+        }
 
         // If registration is from an invite, create the friendship
         if (!string.IsNullOrEmpty(inviterUserId))
@@ -211,14 +230,15 @@
 
         if (UserManager.Options.SignIn.RequireConfirmedAccount)
         {
-            RedirectManager.RedirectTo(
-                "Account/RegisterConfirmation",
-                new() { ["email"] = Input.Email, ["returnUrl"] = ReturnUrl });
+            RedirectToConfirmation();
         }
 
         await SignInManager.SignInAsync(user, isPersistent: false);
         RedirectManager.RedirectTo(ReturnUrl);
     }
+
+    private void RedirectToConfirmation() =>
+        RedirectManager.RedirectTo("Account/RegisterConfirmation", new() { ["email"] = Input.Email, ["returnUrl"] = ReturnUrl });
 
     private ApplicationUser CreateUser()
     {

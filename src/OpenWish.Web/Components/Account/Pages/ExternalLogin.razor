@@ -225,11 +225,25 @@
             // An unconfirmed account with this address continues like a first sign-in: a verified address
             // claims it, clearing credentials that may have been linked before verification was required, and
             // an unverified one sees the same sign-up step as an address without an account.
-            var unconfirmedMatch = !await UserManager.IsEmailConfirmedAsync(linkedUser) &&
-                string.Equals(await UserManager.GetEmailAsync(linkedUser), providerEmail, StringComparison.OrdinalIgnoreCase);
-            if (!unconfirmedMatch)
+            if (await UserManager.IsEmailConfirmedAsync(linkedUser))
             {
                 await CompleteExternalSignInAsync(linkedUser);
+            }
+
+            if (!string.Equals(await UserManager.GetEmailAsync(linkedUser), providerEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                // The provider now reports a different address, so it can't claim this account. Resending its
+                // confirmation is only safe when this provider created it; otherwise confirming could hand the
+                // address to whoever else set a password or login on it.
+                if (await IsCreatedByThisProviderAsync(linkedUser))
+                {
+                    await CompleteExternalSignInAsync(linkedUser);
+                }
+
+                RedirectManager.RedirectToWithStatus(
+                    "Account/Login",
+                    "Error: " + UiText.Get("Web.ExternalSignInNotAllowed"),
+                    HttpContext);
             }
         }
 
@@ -289,8 +303,7 @@
             if (existing is not null &&
                 string.Equals(await UserManager.GetEmailAsync(existing), email, StringComparison.OrdinalIgnoreCase) &&
                 !await UserManager.IsEmailConfirmedAsync(existing) &&
-                !await UserManager.HasPasswordAsync(existing) &&
-                (await UserManager.GetLoginsAsync(existing)).Count == 1)
+                await IsCreatedByThisProviderAsync(existing))
             {
                 await SendConfirmationLinkAsync(existing, email);
             }
@@ -429,6 +442,10 @@
         await SignInManager.SignInAsync(user, isPersistent: false, externalLoginInfo!.LoginProvider);
         RedirectManager.RedirectTo(ReturnUrl);
     }
+
+    /// <summary>An account with no password and no login but this one was created through this provider's sign-up.</summary>
+    private async Task<bool> IsCreatedByThisProviderAsync(ApplicationUser user) =>
+        !await UserManager.HasPasswordAsync(user) && (await UserManager.GetLoginsAsync(user)).Count == 1;
 
     private async Task SendConfirmationLinkAsync(ApplicationUser user, string email)
     {

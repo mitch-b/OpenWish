@@ -272,6 +272,51 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public async Task ChangedProviderEmail_ResendsConfirmationOnlyForAnAccountTheProviderCreated(bool attackerUsedPassword)
+    {
+        await using var host = factory.WithWebHostBuilder(_ => { });
+        var email = Unique("stored");
+        if (attackerUsedPassword)
+        {
+            using var attacker = CreateBrowser(host);
+            Assert.Equal(HttpStatusCode.Redirect, (await RegisterAsync(attacker, email)).StatusCode);
+        }
+        else
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            Assert.True((await users.CreateAsync(new ApplicationUser { UserName = email, Email = email })).Succeeded);
+        }
+
+        await LinkProviderAsync(host, email);
+        await host.Services.WaitForAccountEmailsAsync();
+        var sent = factory.Emails.Messages.Count(message => message.To == email);
+        var before = await FindUserAsync(host, email);
+
+        // The same provider account now reports a different address.
+        using var victim = CreateBrowser(host);
+        using var callback = await StartExternalSignInAsync(victim, Unique("changed"), verified: true, ProviderKey(email));
+        Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
+        await host.Services.WaitForAccountEmailsAsync();
+
+        var after = await FindUserAsync(host, email);
+        Assert.False(after.EmailConfirmed);
+        Assert.Equal(before.PasswordHash, after.PasswordHash);
+        if (attackerUsedPassword)
+        {
+            Assert.StartsWith("/Account/Login", Location(callback));
+            Assert.Equal(sent, factory.Emails.Messages.Count(message => message.To == email));
+        }
+        else
+        {
+            Assert.StartsWith("/Account/RegisterConfirmation", Location(callback));
+            Assert.Equal(sent + 1, factory.Emails.Messages.Count(message => message.To == email));
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public async Task UnverifiedSignIn_DoesNotResendConfirmationForAnAccountLinkedByAnEarlierRelease(bool attackerUsedPassword)
     {
         await using var host = factory.WithWebHostBuilder(_ => { });
@@ -450,7 +495,8 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
     }
 
     /// <summary>Signs in with the test provider and follows its redirect to the external login callback.</summary>
-    private static async Task<HttpResponseMessage> StartExternalSignInAsync(OpenWishBrowser browser, string email, bool verified)
+    private static async Task<HttpResponseMessage> StartExternalSignInAsync(OpenWishBrowser browser, string email, bool verified,
+        string? providerKey = null)
     {
         var loginPage = await browser.GetPageAsync("Account/Login?ReturnUrl=" + Uri.EscapeDataString(ReturnUrl));
         using var request = new HttpRequestMessage(HttpMethod.Post, "Account/PerformExternalLogin")
@@ -462,7 +508,7 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
                 new("returnUrl", OpenWishBrowser.ExternalLoginReturnUrl(loginPage))
             ])
         };
-        request.Headers.Add(TestExternalLoginHandler.ProviderKeyHeader, ProviderKey(email));
+        request.Headers.Add(TestExternalLoginHandler.ProviderKeyHeader, providerKey ?? ProviderKey(email));
         request.Headers.Add(TestExternalLoginHandler.EmailHeader, email);
         request.Headers.Add(TestExternalLoginHandler.EmailVerifiedHeader, verified ? "true" : "false");
         using var challenge = await browser.Client.SendAsync(request);

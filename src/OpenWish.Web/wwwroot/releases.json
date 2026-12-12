@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.27.2",
+    "date": "2026-12-12",
+    "title": "Account emails recover from stalled mail servers",
+    "summary": "A slow or unresponsive mail server no longer holds up confirmation and password reset emails.",
+    "highlights": [
+      "OpenWish stops an email delivery that takes longer than a minute and closes its connection before sending the next one."
+    ]
+  },
+  {
     "version": "0.27.1",
     "date": "2026-12-12",
     "title": "More room for gift ideas",

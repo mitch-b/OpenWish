@@ -4,6 +4,15 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.27.2] - 2026-12-12
+
+### Fixed
+
+- A stalled SMTP server no longer holds up later confirmation and password
+  reset emails. OpenWish cancels a delivery that takes longer than one minute,
+  or that is still running when the server shuts down, and closes its
+  connection before sending the next email.
+
 ## [0.27.1] - 2026-12-12
 
 ### Changed

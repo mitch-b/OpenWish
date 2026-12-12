@@ -18,7 +18,6 @@ public sealed class AccountEmailOutbox(
     public const int Capacity = 100;
     private readonly Channel<QueuedEmail> _emails = Channel.CreateUnbounded<QueuedEmail>(
         new UnboundedChannelOptions { SingleReader = true });
-    private static readonly TimeSpan _deliveryTimeout = TimeSpan.FromMinutes(1);
     private int _pending;
 
     /// <summary>Emails waiting to be sent, plus queue space held by requests still in progress.</summary>
@@ -87,9 +86,7 @@ public sealed class AccountEmailOutbox(
                 CultureInfo.CurrentCulture = email.Culture;
                 CultureInfo.CurrentUICulture = email.UiCulture;
                 await using var scope = scopeFactory.CreateAsyncScope();
-                // A stalled SMTP send must not hold up every later account email.
-                await email.Send(scope.ServiceProvider.GetRequiredService<IEmailSender<ApplicationUser>>())
-                    .WaitAsync(_deliveryTimeout, stoppingToken);
+                await email.Send(scope.ServiceProvider.GetRequiredService<IEmailSender<ApplicationUser>>());
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {

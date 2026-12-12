@@ -19,7 +19,6 @@
 @inject IUserStore<ApplicationUser> UserStore
 @inject IFriendService FriendService
 @inject IDbContextFactory<ApplicationDbContext> ContextFactory
-@inject AccountEmailThrottle AccountEmails
 @inject AccountEmailOutbox AccountEmailOutbox
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
@@ -281,11 +280,19 @@
             return;
         }
 
-        var emailStore = GetEmailStore();
-        var user = CreateUser();
-
         var email = providerEmail!;
         Input.Email = email;
+
+        // Reserve before creating or looking up the account, so a refused request leaves nothing
+        // half-registered and looks the same whether or not the address is already registered.
+        using var ticket = AccountEmailOutbox.TryAdmit(email, HttpContext.Connection.RemoteIpAddress);
+        if (ticket is null)
+        {
+            RedirectToEmailLimit();
+        }
+
+        var emailStore = GetEmailStore();
+        var user = CreateUser();
 
         await UserStore.SetUserNameAsync(user, email, CancellationToken.None);
         await emailStore.SetEmailAsync(user, email, CancellationToken.None);
@@ -305,11 +312,7 @@
                 !await UserManager.IsEmailConfirmedAsync(existing) &&
                 await IsCreatedByThisProviderAsync(existing))
             {
-                await SendConfirmationLinkAsync(existing, email);
-            }
-            else
-            {
-                AccountEmails.TryAcquire(email);
+                await SendConfirmationLinkAsync(existing, email, ticket);
             }
 
             RedirectManager.RedirectTo("Account/RegisterConfirmation", new() { ["email"] = email });
@@ -321,7 +324,7 @@
             if (result.Succeeded)
             {
                 Logger.LogInformation("User created an account using {Name} provider.", externalLoginInfo.LoginProvider);
-                await SendConfirmationLinkAsync(user, email);
+                await SendConfirmationLinkAsync(user, email, ticket);
 
                 // If account confirmation is required, we need to show the link if we don't have a real email sender
                 if (UserManager.Options.SignIn.RequireConfirmedAccount)
@@ -334,6 +337,8 @@
             }
         }
 
+        // A sign-up that fails validation asks for no email, so it shouldn't use the quota.
+        ticket.Cancel();
         message = $"Error: {string.Join(",", result.Errors.Select(error => error.Description))}";
         currentStep = ExternalLoginStep.RegisterNew;
     }
@@ -449,10 +454,18 @@
 
     private async Task SendConfirmationLinkAsync(ApplicationUser user, string email)
     {
-        if (!AccountEmails.TryAcquire(email))
+        using var ticket = AccountEmailOutbox.TryAdmit(email, HttpContext.Connection.RemoteIpAddress);
+        if (ticket is null)
         {
-            return;
+            // The account stays unconfirmed; signing in with the provider again sends a new link.
+            RedirectToEmailLimit();
         }
+
+        await SendConfirmationLinkAsync(user, email, ticket);
+    }
+
+    private async Task SendConfirmationLinkAsync(ApplicationUser user, string email, AccountEmailTicket ticket)
+    {
 
         var userId = await UserManager.GetUserIdAsync(user);
         var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
@@ -466,8 +479,15 @@
                 ["code"] = code,
                 ["returnUrl"] = ReturnUrl
             });
-        AccountEmailOutbox.Enqueue(sender => sender.SendConfirmationLinkAsync(user, email, callbackUrl));
+        ticket.Send(sender => sender.SendConfirmationLinkAsync(user, email, callbackUrl));
     }
+
+    [DoesNotReturn]
+    private void RedirectToEmailLimit() =>
+        RedirectManager.RedirectToWithStatus(
+            "Account/Login",
+            "Error: " + UiText.Get("Web.TooManyEmailRequestsTryAgainLater"),
+            HttpContext);
 
     private ApplicationUser CreateUser()
     {

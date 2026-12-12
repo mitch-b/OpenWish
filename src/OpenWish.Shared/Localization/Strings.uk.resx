@@ -5799,6 +5799,9 @@
   <data name="Web.ToggleClaims" xml:space="preserve">
     <value>Показати/сховати бронювання</value>
   </data>
+  <data name="Web.TooManyEmailRequestsTryAgainLater" xml:space="preserve">
+    <value>Зараз ми не можемо надіслати ще один лист для облікового запису. Зачекайте трохи, до години, і спробуйте знову.</value>
+  </data>
   <data name="Web.TooManyRequests" xml:space="preserve">
     <value>Занадто багато запитів</value>
   </data>

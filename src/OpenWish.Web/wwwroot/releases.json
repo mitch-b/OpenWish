@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.25.3",
+    "date": "2026-12-12",
+    "title": "Account emails keep flowing",
+    "summary": "One visitor can no longer use up the whole server's allowance for confirmation and password reset emails.",
+    "highlights": [
+      "Each network can trigger only a few account emails an hour, so a single visitor can't block confirmation and password reset emails for everyone else.",
+      "If a limit is reached, OpenWish asks you to try again later instead of saying an email is on its way.",
+      "The server allows 200 account emails an hour by default, and self-hosters can change both limits.",
+      "When the server limit is reached, OpenWish logs a warning so operators can see why emails stopped."
+    ]
+  },
+  {
     "version": "0.25.2",
     "date": "2026-12-10",
     "title": "Your address, your account",

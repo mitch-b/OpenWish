@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Google;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -275,6 +276,43 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
         await using var scope = host.Services.CreateAsyncScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         Assert.Empty(await users.GetLoginsAsync(registeredUser));
+    }
+
+    [Fact]
+    public async Task EmailLimit_RefusesNewAndRegisteredAddressesTheSameWay()
+    {
+        await using var host = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("OpenWishSettings:AccountEmails:HourlyLimitPerSource", "1"));
+        var registered = Unique("registered-limited");
+        var created = Unique("created-limited");
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            Assert.True((await users.CreateAsync(new ApplicationUser { UserName = registered, Email = registered }, Password)).Succeeded);
+        }
+
+        using (var earlier = CreateBrowser(host))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, (await RegisterAsync(earlier, Unique("earlier"))).StatusCode);
+        }
+
+        var locations = new List<string>();
+        foreach (var email in new[] { registered, created })
+        {
+            using var browser = CreateBrowser(host);
+            var page = await ReadPageAsync(await StartExternalSignInAsync(browser, email, verified: false));
+            using var submit = await PostFormAsync(browser, page, "confirmation", new("Input.Email", email));
+            locations.Add(Location(submit));
+        }
+
+        Assert.StartsWith("/Account/Login", locations[0]);
+        Assert.Equal(locations[0], locations[1]);
+        await host.Services.WaitForAccountEmailsAsync();
+        Assert.DoesNotContain(factory.Emails.Messages, message => message.To == registered || message.To == created);
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            Assert.Null(await scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>().FindByEmailAsync(created));
+        }
     }
 
     [Theory]

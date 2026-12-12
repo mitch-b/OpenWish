@@ -178,7 +178,10 @@ else
 }
 
 builder.Services.AddControllersWithViews();
-builder.Services.AddSingleton(new AccountEmailThrottle(TimeProvider.System));
+builder.Services.AddSingleton(services => new AccountEmailThrottle(
+    TimeProvider.System,
+    openWishSettings.AccountEmails,
+    services.GetRequiredService<ILogger<AccountEmailThrottle>>()));
 builder.Services.AddSingleton<AccountEmailOutbox>();
 builder.Services.AddHostedService(services => services.GetRequiredService<AccountEmailOutbox>());
 builder.Services.Configure<RequestLocalizationOptions>(OpenWishLocalization.Configure);

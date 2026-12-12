@@ -92,11 +92,13 @@
             return;
         }
 
-        message = UiText.Get("Web.ConfirmationLinkToChangeEmailSentPleaseCheckYourEmail");
-        if (!AccountEmails.TryAcquire(Input.NewEmail))
+        if (!AccountEmails.TryAcquire(Input.NewEmail, HttpContext.Connection.RemoteIpAddress))
         {
+            message = "Error: " + UiText.Get("Web.TooManyEmailRequestsTryAgainLater");
             return;
         }
+
+        message = UiText.Get("Web.ConfirmationLinkToChangeEmailSentPleaseCheckYourEmail");
 
         var userId = await UserManager.GetUserIdAsync(user);
         var code = await UserManager.GenerateChangeEmailTokenAsync(user, Input.NewEmail);
@@ -115,11 +117,13 @@
             return;
         }
 
-        message = UiText.Get("Web.VerificationEmailSentPleaseCheckYourEmail");
-        if (!AccountEmails.TryAcquire(email))
+        if (!AccountEmails.TryAcquire(email, HttpContext.Connection.RemoteIpAddress))
         {
+            message = "Error: " + UiText.Get("Web.TooManyEmailRequestsTryAgainLater");
             return;
         }
+
+        message = UiText.Get("Web.VerificationEmailSentPleaseCheckYourEmail");
 
         var userId = await UserManager.GetUserIdAsync(user);
         var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);

@@ -59,6 +59,9 @@ The fastest way to run OpenWish is with Docker Compose, which provisions both Po
          TZ: America/Chicago  # Change to your timezone
          ConnectionStrings__OpenWish: "Server=database;Port=5432;Database=OpenWish;User Id=openwish;Password=YourStrong!Passw0rd"
          OpenWishSettings__OwnDatabaseUpgrades: "true"
+         OpenWishSettings__DataProtectionKeysPath: /key-ring
+       volumes:
+         - openwish-keys:/key-ring
        ports:
          - "5001:8080"
        depends_on:
@@ -68,6 +71,7 @@ The fastest way to run OpenWish is with Docker Compose, which provisions both Po
    
    volumes:
      openwish-data:
+     openwish-keys:
    ```
 
 3. **Start the services**:
@@ -78,6 +82,26 @@ The fastest way to run OpenWish is with Docker Compose, which provisions both Po
 4. **Access OpenWish** at `http://localhost:5001`
 
 5. **Create your first account** by clicking "Register" on the login page.
+
+### Sign-in and key storage
+
+Mount a persistent volume at `/key-ring` and set
+`OpenWishSettings__DataProtectionKeysPath=/key-ring` as above. The image
+prepares this directory for the non-root app user. For a bind mount, give
+that user read/write access. Share the same directory across replicas of
+one installation, never between installations. Without the setting, ASP.NET
+Core uses its default store, which may disappear with the container.
+
+The key files are not encrypted by OpenWish. Use encrypted storage, restrict
+access to the app, and protect backups as secrets. Keep old keys when
+upgrading. Switching to the new store and application name (`OpenWish`)
+or losing the keys signs users out, invalidates open forms and invalidates
+outstanding confirmation and password reset links. Reload forms and request
+fresh links once after switching. The volume does not persist unsent mail
+in the in-memory queue. No database migration is needed.
+
+Google sign-in and password sign-in with **Remember me** survive browser
+restarts. The 30-day ticket renews with activity. Sign out on shared devices.
 
 ### Upgrading to a Newer Version
 

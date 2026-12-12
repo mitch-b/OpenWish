@@ -216,6 +216,9 @@ services:
       - TZ=America/Chicago
       - ConnectionStrings__OpenWish=Server=sql;Port=5432;Database=OpenWish;User Id=openwish;Password=YourStrong!Passw0rd;
       - OpenWishSettings__OwnDatabaseUpgrades=true
+      - OpenWishSettings__DataProtectionKeysPath=/key-ring
+    volumes:
+      - openwish-keys:/key-ring
     ports:
       - 5001:8080
     depends_on:
@@ -223,7 +226,11 @@ services:
 
 volumes:
   openwish-data:
+  openwish-keys:
 ```
+
+Keep the private `openwish-keys` volume across deployments so sign-ins and
+account links survive container replacement. See the [key storage guide](.docs/SELF_HOSTING_GUIDE.md#sign-in-and-key-storage).
 
 See [package versions](https://github.com/mitch-b/OpenWish/pkgs/container/openwish-web/versions) for published tags. Use `{year}{month}` tags (for example, `202601`) to manage upgrades.
 

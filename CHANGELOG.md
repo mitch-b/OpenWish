@@ -4,6 +4,14 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.27.3] - 2026-12-12
+
+### Fixed
+
+- Google sign-in and remembered password sign-ins now last up to 30 days
+  between visits. Hosts can keep sign-ins across deployments with a private
+  Data Protection key volume.
+
 ## [0.27.2] - 2026-12-12
 
 ### Fixed

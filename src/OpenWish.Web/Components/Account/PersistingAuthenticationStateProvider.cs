@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
-using Microsoft.AspNetCore.Components.Server;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
@@ -9,7 +8,7 @@ using OpenWish.Shared.Models;
 
 namespace OpenWish.Web.Components.Account;
 
-public class PersistingAuthenticationStateProvider : ServerAuthenticationStateProvider, IDisposable
+internal sealed class PersistingAuthenticationStateProvider : IdentityRevalidatingAuthenticationStateProvider
 {
     private Task<AuthenticationState>? _authenticationStateTask;
     private readonly PersistentComponentState _state;
@@ -17,8 +16,11 @@ public class PersistingAuthenticationStateProvider : ServerAuthenticationStatePr
     private readonly IdentityOptions _options;
 
     public PersistingAuthenticationStateProvider(
+        ILoggerFactory loggerFactory,
+        IServiceScopeFactory scopeFactory,
         PersistentComponentState persistentComponentState,
         IOptions<IdentityOptions> optionsAccessor)
+        : base(loggerFactory, scopeFactory, optionsAccessor)
     {
         _options = optionsAccessor.Value;
         _state = persistentComponentState;
@@ -57,10 +59,13 @@ public class PersistingAuthenticationStateProvider : ServerAuthenticationStatePr
         _authenticationStateTask = authenticationStateTask;
     }
 
-    public void Dispose()
+    protected override void Dispose(bool disposing)
     {
-        _authenticationStateTask?.Dispose();
-        AuthenticationStateChanged -= OnAuthenticationStateChanged;
-        _subscription.Dispose();
+        if (disposing)
+        {
+            AuthenticationStateChanged -= OnAuthenticationStateChanged;
+            _subscription.Dispose();
+        }
+        base.Dispose(disposing);
     }
 }

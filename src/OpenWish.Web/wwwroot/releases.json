@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.27.3",
+    "date": "2026-12-12",
+    "title": "Stay signed in longer",
+    "summary": "You can close your browser and come back without signing in with Google again.",
+    "highlights": [
+      "Google sign-in and password sign-in with Remember me renew with activity and last up to 30 days between visits.",
+      "On a shared device, sign out when you're done."
+    ]
+  },
+  {
     "version": "0.27.2",
     "date": "2026-12-12",
     "title": "Account emails recover from stalled mail servers",

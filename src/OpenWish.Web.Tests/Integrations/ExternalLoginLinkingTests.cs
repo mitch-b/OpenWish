@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Net.Http.Headers;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
 using OpenWish.Shared.Services;
@@ -64,6 +65,7 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
         using var linked = await PostFormAsync(victim, page, "linkExisting", new("LinkExisting.Email", email));
         Assert.Equal(HttpStatusCode.Redirect, linked.StatusCode);
         Assert.Equal(ReturnUrl, Location(linked));
+        AssertPersistentSignIn(linked);
         Assert.Equal(HttpStatusCode.OK, (await victim.Client.GetAsync("Account/Manage")).StatusCode);
 
         await using (var scope = host.Services.CreateAsyncScope())
@@ -178,6 +180,63 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
         using var callback = await StartExternalSignInAsync(returning, email, verified: true);
         Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
         Assert.Equal(ReturnUrl, Location(callback));
+        AssertPersistentSignIn(callback);
+    }
+
+    [Fact]
+    public async Task PersistentSignIn_StillHonorsSecurityStampChangesAndPasswordOptOut()
+    {
+        await using var host = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.Zero)));
+        var email = Unique("remember");
+        await CreateConfirmedUserAsync(host, email);
+        await LinkProviderAsync(host, email);
+        using var browser = CreateBrowser(host);
+        using var callback = await StartExternalSignInAsync(browser, email, verified: true);
+        AssertPersistentSignIn(callback);
+        using var renewed = await browser.Client.GetAsync("Account/Manage");
+        Assert.Equal(HttpStatusCode.OK, renewed.StatusCode);
+        AssertPersistentSignIn(renewed);
+
+        await using var scope = host.Services.CreateAsyncScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        Assert.True((await users.UpdateSecurityStampAsync((await users.FindByEmailAsync(email))!)).Succeeded);
+        using var rejected = await browser.Client.GetAsync("Account/Manage");
+        Assert.Equal(HttpStatusCode.Redirect, rejected.StatusCode);
+        Assert.StartsWith("/Account/Login", Location(rejected));
+
+        using var password = await PasswordSignInAsync(browser, email, Password);
+        Assert.Null(ApplicationCookie(password).Expires);
+    }
+
+    [Fact]
+    public async Task ConfiguredKeyDirectory_KeepsAccountTokensValidAcrossHosts()
+    {
+        var keys = Directory.CreateTempSubdirectory();
+        try
+        {
+            void configure(IWebHostBuilder builder) => builder.UseSetting("OpenWishSettings:DataProtectionKeysPath", keys.FullName);
+            var email = Unique("restart");
+            string token;
+            await using (var first = factory.WithWebHostBuilder(configure))
+            {
+                await CreateConfirmedUserAsync(first, email);
+                await using var scope = first.Services.CreateAsyncScope();
+                var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+                token = await users.GeneratePasswordResetTokenAsync((await users.FindByEmailAsync(email))!);
+            }
+
+            Assert.NotEmpty(keys.GetFiles("key-*.xml"));
+            await using var second = factory.WithWebHostBuilder(configure);
+            await using var secondScope = second.Services.CreateAsyncScope();
+            var manager = secondScope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            Assert.True(await manager.VerifyUserTokenAsync((await manager.FindByEmailAsync(email))!,
+                manager.Options.Tokens.PasswordResetTokenProvider, UserManager<ApplicationUser>.ResetPasswordTokenPurpose, token));
+        }
+        finally
+        {
+            keys.Delete(recursive: true);
+        }
     }
 
     [Fact]
@@ -467,6 +526,20 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
         claims[1] = new(ExternalAccountLinking.EmailVerifiedClaimType, "false");
         Assert.False(ExternalAccountLinking.IsEmailVerified(new ExternalLoginInfo(
             new ClaimsPrincipal(new ClaimsIdentity(claims, "test")), TestExternalLoginHandler.SchemeName, "key", "Test")));
+    }
+
+    private static SetCookieHeaderValue ApplicationCookie(HttpResponseMessage response) =>
+        Assert.Single(SetCookieHeaderValue.ParseList(response.Headers.GetValues("Set-Cookie").ToList()),
+            cookie => cookie.Name == ".AspNetCore.Identity.Application" && cookie.Value.HasValue && cookie.Value.Length > 0);
+
+    private static void AssertPersistentSignIn(HttpResponseMessage response)
+    {
+        var cookie = ApplicationCookie(response);
+        Assert.True(cookie.HttpOnly);
+        Assert.True(cookie.Secure);
+        Assert.Equal(Microsoft.Net.Http.Headers.SameSiteMode.Lax, cookie.SameSite);
+        Assert.NotNull(cookie.Expires);
+        Assert.InRange(cookie.Expires.Value, DateTimeOffset.UtcNow.AddDays(30).AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(30));
     }
 
     private static string Location(HttpResponseMessage response) =>

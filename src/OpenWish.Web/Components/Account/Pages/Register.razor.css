@@ -14,22 +14,22 @@
 .registration-gift {
     display: grid;
     place-items: center;
-    width: 5rem;
-    height: 5rem;
-    margin-bottom: 2rem;
-    border-radius: 1rem;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 1rem;
+    border-radius: var(--panel-radius);
     background: var(--color-primary-soft);
     color: var(--color-primary-bg);
 }
 
 .registration-gift ::deep svg {
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 1.5rem;
+    height: 1.5rem;
 }
 
 .registration-story-title {
     color: var(--color-text);
-    font-size: clamp(2rem, 4vw, 3rem);
+    font-size: var(--page-title-size);
     font-weight: 700;
     letter-spacing: -0.04em;
     line-height: 1.15;
@@ -66,7 +66,7 @@
 .registration-invite {
     padding: 1rem;
     border-left: 3px solid var(--color-accent);
-    border-radius: 0.75rem;
+    border-radius: var(--control-radius);
     background: var(--color-surface-alt);
 }
 

@@ -16,6 +16,7 @@
 
 .add-split-primary {
     flex: 1 1 auto;
+    min-width: 0;
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
 }
@@ -45,7 +46,7 @@
     min-width: 100%;
     padding: 0.375rem;
     border: 1px solid var(--color-border);
-    border-radius: 0.8rem;
+    border-radius: var(--control-radius);
     background: var(--color-surface);
     box-shadow: var(--shadow-lg);
     animation: add-split-open 0.14s ease;
@@ -59,13 +60,20 @@
     min-height: 2.75rem;
     padding: 0.5rem 0.75rem;
     border: 0;
-    border-radius: 0.6rem;
+    border-radius: var(--control-radius);
     background: transparent;
     color: var(--color-text);
     font-weight: 600;
     text-align: left;
-    white-space: nowrap;
+    text-wrap: pretty;
     cursor: pointer;
+}
+
+@media (max-width: 575.98px) {
+    .add-split .add-split-primary {
+        white-space: normal;
+        padding-inline: 0.5rem;
+    }
 }
 
 .add-split-option:hover {

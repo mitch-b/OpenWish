@@ -41,7 +41,7 @@ public class WishlistsIndexMarkupTests
         Assert.Contains("@onclick='() => SetActiveTab(\"my-wishlists\")' type=\"button\" role=\"tab\"\n                    disabled=\"@(!RendererInfo.IsInteractive)\"", markup, StringComparison.Ordinal);
         Assert.Contains("@onclick='() => SetActiveTab(\"friends-wishlists\")' type=\"button\" role=\"tab\"\n                    disabled=\"@(!RendererInfo.IsInteractive)\"", markup, StringComparison.Ordinal);
         Assert.Contains("disabled=\"@(!RendererInfo.IsInteractive)\" @onclick=\"ClearFriendFilters\"", markup, StringComparison.Ordinal);
-        Assert.Contains("white-space: nowrap;", styles, StringComparison.Ordinal);
+        Assert.Contains(".nav-tabs {\n        display: grid;\n        grid-template-columns: repeat(2, minmax(0, 1fr));", styles, StringComparison.Ordinal);
         Assert.Contains(".nav-tabs ::deep .ow-icon", styles, StringComparison.Ordinal);
         Assert.Contains(".filter-cluster > .filter-field:first-child", styles, StringComparison.Ordinal);
     }

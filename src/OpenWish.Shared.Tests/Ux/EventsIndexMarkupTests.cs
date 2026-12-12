@@ -42,7 +42,7 @@ public class EventsIndexMarkupTests
         Assert.Contains("class=\"btn btn-outline-secondary\" data-testid=\"events-download\"", markup, StringComparison.Ordinal);
         Assert.Contains("<a href=\"/events/new\" class=\"btn btn-outline-secondary\">", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("btn-light", markup, StringComparison.Ordinal);
-        Assert.Contains("flex-direction: column-reverse;", styles, StringComparison.Ordinal);
+        Assert.Contains(".events-header-actions .btn-primary {\n        order: -1;", styles, StringComparison.Ordinal);
     }
 
     [Fact]

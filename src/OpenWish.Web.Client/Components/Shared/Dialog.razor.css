@@ -28,7 +28,7 @@
     background: var(--color-surface);
     color: var(--color-text);
     border: 1px solid var(--color-border-muted);
-    border-radius: 1.1rem;
+    border-radius: var(--panel-radius);
     box-shadow: var(--shadow-lg);
     animation: slideIn 0.18s ease-out;
     transition: background-color .25s ease, color .25s ease, border-color .25s ease;
@@ -44,7 +44,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+    padding: 0.5rem 0.5rem 0.5rem 1rem;
     border-bottom: 1px solid var(--color-border-muted);
 }
 
@@ -65,7 +65,7 @@
     height: 2.75rem;
     padding: 0;
     border: none;
-    border-radius: 0.7rem;
+    border-radius: var(--control-radius);
     background: none;
     color: var(--color-text-muted);
     font-size: 1.05rem;
@@ -130,7 +130,7 @@
 }
 
 @keyframes slideIn {
-    from { transform: translateY(0.75rem) scale(.98); opacity: 0; }
+    from { transform: translateY(0.5rem); opacity: 0; }
     to { transform: translateY(0); }
 }
 

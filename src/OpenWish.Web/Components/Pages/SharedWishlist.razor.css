@@ -17,7 +17,7 @@
 /* Header */
 .shared-hero {
     max-width: 48rem;
-    margin-bottom: 2rem;
+    margin-bottom: var(--section-gap);
 }
 
 .shared-eyebrow {
@@ -31,7 +31,7 @@
 }
 
 .shared-hero h1 {
-    font-size: clamp(2rem, 5vw, 3rem);
+    font-size: var(--page-title-size);
     font-weight: 700;
     line-height: 1.1;
     letter-spacing: -0.03em;
@@ -45,8 +45,8 @@
 .shared-lead {
     margin: 0;
     color: var(--color-text-muted);
-    font-size: 1.05rem;
-    line-height: 1.6;
+    font-size: 1rem;
+    line-height: 1.5;
 }
 
 .shared-note {
@@ -56,7 +56,7 @@
     margin: 0;
     padding: 0.5rem 0.85rem;
     border: 1px solid var(--color-info-border, var(--color-border));
-    border-radius: 12px;
+    border-radius: var(--control-radius);
     background: var(--color-info-bg, var(--color-surface-alt));
     color: var(--color-info-text, var(--color-text));
     font-weight: 600;
@@ -65,10 +65,10 @@
 /* Spoiler gate and shopping panel */
 .shared-gate,
 .shared-shopping {
-    margin-bottom: 1.5rem;
-    padding: 1rem 1.25rem;
+    margin-bottom: var(--section-gap);
+    padding: var(--panel-padding);
     border: 1px solid var(--color-border-muted);
-    border-radius: 16px;
+    border-radius: var(--panel-radius);
     background: var(--color-surface-alt);
 }
 
@@ -80,7 +80,7 @@
 }
 
 .shared-gate p {
-    flex: 1 1 16rem;
+    flex: 1 1 12rem;
     max-width: none;
     margin: 0;
     color: var(--color-text-muted);
@@ -93,7 +93,7 @@
     flex: 0 0 auto;
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: 12px;
+    border-radius: var(--control-radius);
     background: var(--color-primary-soft);
     color: var(--color-link);
 }
@@ -157,7 +157,7 @@
     flex-direction: column;
     overflow: hidden;
     border: 1px solid var(--color-border-muted);
-    border-radius: 16px;
+    border-radius: var(--panel-radius);
     background: var(--color-surface);
     box-shadow: var(--shadow-sm);
 }
@@ -171,7 +171,7 @@
 
 .public-idea-body {
     flex: 1 1 auto;
-    padding: 1rem 1.25rem;
+    padding: var(--panel-padding);
 }
 
 .public-idea-body h3 {
@@ -229,7 +229,7 @@
     margin: 0 0 0.6rem;
     padding: 0.2rem 0.65rem;
     border: 1px solid var(--color-border);
-    border-radius: 999px;
+    border-radius: var(--badge-radius);
     background: var(--color-surface);
     color: var(--color-text-muted);
     font-size: 0.85rem;
@@ -254,7 +254,7 @@
     width: 4rem;
     height: 4rem;
     margin-bottom: 1rem;
-    border-radius: 16px;
+    border-radius: var(--panel-radius);
 }
 
 .shared-state .shared-state-mark ::deep svg {
@@ -271,7 +271,7 @@
 .shared-empty {
     padding: 2rem 1rem;
     border: 1px dashed var(--color-border);
-    border-radius: 16px;
+    border-radius: var(--panel-radius);
 }
 
 @media (max-width: 640px) {
@@ -286,5 +286,5 @@
 
 .shared-confirm {
     margin: 0.75rem 0 0;
-    border-radius: 12px;
+    border-radius: var(--control-radius);
 }

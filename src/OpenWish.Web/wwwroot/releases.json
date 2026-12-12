@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.27.1",
+    "date": "2026-12-12",
+    "title": "More room for gift ideas",
+    "summary": "Smaller headings and tighter spacing bring lists, events, and actions closer to the top of the page.",
+    "highlights": [
+      "Cards, badges, and controls use subtler corners and shadows in light and dark themes.",
+      "Wishlist tools, tabs, and the add-item menu adapt to longer labels on narrow screens."
+    ]
+  },
+  {
     "version": "0.27.0",
     "date": "2026-12-12",
     "title": "Prices in your currency",

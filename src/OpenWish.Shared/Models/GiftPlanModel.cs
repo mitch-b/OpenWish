@@ -6,6 +6,7 @@ public record GiftPlanItemModel
     public string ItemPublicId { get; init; } = string.Empty;
     public string ItemName { get; init; } = string.Empty;
     public decimal? Price { get; init; }
+    public string? PriceCurrency { get; init; }
     public string? Url { get; init; }
     public string? Image { get; init; }
     public string WishlistName { get; init; } = string.Empty;
@@ -18,6 +19,7 @@ public record GiftPlanItemModel
     /// <summary>The occasion date and per-gift budget; set only when the shopper belongs to that event.</summary>
     public DateTimeOffset? EventDate { get; init; }
     public decimal? EventBudget { get; init; }
+    public string? EventBudgetCurrency { get; init; }
     public DateTimeOffset ReservedOn { get; init; }
 
     /// <summary>When the shopper marked the gift as bought; null while it is still to buy.</summary>
@@ -30,7 +32,8 @@ public record GiftPlanItemModel
 
     public bool IsWrapped => IsPurchased && WrappedOn is not null;
 
-    public bool IsOverBudget => EventBudget is { } budget && Price is { } price && price > budget;
+    public bool IsOverBudget => EventBudget is { } budget && Price is { } price &&
+        Currencies.Stored(PriceCurrency) == Currencies.Stored(EventBudgetCurrency) && price > budget;
 }
 
 /// <summary>Everything the caller has reserved for one person.</summary>
@@ -61,11 +64,13 @@ public record GiftPlanRecipientModel
     private readonly int? _giftCount;
     private readonly int? _boughtCount;
 
-    public decimal Total => Items.Sum(item => item.Price ?? 0m);
+    public IReadOnlyList<CurrencyTotal> Totals => CurrencyTotal.Sum(Items.Select(item => (item.Price, item.PriceCurrency)));
+    public decimal Total => CurrencyTotal.For(Totals, Currencies.Legacy);
     public int UnpricedCount => Items.Count(item => item.Price is null);
     public int ToBuyCount => Items.Count(item => !item.IsPurchased);
     public int ToWrapCount => Items.Count(item => item.IsPurchased && !item.IsWrapped);
-    public decimal ToBuyTotal => Items.Where(item => !item.IsPurchased).Sum(item => item.Price ?? 0m);
+    public IReadOnlyList<CurrencyTotal> ToBuyTotals => CurrencyTotal.Sum(Items.Where(item => !item.IsPurchased).Select(item => (item.Price, item.PriceCurrency)));
+    public decimal ToBuyTotal => CurrencyTotal.For(ToBuyTotals, Currencies.Legacy);
     public int OverBudgetCount => Items.Count(item => item.IsOverBudget);
 
     /// <summary>
@@ -97,13 +102,15 @@ public record GiftPlanModel
     public int HistoryCount => History.Sum(recipient => recipient.Items.Count);
 
     public int ItemCount => Recipients.Sum(recipient => recipient.Items.Count);
-    public decimal Total => Recipients.Sum(recipient => recipient.Total);
+    public IReadOnlyList<CurrencyTotal> Totals => CurrencyTotal.Sum(Recipients.SelectMany(recipient => recipient.Items).Select(item => (item.Price, item.PriceCurrency)));
+    public decimal Total => CurrencyTotal.For(Totals, Currencies.Legacy);
     public int UnpricedCount => Recipients.Sum(recipient => recipient.UnpricedCount);
     public int ToBuyCount => Recipients.Sum(recipient => recipient.ToBuyCount);
     public int PurchasedCount => ItemCount - ToBuyCount;
     public int ToWrapCount => Recipients.Sum(recipient => recipient.ToWrapCount);
     public int WrappedCount => PurchasedCount - ToWrapCount;
-    public decimal ToBuyTotal => Recipients.Sum(recipient => recipient.ToBuyTotal);
+    public IReadOnlyList<CurrencyTotal> ToBuyTotals => CurrencyTotal.Sum(Recipients.SelectMany(recipient => recipient.Items).Where(item => !item.IsPurchased).Select(item => (item.Price, item.PriceCurrency)));
+    public decimal ToBuyTotal => CurrencyTotal.For(ToBuyTotals, Currencies.Legacy);
     public int OverBudgetCount => Recipients.Sum(recipient => recipient.OverBudgetCount);
 
     /// <summary>

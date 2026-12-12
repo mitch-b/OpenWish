@@ -6,6 +6,7 @@ public record OpenWishSettings
     public OpenAISettings? OpenAI { get; set; } = null!;
     public string? AppVersion { get; set; } = null!;
     public string? BaseUri { get; set; } = null!;
+    public string? DefaultCurrency { get; set; }
     public bool OwnDatabaseUpgrades { get; set; }
     public bool EnableDevelopmentLogin { get; set; }
     public IntegrationSettings? Integrations { get; set; }

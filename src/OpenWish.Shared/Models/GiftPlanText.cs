@@ -6,7 +6,7 @@ namespace OpenWish.Shared.Models;
 /// <summary>Formats the caller's still-to-buy gifts as a plain-text shopping list to take to the store.</summary>
 public static class GiftPlanText
 {
-    public static string Build(GiftPlanModel plan, DateTimeOffset now)
+    public static string Build(GiftPlanModel plan, DateTimeOffset now, string? defaultCurrency = null)
     {
         var builder = new StringBuilder(UiText.Get("Copy.GiftShoppingList")).Append('\n');
         var recipients = plan.GetRecipientsToBuy(now);
@@ -20,7 +20,7 @@ public static class GiftPlanText
             AppendRecipient(builder.Append('\n'), recipient, now);
         }
 
-        builder.Append('\n').Append(UiText.Get("Copy.EstimatedToBuy")).Append(UiText.Money(plan.ToBuyTotal));
+        builder.Append('\n').Append(UiText.Get("Copy.EstimatedToBuy")).Append(UiText.MoneyTotals(plan.ToBuyTotals, defaultCurrency));
         if (recipients.Sum(recipient => recipient.UnpricedCount) is var unpriced and > 0)
         {
             builder.Append(" (").Append(UiText.Plural("Count.UnpricedGifts", unpriced)).Append(')');
@@ -30,7 +30,7 @@ public static class GiftPlanText
     }
 
     /// <summary>Formats one person's still-to-buy gifts, for shopping for them on their own.</summary>
-    public static string BuildForRecipient(GiftPlanRecipientModel recipient, DateTimeOffset now)
+    public static string BuildForRecipient(GiftPlanRecipientModel recipient, DateTimeOffset now, string? defaultCurrency = null)
     {
         var remaining = recipient with { Items = recipient.Items.Where(item => !item.IsPurchased).ToList() };
         var builder = new StringBuilder(UiText.Get("Copy.GiftsFor", recipient.RecipientName));
@@ -40,7 +40,7 @@ public static class GiftPlanText
         }
 
         AppendRecipient(builder, remaining, now, includeName: false);
-        builder.Append('\n').Append(UiText.Get("Copy.EstimatedToBuy")).Append(UiText.Money(remaining.Total));
+        builder.Append('\n').Append(UiText.Get("Copy.EstimatedToBuy")).Append(UiText.MoneyTotals(remaining.Totals, defaultCurrency));
         if (remaining.UnpricedCount > 0)
         {
             builder.Append(" (").Append(UiText.Plural("Count.UnpricedGifts", remaining.UnpricedCount)).Append(')');
@@ -66,7 +66,7 @@ public static class GiftPlanText
             builder.Append("- ").Append(item.ItemName);
             if (item.Price is { } price)
             {
-                builder.Append(" (").Append(UiText.Money(price)).Append(')');
+                builder.Append(" (").Append(UiText.Money(price, item.PriceCurrency)).Append(')');
             }
 
             if (!string.IsNullOrWhiteSpace(item.Url))

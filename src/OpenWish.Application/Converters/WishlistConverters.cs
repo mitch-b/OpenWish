@@ -63,6 +63,7 @@ internal static class WishlistConverters
         Image = item.Image,
         Description = item.Description,
         Price = item.Price,
+        PriceCurrency = item.Price.HasValue ? Currencies.Stored(item.PriceCurrency) : null,
         WhereToBuy = item.WhereToBuy,
         WishlistId = item.WishlistId,
         IsPrivate = item.IsPrivate,

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Resources;
+using OpenWish.Shared.Models;
 
 namespace OpenWish.Shared.Localization;
 
@@ -60,11 +61,30 @@ public static class UiText
 
     public static string Money(decimal amount) => Money(amount, includeCents: true);
 
-    // Prices are stored in dollars, so only the number layout follows the reader's language.
+    // Legacy USD prices keep their familiar symbol and follow the reader's number layout.
     public static string Money(decimal amount, bool includeCents) =>
         amount.ToString(includeCents ? "C" : "C0", DollarFormat(CurrentLanguage.Culture));
 
     public static string? Money(decimal? amount) => amount.HasValue ? Money(amount.Value) : null;
+
+    public static string Money(decimal amount, string? currency, bool includeCents = true)
+    {
+        var code = Currencies.Stored(currency);
+        if (code == Currencies.Legacy)
+        {
+            return Money(amount, includeCents);
+        }
+
+        var culture = CultureInfo.GetCultureInfo(CurrentLanguage.Culture);
+        var digits = includeCents ? Currencies.Digits(code) : 0;
+        return $"{amount.ToString($"N{digits}", culture)} {code}";
+    }
+
+    public static string? Money(decimal? amount, string? currency) =>
+        amount.HasValue ? Money(amount.Value, currency) : null;
+
+    public static string MoneyTotals(IReadOnlyList<CurrencyTotal> totals, string? emptyCurrency) =>
+        totals.Count == 0 ? Money(0m, emptyCurrency) : string.Join(" · ", totals.Select(total => Money(total.Amount, total.Currency)));
 
     private static NumberFormatInfo DollarFormat(string culture) => _dollarFormats.GetOrAdd(culture, static name =>
     {

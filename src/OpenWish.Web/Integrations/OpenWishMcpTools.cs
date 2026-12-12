@@ -54,10 +54,11 @@ public sealed class OpenWishMcpTools(
         [Description("Notes such as size, color, or why it's a good fit.")] string? description = null,
         [Description("A product page, as an absolute http or https URL.")] string? url = null,
         [Description("An image of the idea, as an absolute http or https URL.")] string? imageUrl = null,
-        [Description("The approximate price, with at most two decimal places.")] decimal? price = null,
+        [Description("The approximate price in the item's currency.")] decimal? price = null,
         [Description("Where to buy it, such as a store name.")] string? whereToBuy = null,
         [Description("1 high, 2 medium, or 3 low.")] int? priority = null,
-        [Description("The wishlist ID to add to. Omit to use the default list.")] string? wishlistId = null)
+        [Description("The wishlist ID to add to. Omit to use the default list.")] string? wishlistId = null,
+        [Description("Three-letter ISO currency code. Omit to use the instance default.")] string? priceCurrency = null)
     {
         var request = new IntegrationItemRequest
         {
@@ -67,6 +68,7 @@ public sealed class OpenWishMcpTools(
             Url = url,
             ImageUrl = imageUrl,
             Price = price,
+            PriceCurrency = priceCurrency,
             WhereToBuy = whereToBuy,
             Priority = priority
         };
@@ -85,7 +87,8 @@ public sealed class OpenWishMcpTools(
         [Description("A new price.")] decimal? price = null,
         [Description("Where to buy it, or an empty string to clear it.")] string? whereToBuy = null,
         [Description("1 high, 2 medium, 3 low, or 0 to clear.")] int? priority = null,
-        [Description("Move the idea to this allowed wishlist ID.")] string? wishlistId = null)
+        [Description("Move the idea to this allowed wishlist ID.")] string? wishlistId = null,
+        [Description("Three-letter ISO currency code. Omit to keep the current currency.")] string? priceCurrency = null)
     {
         var caller = Caller;
         var existing = await itemService.GetItemAsync(caller, ideaId)
@@ -99,6 +102,7 @@ public sealed class OpenWishMcpTools(
             Url = url,
             ImageUrl = imageUrl,
             Price = price,
+            PriceCurrency = priceCurrency,
             WhereToBuy = whereToBuy,
             Priority = priority
         };
@@ -155,6 +159,7 @@ public sealed class OpenWishMcpTools(
     private IntegrationItemModel Unwrap(IntegrationWriteResult result) => result.Status switch
     {
         IntegrationWriteStatus.Created or IntegrationWriteStatus.Updated when result.Item is not null => WithAbsoluteUrl(result.Item),
+        IntegrationWriteStatus.InvalidPrice => throw new McpException(result.Message ?? "Enter a valid price."),
         IntegrationWriteStatus.WishlistNotAllowed => throw new McpException(
             "That wishlist isn't one the person allowed. Call list_wishlists to see the allowed lists."),
         _ => throw new McpException("No accessible idea has that ID. Call list_ideas to see allowed ideas.")

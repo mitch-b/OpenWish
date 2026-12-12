@@ -179,11 +179,12 @@
     text-align: left;
 }
 
-.event-budget-input .input-group-text {
-    min-width: 2.75rem;
-    justify-content: center;
+.event-budget-input ::deep .budget-currency {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 2.75rem;
     border-color: var(--color-border);
-    background: var(--color-surface-alt);
+    background-color: var(--color-surface-alt);
     color: var(--color-text-muted);
     font-weight: 700;
 }

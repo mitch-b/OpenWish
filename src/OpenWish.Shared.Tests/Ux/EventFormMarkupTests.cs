@@ -23,13 +23,13 @@ public class EventFormMarkupTests
     }
 
     [Fact]
-    public void Budget_ShowsItsCurrencyAndUsesADecimalKeyboard()
+    public void Budget_LetsOrganizersChooseItsCurrencyAndUsesADecimalKeyboard()
     {
         var markup = ReadComponent(_formPath);
 
-        Assert.Contains("<span class=\"input-group-text\" aria-hidden=\"true\">$</span>", markup, StringComparison.Ordinal);
+        Assert.Contains("<InputSelect id=\"budget-currency\" class=\"form-select budget-currency\" aria-label=\"Budget currency\"", markup, StringComparison.Ordinal);
+        Assert.Contains("step=\"@Currencies.Step(BudgetCurrency)\"", markup, StringComparison.Ordinal);
         Assert.Contains("inputmode=\"decimal\"", markup, StringComparison.Ordinal);
-        Assert.DoesNotContain("min=\"0\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-describedby=\"date-help\"", markup, StringComparison.Ordinal);
     }
 

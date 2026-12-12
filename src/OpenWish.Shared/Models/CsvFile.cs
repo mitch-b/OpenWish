@@ -18,8 +18,8 @@ public static class CsvFile
         return builder.ToString();
     }
 
-    public static string Price(decimal? price) =>
-        price?.ToString("0.00", CultureInfo.InvariantCulture) ?? string.Empty;
+    public static string Price(decimal? price, string? currency = null) =>
+        price?.ToString($"F{Currencies.Digits(currency)}", CultureInfo.InvariantCulture) ?? string.Empty;
 
     public static string Date(DateTimeOffset? date) =>
         date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty;

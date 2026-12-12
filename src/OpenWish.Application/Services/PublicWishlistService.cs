@@ -35,7 +35,7 @@ public sealed class PublicWishlistService(IDbContextFactory<ApplicationDbContext
             .ThenBy(i => i.OrderIndex)
             .ThenBy(i => i.Id)
             .Select(i => new PublicWishlistIdea(
-                i.PublicId, i.Name, i.Description, i.Url, i.Image, i.Price, i.WhereToBuy))
+                i.PublicId, i.Name, i.Description, i.Url, i.Image, i.Price, i.WhereToBuy, i.PriceCurrency))
             .ToListAsync();
 
         var isOwner = userId == wishlist.OwnerId;
@@ -198,7 +198,7 @@ public sealed class PublicWishlistService(IDbContextFactory<ApplicationDbContext
 
 public sealed record PublicWishlistIdea(
     string PublicId, string Name, string? Description, string? Url, string? Image,
-    decimal? Price, string? WhereToBuy);
+    decimal? Price, string? WhereToBuy, string? PriceCurrency = null);
 
 public sealed record PublicWishlistView(
     string Name, string? Icon, IReadOnlyList<PublicWishlistIdea> Items, bool IsOwner, PublicWishlistShopping? Shopping);

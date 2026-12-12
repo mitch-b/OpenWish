@@ -2755,6 +2755,7 @@ async function verifyProductCaptureJourney(browser, results) {
   const capturedQuery = new URL(capturePage.url()).searchParams;
   if (capturedQuery.get("title") !== "Trail Lantern" ||
       capturedQuery.get("price") !== "34.99" ||
+      capturedQuery.get("currency") !== "USD" ||
       capturedQuery.get("image") !== "https://shop.example/images/trail-lantern.svg" ||
       !capturedQuery.get("url")?.startsWith("https://shop.example/products/trail-lantern")) {
     throw new Error(`The bookmarklet did not capture the product details: ${capturePage.url()}`);
@@ -2800,6 +2801,7 @@ async function verifyProductCaptureJourney(browser, results) {
     name: await capturePage.getByLabel("Name").inputValue(),
     description: await capturePage.getByLabel("Description").inputValue(),
     price: await capturePage.getByLabel("Estimated price").inputValue(),
+    currency: await capturePage.getByLabel("Price currency").inputValue(),
     url: await capturePage.getByLabel("Product Link").inputValue(),
     importUrl: await capturePage.getByLabel("Product URL").inputValue(),
     whereToBuy: await capturePage.getByLabel("Where to buy").inputValue()
@@ -2807,6 +2809,7 @@ async function verifyProductCaptureJourney(browser, results) {
   if (capturedFields.name !== "Trail Lantern" ||
       capturedFields.description !== "Rechargeable camping lantern with a warm dimmer." ||
       Number(capturedFields.price) !== 34.99 ||
+      capturedFields.currency !== "USD" ||
       capturedFields.url !== "https://shop.example/products/trail-lantern" ||
       capturedFields.importUrl !== "https://shop.example/products/trail-lantern" ||
       capturedFields.whereToBuy !== "shop.example") {
@@ -2814,12 +2817,14 @@ async function verifyProductCaptureJourney(browser, results) {
   }
   await capturePage.getByRole("button", { name: "Remove image" }).waitFor({ state: "visible" });
   await screenshot(capturePage, "add-item-from-capture.png");
+  await capturePage.getByLabel("Price currency").selectOption("EUR");
   await chooseAddAction(capturePage, "Add item");
   await capturePage.waitForURL(url => url.pathname === captureWishlistPath);
   const savedCaptureLink = capturePage.getByRole("link", {
     name: "View Trail Lantern product (opens in a new tab)"
   });
   await savedCaptureLink.waitFor({ state: "visible" });
+  await capturePage.getByText("34.99 EUR", { exact: true }).waitFor({ state: "visible" });
   if (await savedCaptureLink.getAttribute("href") !== "https://shop.example/products/trail-lantern") {
     throw new Error("The captured product link was not saved.");
   }
@@ -6463,8 +6468,8 @@ async function verifyDataPortabilityJourney(browser, results) {
       throw new Error(`The list download was named ${listCsv.name}.`);
     }
     const listLines = listCsv.text.replace(/^\uFEFF/, "").split("\r\n");
-    if (listLines[0] !== "Idea,Price,Where to buy,Link,Priority,Most wanted,Notes" ||
-        !listLines.includes("\"Cast iron skillet, 12 inch\",38.00,Hardware store,https://example.com/skillet,High,,") ||
+    if (listLines[0] !== "Idea,Price,Where to buy,Link,Priority,Most wanted,Notes,Currency" ||
+        !listLines.includes("\"Cast iron skillet, 12 inch\",38.00,Hardware store,https://example.com/skillet,High,,,USD") ||
         !listCsv.text.includes("'=HYPERLINK(")) {
       throw new Error(`The list CSV is wrong: ${listCsv.text}`);
     }
@@ -6483,7 +6488,7 @@ async function verifyDataPortabilityJourney(browser, results) {
     if (planCsv.name !== "gift-plan.csv" ||
         !planCsv.text.includes("Cast iron skillet, 12 inch") ||
         !planCsv.text.includes(",To buy,") ||
-        !planCsv.text.startsWith("\uFEFFRecipient,Gift,Price,Budget,Status,Occasion,Occasion date,Wishlist,Link\r\n")) {
+        !planCsv.text.startsWith("\uFEFFRecipient,Gift,Price,Budget,Status,Occasion,Occasion date,Wishlist,Link,Price currency,Budget currency\r\n")) {
       throw new Error(`The gift plan CSV is wrong: ${planCsv.text}`);
     }
     await screenshot(jordanPage, "gift-plan-download-csv.png");

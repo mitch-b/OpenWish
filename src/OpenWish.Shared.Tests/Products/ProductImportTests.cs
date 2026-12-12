@@ -35,6 +35,21 @@ public class ProductImportTests
         Assert.Equal("Target", item.WhereToBuy);
     }
 
+    [Theory]
+    [InlineData("EUR", "EUR", null, true)]
+    [InlineData("EUR", "USD", null, false)]
+    [InlineData("UAH", null, "UAH", true)]
+    [InlineData("EUR", null, "UAH", false)]
+    public void Apply_FillsPriceOnlyWhenTheChosenCurrencyMatches(string chosen, string? storeCurrency, string? defaultCurrency, bool fills)
+    {
+        var item = new WishlistItemModel { PriceCurrency = chosen };
+
+        ProductImport.Apply(item, _targetLink, new ProductModel { Name = "Mug", Price = 30m, PriceCurrency = storeCurrency }, defaultCurrency: defaultCurrency);
+
+        Assert.Equal(fills ? 30m : null, item.Price);
+        Assert.Equal(chosen, item.PriceCurrency);
+    }
+
     [Fact]
     public void Apply_KeepsDetailsThePersonAlreadyEntered()
     {

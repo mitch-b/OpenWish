@@ -57,7 +57,7 @@ public class ProductBookmarkletTests
     {
         var bookmarklet = ProductBookmarklet.Create(new Uri("https://wishes.example/"));
 
-        foreach (var field in new[] { "url:", "title:", "description:", "price:", "image:" })
+        foreach (var field in new[] { "url:", "title:", "description:", "price,currency,", "image:" })
         {
             Assert.Contains(field, bookmarklet);
         }
@@ -71,7 +71,7 @@ public class ProductBookmarkletTests
         Assert.InRange(ProductBookmarklet.MaxQueryLength, 1000, 7000);
         Assert.Contains($"b={ProductBookmarklet.MaxQueryLength}", bookmarklet, StringComparison.Ordinal);
         // The link and name are added first, so long descriptions or images give way before they do.
-        Assert.Contains("['url','title','price','image','description']", bookmarklet, StringComparison.Ordinal);
-        Assert.Contains("if(String(q).length>b)q.delete(k)", bookmarklet, StringComparison.Ordinal);
+        Assert.Contains("['url','title','price','currency','image','description']", bookmarklet, StringComparison.Ordinal);
+        Assert.Contains("if(String(q).length>b){q.delete(k);if(k==='currency')q.delete('price')}", bookmarklet, StringComparison.Ordinal);
     }
 }

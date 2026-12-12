@@ -401,7 +401,7 @@ else
                             <span>@_attachedEvent.Date.ToString(UiText.Get("Date.LongDate"))</span>
                             @if (_attachedEvent.Budget.HasValue)
                             {
-                                <span>@UiText.Get("Web.Budget2") @UiText.Money(_attachedEvent.Budget.Value)</span>
+                                <span>@UiText.Get("Web.Budget2") @UiText.Money(_attachedEvent.Budget.Value, _attachedEvent.BudgetCurrency)</span>
                             }
                         </div>
                     </div>

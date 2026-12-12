@@ -35,7 +35,7 @@ public sealed class PublicWishlistAccessTests(OpenWishAppFactory factory)
         Assert.Equal(HttpStatusCode.Forbidden, (await friend.Client.PostAsJsonAsync($"{api}/public-link", new { })).StatusCode);
         Assert.DoesNotContain(link, await (await owner.Client.GetAsync(api)).Content.ReadAsStringAsync());
 
-        await owner.AddOwnItemAsync(list.PublicId, new WishlistItemModel { Name = "Visible gift" });
+        await owner.AddOwnItemAsync(list.PublicId, new WishlistItemModel { Name = "Visible gift", Price = 1450m, PriceCurrency = "UAH" });
         await owner.AddOwnItemAsync(list.PublicId, new WishlistItemModel { Name = "Private gift", IsPrivate = true });
         var archived = await owner.AddOwnItemAsync(list.PublicId, new WishlistItemModel { Name = "Archived gift" });
         var received = await owner.AddOwnItemAsync(list.PublicId, new WishlistItemModel { Name = "Received gift" });
@@ -56,6 +56,7 @@ public sealed class PublicWishlistAccessTests(OpenWishAppFactory factory)
         var landing = await guest.Client.GetAsync(link);
         var html = await ReadPageAsync(landing);
         Assert.Contains("Visible gift", html);
+        Assert.Contains("1,450.00 UAH", html);
         foreach (var name in new[] { "Private gift", "Archived gift", "Received gift", "Hidden gift", "Deleted gift" })
         {
             Assert.DoesNotContain(name, html);

@@ -4,7 +4,8 @@ namespace OpenWish.Shared.Models;
 
 public static class GiftBudget
 {
-    public const decimal MaximumAmount = 10_000_000m;
+    // Budgets share the stored amount limit, so large-unit currencies such as VND or IDR stay comparable.
+    public const decimal MaximumAmount = Currencies.MaximumAmount;
 
     public static bool IsValid(decimal amount) => amount is >= 0 and <= MaximumAmount;
 

@@ -17,7 +17,7 @@ using OpenWish.Shared.Services;
 
 namespace OpenWish.Application.Services;
 
-public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFactory, IActivityService activityService, ILogger<WishlistService> logger) : IWishlistService
+public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFactory, IActivityService activityService, ILogger<WishlistService> logger, CurrencySettings? currencies = null) : IWishlistService
 {
     private readonly IDbContextFactory<ApplicationDbContext> _contextFactory = contextFactory;
     private readonly IActivityService _activityService = activityService;
@@ -331,10 +331,11 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
 
         ValidateItemName(itemModel.Name);
         ValidateItemUrls(itemModel);
-        ValidateItemPrice(itemModel.Price);
+        var requestedCurrency = string.IsNullOrWhiteSpace(itemModel.PriceCurrency) ? null : itemModel.PriceCurrency.Trim().ToUpperInvariant();
         var creationRequestHash = string.IsNullOrWhiteSpace(itemModel.PublicId)
             ? null
-            : CreateItemRequestHash(itemModel);
+            : CreateItemRequestHash(itemModel, requestedCurrency);
+        var replayCurrency = Currencies.Normalize(requestedCurrency) ?? currencies?.DefaultCurrency ?? Currencies.Legacy;
         await using var context = await _contextFactory.CreateDbContextAsync();
         var wishlist = await context.Wishlists.FindAsync(wishlistId)
             ?? throw new KeyNotFoundException($"Wishlist {wishlistId} not found");
@@ -354,11 +355,12 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
                     throw new ArgumentException("The item request key is already in use.");
                 }
 
-                return CreateItemRetryResult(existingItem, itemModel);
+                return CreateItemRetryResult(existingItem, itemModel, replayCurrency);
             }
         }
 
         var itemEntity = itemModel.ToEntity(wishlistId);
+        itemEntity.PriceCurrency = Currencies.Save(itemModel.Price, requestedCurrency, currencies?.DefaultCurrency ?? Currencies.Legacy);
         if (!string.IsNullOrWhiteSpace(itemModel.PublicId))
         {
             itemEntity.PublicId = itemModel.PublicId;
@@ -390,7 +392,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
                 !existingItem.Deleted &&
                 string.Equals(existingItem.CreationRequestHash, creationRequestHash, StringComparison.Ordinal))
             {
-                return CreateItemRetryResult(existingItem, itemModel);
+                return CreateItemRetryResult(existingItem, itemModel, replayCurrency);
             }
 
             if (existingItem is not null)
@@ -413,7 +415,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         return resultModel;
     }
 
-    private static string CreateItemRequestHash(WishlistItemModel item)
+    private static string CreateItemRequestHash(WishlistItemModel item, string? currency)
     {
         var payload = JsonSerializer.Serialize(new
         {
@@ -428,10 +430,16 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             item.IsHiddenFromOwner
         });
 
+        // Preserve the request hash produced by older clients that did not send a currency.
+        if (currency is not null && item.Price.HasValue)
+        {
+            payload += currency;
+        }
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));
     }
 
-    private static WishlistItemModel CreateItemRetryResult(WishlistItem savedItem, WishlistItemModel submittedItem)
+    // A replay echoes what the caller submitted, never the item's current state, which may have become private since.
+    private static WishlistItemModel CreateItemRetryResult(WishlistItem savedItem, WishlistItemModel submittedItem, string? submittedCurrency)
     {
         return new WishlistItemModel
         {
@@ -440,6 +448,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             Name = submittedItem.Name,
             Description = submittedItem.Description,
             Price = submittedItem.Price,
+            PriceCurrency = submittedItem.Price.HasValue ? submittedCurrency : null,
             Url = submittedItem.Url,
             Image = submittedItem.Image,
             WhereToBuy = submittedItem.WhereToBuy,
@@ -568,7 +577,6 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
 
         ValidateItemName(itemModel.Name);
         ValidateItemUrls(itemModel);
-        ValidateItemPrice(itemModel.Price);
         await using var context = await _contextFactory.CreateDbContextAsync();
         await using var transaction = context.Database.IsRelational()
             ? await context.Database.BeginTransactionAsync()
@@ -584,6 +592,8 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
             await EnsureItemCanBeEditedAsync(context, existingItem, userId);
         }
 
+        existingItem.PriceCurrency = Currencies.Save(itemModel.Price, itemModel.PriceCurrency,
+            existingItem.Price.HasValue ? Currencies.Stored(existingItem.PriceCurrency) : currencies?.DefaultCurrency ?? Currencies.Legacy);
         itemModel.ApplyTo(existingItem);
         existingItem.UpdatedOn = DateTimeOffset.UtcNow;
 
@@ -1595,6 +1605,7 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
                     Image = item.Image,
                     Description = item.Description,
                     Price = item.Price,
+                    PriceCurrency = item.PriceCurrency,
                     WhereToBuy = item.WhereToBuy,
                     WishlistId = target.Id,
                     IsPrivate = item.IsPrivate,
@@ -2152,19 +2163,6 @@ public class WishlistService(IDbContextFactory<ApplicationDbContext> contextFact
         if (string.IsNullOrWhiteSpace(name))
         {
             throw new ArgumentException("Give the idea a name.", nameof(WishlistItemModel.Name));
-        }
-    }
-
-    private static void ValidateItemPrice(decimal? price)
-    {
-        if (price < 0)
-        {
-            throw new ArgumentException("Price cannot be negative.", nameof(price));
-        }
-
-        if (price.HasValue && decimal.Round(price.Value, 2) != price.Value)
-        {
-            throw new ArgumentException("Price cannot have more than two decimal places.", nameof(price));
         }
     }
 

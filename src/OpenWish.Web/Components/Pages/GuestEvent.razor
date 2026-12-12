@@ -61,7 +61,7 @@
                 {
                     <div>
                         <dt><OpenWishIcon Name="cash" /><span>@UiText.Get("Web.SuggestedBudget")</span></dt>
-                        <dd>@UiText.Money(_view.Budget.Value)</dd>
+                        <dd>@UiText.Money(_view.Budget.Value, _view.BudgetCurrency)</dd>
                     </div>
                 }
             </dl>

@@ -205,6 +205,18 @@ public class ProductLinkTests
     }
 
     [Theory]
+    [InlineData("KWD 1,000", "KWD", "1000")]
+    [InlineData("KWD 12,500", "KWD", "12500")]
+    [InlineData("1.250 KWD", "KWD", "1.25")]
+    [InlineData("KWD 1,250.500", "KWD", "1250.5")]
+    [InlineData("CLF 12,3456", "CLF", "12.3456")]
+    public void TryParsePrice_KeepsGroupingSeparateFromCurrencyPrecision(string text, string currency, string expected)
+    {
+        Assert.True(ProductLink.TryParsePrice(text, out var price, currency));
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), price);
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("Free")]

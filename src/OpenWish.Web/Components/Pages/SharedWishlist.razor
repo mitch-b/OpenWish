@@ -205,7 +205,7 @@ else
                             <h3>@idea.Name</h3>
                             @if (idea.Price is { } price)
                             {
-                                <p class="public-idea-price">@UiText.Money(price)</p>
+                                <p class="public-idea-price">@UiText.Money(price, idea.PriceCurrency)</p>
                             }
                             @if (idea.Description is { Length: > 0 } description)
                             {

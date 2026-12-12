@@ -50,8 +50,13 @@
         <div>
             <label for="price" class="form-label">@UiText.Get("Web.EstimatedPrice")</label>
             <div class="input-group price-input">
-                <span class="input-group-text" aria-hidden="true">$</span>
-                <InputNumber @ref="_priceInput" id="price" class="form-control" inputmode="decimal" min="0" step="0.01" placeholder="0.00"
+                <InputSelect id="price-currency" class="form-select price-currency" aria-label="@UiText.Get("Money.PriceCurrency")" @bind-Value="PriceCurrency">
+                    @foreach (var currencyCode in Currencies.Codes)
+                    {
+                        <option value="@currencyCode">@currencyCode</option>
+                    }
+                </InputSelect>
+                <InputNumber @ref="_priceInput" id="price" class="form-control" inputmode="decimal" min="0" step="@Currencies.Step(PriceCurrency)" placeholder="0"
                              DisplayName="@UiText.Get("Web.EstimatedPrice")" @bind-Value="@Model!.Price" />
             </div>
             <ValidationMessage For="@(() => Model.Price)" role="alert" />
@@ -104,6 +109,8 @@
     </div>
 </EditForm>
 
+@inject CurrencySettings CurrencyOptions
+
 @code {
     [Parameter] public WishlistItemModel Model { get; set; } = new();
     [Parameter] public EventCallback<WishlistItemModel> OnSubmit { get; set; }
@@ -120,6 +127,11 @@
     private EditForm? _form;
     private InputText? _nameInput;
     private InputNumber<decimal?>? _priceInput;
+    private string PriceCurrency
+    {
+        get => Model?.PriceCurrency ?? CurrencyOptions.DefaultCurrency;
+        set => Model!.PriceCurrency = value;
+    }
     private bool _isImporting;
     private bool _preferAddAnother = true;
     private bool IsBusy => IsSubmitting || _isImporting;

@@ -164,6 +164,18 @@ public class ProductCaptureTests
         Assert.Equal(original, copy);
     }
 
+    [Theory]
+    [InlineData("eur", 30.0, "EUR")]
+    [InlineData(null, 30.0, null)]
+    [InlineData("ZZZ", null, null)]
+    public void FromQuery_DropsAmountsInUnknownCurrencies(string? currency, double? expectedPrice, string? expectedCurrency)
+    {
+        var capture = ProductCapture.FromQuery("https://shop.example/p", price: "30", priceCurrency: currency, defaultCurrency: "UAH");
+
+        Assert.Equal(expectedPrice is null ? null : (decimal)expectedPrice, capture.Price);
+        Assert.Equal(expectedCurrency, capture.PriceCurrency);
+    }
+
     [Fact]
     public void ToQueryString_IsEmptyWithoutDetails()
     {

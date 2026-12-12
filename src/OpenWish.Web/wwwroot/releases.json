@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.27.0",
+    "date": "2026-12-12",
+    "title": "Prices in your currency",
+    "summary": "Gift prices, event budgets, and gift exchange budgets can each use their own currency.",
+    "highlights": [
+      "Pick a currency next to any gift price or event budget; amounts follow that currency's decimal places.",
+      "Gift Plan totals are grouped by currency, and a gift is compared only with a budget in the same currency.",
+      "Self-hosted instances can choose a default currency, and prices saved before this release are kept as USD."
+    ]
+  },
+  {
     "version": "0.26.0",
     "date": "2026-12-12",
     "title": "Share a wishlist with anyone",

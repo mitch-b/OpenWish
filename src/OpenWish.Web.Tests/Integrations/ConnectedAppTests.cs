@@ -52,7 +52,8 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
             Description = "Oatmeal, size S",
             Url = "https://shop.example.com/crewneck",
             ImageUrl = "https://shop.example.com/crewneck.jpg",
-            Price = 129.00m,
+            Price = 129.005m,
+            PriceCurrency = " kwd ",
             WhereToBuy = "Example Shop",
             Priority = 1
         }, _json);
@@ -60,6 +61,7 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
         var item = (await created.Content.ReadFromJsonAsync<IntegrationItemModel>(_json))!;
         Assert.EndsWith($"/api/integrations/v1/items/{item.Id}", created.Headers.Location!.ToString());
         Assert.Equal("piece-42", item.ExternalId);
+        Assert.Equal("KWD", item.PriceCurrency);
         Assert.Equal(list.PublicId, item.WishlistId);
         Assert.Equal(list.Name, item.WishlistName);
         Assert.Equal($"https://wish.example.test/wishlists/{list.PublicId}", item.OpenWishUrl);
@@ -69,7 +71,8 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
         Assert.Equal("Oatmeal, size S", ownerView.Description);
         Assert.Equal("https://shop.example.com/crewneck", ownerView.Url);
         Assert.Equal("https://shop.example.com/crewneck.jpg", ownerView.Image);
-        Assert.Equal(129.00m, ownerView.Price);
+        Assert.Equal(129.005m, ownerView.Price);
+        Assert.Equal("KWD", ownerView.PriceCurrency);
         Assert.Equal("Example Shop", ownerView.WhereToBuy);
         Assert.Equal(1, ownerView.Priority);
         Assert.Equal("Studio Notebook", ownerView.SourceAppName);
@@ -89,6 +92,7 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
         Assert.Null(ownerView.Description);
         Assert.Equal("https://shop.example.com/crewneck-navy", ownerView.Url);
         Assert.Equal(119.50m, ownerView.Price);
+        Assert.Equal("KWD", ownerView.PriceCurrency);
         Assert.Equal(1, ownerView.Priority);
 
         // Priority 0 clears it explicitly.

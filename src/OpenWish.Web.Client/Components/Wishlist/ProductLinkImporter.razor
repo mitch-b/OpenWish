@@ -74,6 +74,8 @@
     }
 </div>
 
+@inject CurrencySettings CurrencyOptions
+
 @code {
     private const int MaxSharedTextLength = 2000;
     private static readonly TimeSpan ImportTimeout = TimeSpan.FromSeconds(25);
@@ -156,7 +158,7 @@
                 : link.AbsoluteUri;
             var product = await ProductService.TryScrapeProductFromUrl(lookup, timeout.Token);
             var imageBefore = Model.Image;
-            var result = ProductImport.Apply(Model, link, product, seed);
+            var result = ProductImport.Apply(Model, link, product, seed, CurrencyOptions.DefaultCurrency);
             if (!string.Equals(imageBefore, Model.Image, StringComparison.Ordinal))
             {
                 _importedImage = Model.Image;

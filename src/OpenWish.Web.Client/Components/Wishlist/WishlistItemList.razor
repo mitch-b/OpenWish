@@ -66,7 +66,7 @@
                     <td data-label="@UiText.Get("Web.Price2")" class="item-cell-price">
                         @if (item.Price is { } price)
                         {
-                            <span class="item-price">@UiText.Money(price)</span>
+                            <span class="item-price">@UiText.Money(price, item.PriceCurrency)</span>
                         }
                         else
                         {
@@ -227,6 +227,7 @@
     [Parameter] public string OwnerId { get; set; } = "";
     [Parameter] public bool IsOwner { get; set; } = false;
     [Parameter] public decimal? Budget { get; set; }
+    [Parameter] public string? BudgetCurrency { get; set; }
     [Parameter] public string? CurrentUserId { get; set; }
 
     private static string GetReservationVersion(WishlistItemModel item) =>
@@ -338,12 +339,15 @@
             return UiText.Get("Web.PriceNotSet");
         }
 
-        return price <= budget ? UiText.Get("Web.WithinBudget") : UiText.Get("Web.OverBudget2", UiText.Money(price - budget));
+        return Currencies.Stored(item.PriceCurrency) != Currencies.Stored(BudgetCurrency)
+            ? UiText.Get("Money.DifferentCurrency")
+            : price <= budget ? UiText.Get("Web.WithinBudget") : UiText.Get("Web.OverBudget2", UiText.Money(price - budget, BudgetCurrency));
     }
 
     private string GetBudgetStatusClass(WishlistItemModel item)
     {
-        if (item.Price is not { } price || Budget is not { } budget)
+        if (item.Price is not { } price || Budget is not { } budget ||
+            Currencies.Stored(item.PriceCurrency) != Currencies.Stored(BudgetCurrency))
         {
             return "budget-status budget-status-unknown";
         }

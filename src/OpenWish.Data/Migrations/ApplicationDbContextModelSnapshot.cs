@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211063843_AddPublicWishlistSharing";
+    public override string LastMigrationId => "20261212145703_AddCurrencies";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -583,7 +583,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 b.Property<decimal?>("Budget")
-                    .HasColumnType("decimal(11,2)");
+                    .HasColumnType("decimal(13,4)");
+
+                b.Property<string>("BudgetCurrency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
 
                 b.Property<int?>("CopiedFromEventId")
                     .HasColumnType("integer");
@@ -909,7 +913,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
 
                 b.Property<decimal?>("Budget")
-                    .HasColumnType("decimal(11,2)");
+                    .HasColumnType("decimal(13,4)");
+
+                b.Property<string>("BudgetCurrency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
 
                 b.Property<DateTimeOffset>("CreatedOn")
                     .ValueGeneratedOnAdd()
@@ -1817,7 +1825,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 b.Property<decimal?>("Price")
-                    .HasColumnType("decimal(11,2)");
+                    .HasColumnType("decimal(13,4)");
+
+                b.Property<string>("PriceCurrency")
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
 
                 b.Property<int?>("Priority")
                     .HasColumnType("integer");

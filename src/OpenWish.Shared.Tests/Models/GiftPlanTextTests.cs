@@ -129,7 +129,7 @@ public class GiftPlanTextTests
     }
 
     [Fact]
-    public void Build_KeepsLegacyDollarPricesRegardlessOfCulture()
+    public void Build_UsesTheStoredCurrencyRegardlessOfCulture()
     {
         var plan = new GiftPlanModel
         {
@@ -140,6 +140,23 @@ public class GiftPlanTextTests
 
         Assert.Contains("$30.00", text);
         Assert.DoesNotContain("£", text);
+    }
+
+    [Fact]
+    public void Build_KeepsMixedTotalsAndBudgetComparisonsInTheirOwnCurrencies()
+    {
+        var euroGift = new GiftPlanItemModel { ItemName = "Tea", Price = 30m, PriceCurrency = "EUR", EventBudget = 10m, EventBudgetCurrency = "USD" };
+        var usdGift = new GiftPlanItemModel { ItemName = "Mug", Price = 12m, PriceCurrency = "USD", EventBudget = 10m, EventBudgetCurrency = "USD" };
+        var plan = new GiftPlanModel
+        {
+            Recipients = [new GiftPlanRecipientModel { RecipientName = "Jo", Items = [euroGift, usdGift] }]
+        };
+
+        Assert.Equal(1, plan.OverBudgetCount);
+        Assert.Contains("Estimated to buy: 30.00 EUR · $12.00", WithCulture("en-US", () => GiftPlanText.Build(plan, _now)));
+        var spend = ReservedSpend.From([(euroGift.Price, euroGift.PriceCurrency), (usdGift.Price, usdGift.PriceCurrency)], 10m, "USD");
+        Assert.Equal(-2m, spend.Remaining);
+        Assert.Equal([new CurrencyTotal("EUR", 30m), new CurrencyTotal("USD", 12m)], spend.Totals);
     }
 
     [Fact]

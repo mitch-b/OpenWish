@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using OpenWish.Shared.Models;
 
 namespace OpenWish.Shared.Integrations;
 
@@ -25,6 +26,7 @@ public sealed class IntegrationItemModel
     public string? Url { get; init; }
     public string? ImageUrl { get; init; }
     public decimal? Price { get; init; }
+    public string? PriceCurrency { get; init; }
     public string? WhereToBuy { get; init; }
     public int? Priority { get; init; }
     public DateTimeOffset CreatedOn { get; init; }
@@ -71,8 +73,13 @@ public sealed class IntegrationItemRequest : IValidatableObject
     [MaxLength(UrlMaxLength)]
     public string? ImageUrl { get; set; }
 
-    [Range(typeof(decimal), "0", "999999999.99", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
+    [Range(typeof(decimal), "0", "999999999.9999", ParseLimitsInInvariantCulture = true, ConvertValueInInvariantCulture = true)]
     public decimal? Price { get; set; }
+
+    public string? PriceCurrency { get; set; }
+
+    [MaxLength(UrlMaxLength)]
+    public string? PriceSourceUrl { get; set; }
 
     [MaxLength(WhereToBuyMaxLength)]
     public string? WhereToBuy { get; set; }
@@ -98,9 +105,14 @@ public sealed class IntegrationItemRequest : IValidatableObject
             yield return new ValidationResult("ImageUrl must be an absolute http or https URL.", [nameof(ImageUrl)]);
         }
 
-        if (Price.HasValue && decimal.Round(Price.Value, 2) != Price.Value)
+        if (!IsHttpUrl(PriceSourceUrl))
         {
-            yield return new ValidationResult("Price cannot have more than two decimal places.", [nameof(Price)]);
+            yield return new ValidationResult("PriceSourceUrl must be an absolute http or https URL.", [nameof(PriceSourceUrl)]);
+        }
+
+        if (!string.IsNullOrWhiteSpace(PriceCurrency) && Currencies.Normalize(PriceCurrency) is null)
+        {
+            yield return new ValidationResult("Choose a valid currency.", [nameof(PriceCurrency)]);
         }
 
         if (ExternalId is not null && string.IsNullOrWhiteSpace(ExternalId))

@@ -252,18 +252,21 @@ public class WishlistAuthorizationTests
         var originalRequest = new WishlistItemModel
         {
             PublicId = Guid.NewGuid().ToString(),
-            Name = "Tea infuser"
+            Name = "Tea infuser",
+            Price = 12m
         };
         var createdItem = await service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, originalRequest);
         await service.UpdateWishlistItemAsync(
             wishlist.Id,
             createdItem.Id,
-            new WishlistItemModel { Id = createdItem.Id, Name = "Updated tea infuser" });
+            new WishlistItemModel { Id = createdItem.Id, Name = "Updated tea infuser", Price = 950m, PriceCurrency = "JPY", IsPrivate = true });
 
         var retryResult = await service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, originalRequest);
 
         Assert.Equal(createdItem.Id, retryResult.Id);
         Assert.Equal("Tea infuser", retryResult.Name);
+        // A replay must not reveal the price the owner set after making the idea private.
+        Assert.Equal((12m, "USD", false), (retryResult.Price, retryResult.PriceCurrency, retryResult.IsPrivate));
         await Assert.ThrowsAsync<ArgumentException>(() =>
             service.AddItemToWishlistByPublicIdAsync(
                 wishlist.PublicId,
@@ -322,6 +325,39 @@ public class WishlistAuthorizationTests
                 new WishlistItemModel { Name = "Tea infuser", Price = 12.345m }));
 
         Assert.Contains("two decimal places", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ItemCurrency_FollowsTheDefaultAtCreationAndSurvivesEditsAndRetries()
+    {
+        var factory = CreateFactory();
+        var wishlist = CreateWishlist();
+        await using (var context = factory.CreateDbContext())
+        {
+            context.Wishlists.Add(wishlist);
+            await context.SaveChangesAsync();
+        }
+
+        var request = new WishlistItemModel { PublicId = Guid.NewGuid().ToString(), Name = "Tea infuser", Price = 12.50m };
+        var uah = new WishlistService(factory, new NoOpActivityService(), NullLogger<WishlistService>.Instance, new CurrencySettings("UAH"));
+        var eur = new WishlistService(factory, new NoOpActivityService(), NullLogger<WishlistService>.Instance, new CurrencySettings("EUR"));
+        var saved = await uah.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, request);
+        Assert.Equal("UAH", saved.PriceCurrency);
+        Assert.Equal(saved.Id, (await eur.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, request)).Id);
+        await using (var context = factory.CreateDbContext())
+        {
+            Assert.Equal("UAH", (await context.WishlistItems.SingleAsync(item => item.Id == saved.Id)).PriceCurrency);
+        }
+
+        request.Price = 14m;
+        Assert.Equal("UAH", (await eur.UpdateWishlistItemAsync(wishlist.Id, saved.Id, request)).PriceCurrency);
+        request.PriceCurrency = " kwd ";
+        request.Price = 14.005m;
+        Assert.Equal("KWD", (await eur.UpdateWishlistItemAsync(wishlist.Id, saved.Id, request)).PriceCurrency);
+        request.PriceCurrency = "JPY";
+        await Assert.ThrowsAsync<ArgumentException>(() => eur.UpdateWishlistItemAsync(wishlist.Id, saved.Id, request));
+        request.Price = null;
+        Assert.Null((await eur.UpdateWishlistItemAsync(wishlist.Id, saved.Id, request)).PriceCurrency);
     }
 
     [Theory]

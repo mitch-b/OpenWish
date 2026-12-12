@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using OpenWish.Data.Entities;
 using OpenWish.Data.Extensions;
 
@@ -7,6 +8,12 @@ namespace OpenWish.Data;
 
 public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : IdentityDbContext<ApplicationUser>(options)
 {
+    // Money columns store four decimal places for any currency; drop the padding zeros on read
+    // so a stored 75.0000 surfaces as 75 rather than leaking the column scale into forms and APIs.
+    private static readonly ValueConverter<decimal, decimal> _amountScale = new(
+        amount => amount,
+        amount => amount / 1.0000000000000000000000000000m);
+
     public DbSet<Event> Events { get; set; }
     public DbSet<EventUser> EventUsers { get; set; }
     public DbSet<Wishlist> Wishlists { get; set; }
@@ -68,7 +75,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         modelBuilder.Entity<Event>()
             .Property(e => e.Budget)
-            .HasColumnType("decimal(11,2)");
+            .HasColumnType("decimal(13,4)")
+            .HasConversion(_amountScale);
 
         modelBuilder.Entity<Event>()
             .Property(e => e.GiftExchangeStyle)
@@ -108,7 +116,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         modelBuilder.Entity<GiftExchange>()
             .Property(e => e.Budget)
-            .HasColumnType("decimal(11,2)");
+            .HasColumnType("decimal(13,4)")
+            .HasConversion(_amountScale);
 
         modelBuilder.Entity<GiftExchange>()
             .HasOne(ge => ge.Giver)
@@ -117,7 +126,12 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
         modelBuilder.Entity<WishlistItem>()
             .Property(wli => wli.Price)
-            .HasColumnType("decimal(11,2)");
+            .HasColumnType("decimal(13,4)")
+            .HasConversion(_amountScale);
+
+        modelBuilder.Entity<WishlistItem>().Property(item => item.PriceCurrency).HasMaxLength(3);
+        modelBuilder.Entity<Event>().Property(evt => evt.BudgetCurrency).HasMaxLength(3);
+        modelBuilder.Entity<GiftExchange>().Property(exchange => exchange.BudgetCurrency).HasMaxLength(3);
 
         modelBuilder.Entity<WishlistItem>()
             .Property(wli => wli.CreationRequestHash)

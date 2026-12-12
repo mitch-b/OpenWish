@@ -4,6 +4,23 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-12
+
+### Added
+
+- Gift prices, event budgets, and gift exchange budgets each have a currency
+  from the ISO 4217 list, chosen next to the amount. Amounts follow the
+  currency's decimal places, product capture keeps a store's currency, and
+  connected apps can send `priceCurrency`.
+- Self-hosted instances can set `OpenWishSettings__DefaultCurrency` for new
+  prices and budgets.
+
+### Changed
+
+- Gift Plan groups totals by currency and compares gifts only with budgets in
+  the same currency. CSV exports include currency codes.
+- Existing prices and budgets keep their amounts and are recorded as USD.
+
 ## [0.26.0] - 2026-12-12
 
 ### Added

@@ -405,7 +405,7 @@ h1:focus {
 .auth-page {
     width: min(100%, 980px);
     margin: 0 auto;
-    padding-top: clamp(1rem, 5vw, 3rem);
+    padding-top: 1rem;
     padding-bottom: 2rem;
 }
 
@@ -417,13 +417,13 @@ h1:focus {
 .auth-heading {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
+    gap: 0.75rem;
+    margin-bottom: var(--section-gap);
 }
 
 .auth-heading h1 {
     margin: 0;
-    font-size: clamp(1.85rem, 4vw, 2.5rem);
+    font-size: var(--page-title-size);
     letter-spacing: -0.03em;
     line-height: 1.1;
 }
@@ -436,11 +436,11 @@ h1:focus {
 
 .auth-mark {
     display: grid;
-    width: 3.5rem;
-    height: 3.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
     flex: 0 0 auto;
     place-items: center;
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
     background: var(--color-primary-soft);
     color: var(--color-primary-bg);
     font-size: 1.5rem;
@@ -457,10 +457,9 @@ h1:focus {
 }
 
 .auth-card {
-    height: 100%;
-    padding: clamp(1.25rem, 4vw, 2rem);
+    padding: clamp(1rem, 2vw, 1.5rem);
     border: 1px solid var(--color-border-muted);
-    border-radius: 1.1rem;
+    border-radius: var(--panel-radius);
     background: var(--color-surface);
     box-shadow: var(--shadow-sm);
 }
@@ -473,10 +472,6 @@ h1:focus {
 .auth-card .form-label {
     margin-bottom: 0.4rem;
     font-weight: 700;
-}
-
-.auth-card .form-control {
-    min-height: 48px;
 }
 
 .auth-card .form-text {
@@ -764,8 +759,9 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 h1 {
-    font-size: clamp(2rem, 5vw, 3.4rem);
-    line-height: 1.05;
+    font-size: var(--page-title-size);
+    line-height: 1.15;
+    text-wrap: pretty;
 }
 
 h2 {
@@ -786,9 +782,11 @@ p {
 }
 
 .btn {
-    min-height: 2.65rem;
-    border-radius: 0.7rem;
-    padding: 0.62rem 1rem;
+    min-height: var(--control-height);
+    border-radius: var(--control-radius);
+    padding: 0.4375rem 0.75rem;
+    font-size: 0.9375rem;
+    text-wrap: pretty;
     font-weight: 700;
     letter-spacing: -0.01em;
     transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, transform .16s ease;
@@ -804,20 +802,21 @@ p {
 
 .btn-sm {
     min-height: 2.15rem;
-    border-radius: 0.55rem;
-    padding: 0.4rem 0.72rem;
+    padding: 0.325rem 0.625rem;
     font-size: 0.82rem;
 }
 
 .btn-lg {
-    min-height: 3rem;
-    border-radius: 0.8rem;
-    padding: 0.75rem 1.2rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
     font-size: 0.98rem;
 }
 
-.btn-primary {
-    box-shadow: 0 7px 18px color-mix(in srgb, var(--color-primary-bg) 24%, transparent);
+@media (pointer: coarse) {
+    .btn, .btn-close, .nav-tabs .nav-link {
+        min-width: 44px;
+        min-height: 44px;
+    }
 }
 
 .btn-light {
@@ -876,17 +875,17 @@ p {
 
 .card {
     border: 1px solid var(--color-border-muted);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
     box-shadow: var(--shadow-sm);
 }
 
 .card-body {
-    padding: 1.25rem;
+    padding: var(--panel-padding);
 }
 
 .card-header,
 .card-footer {
-    padding: 1rem 1.25rem;
+    padding: 0.75rem var(--panel-padding);
     background: transparent;
 }
 
@@ -902,9 +901,9 @@ p {
 .form-control,
 .form-select,
 .input-group-text {
-    min-height: 2.75rem;
+    min-height: var(--control-height);
     border-color: var(--color-border);
-    border-radius: 0.7rem;
+    border-radius: var(--control-radius);
     background-color: var(--color-surface);
     color: var(--color-text);
 }
@@ -929,16 +928,16 @@ legend.form-label {
 
 .input-group > .form-control:not(:last-child),
 .input-group > .form-select:not(:last-child) {
-    border-radius: 0.7rem 0 0 0.7rem;
+    border-radius: var(--control-radius) 0 0 var(--control-radius);
 }
 
 .input-group > .btn:last-child {
-    border-radius: 0 0.7rem 0.7rem 0;
+    border-radius: 0 var(--control-radius) var(--control-radius) 0;
 }
 
 .badge {
-    border-radius: 999px;
-    padding: 0.42em 0.68em;
+    border-radius: var(--badge-radius);
+    padding: 0.32em 0.5em;
     letter-spacing: 0;
 }
 
@@ -1021,7 +1020,7 @@ legend.form-label {
     gap: 0.25rem;
     padding: 0.3rem;
     border: 1px solid var(--color-border-muted);
-    border-radius: 0.8rem;
+    border-radius: var(--panel-radius);
     background: var(--color-surface-alt);
 }
 
@@ -1032,8 +1031,9 @@ legend.form-label {
 .nav-tabs .nav-link,
 .nav-tabs .nav-link.active {
     border: 0;
-    border-radius: 0.55rem;
-    padding: 0.62rem 0.9rem;
+    border-radius: var(--control-radius);
+    padding: 0.45rem 0.75rem;
+    font-size: 0.9rem;
 }
 
 .nav-tabs .nav-link.active {

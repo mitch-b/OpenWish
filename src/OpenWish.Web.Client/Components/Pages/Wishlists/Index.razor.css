@@ -6,7 +6,7 @@
     margin: 0 0 1.25rem;
     padding: 0.75rem;
     border: 1px solid var(--color-border-muted);
-    border-radius: 0.9rem;
+    border-radius: var(--panel-radius);
     background: var(--color-surface);
 }
 
@@ -70,11 +70,12 @@
 .wishlist-pulse {
     display: flex;
     align-items: center;
-    gap: 2.5rem;
+    gap: 1rem;
+    flex-wrap: wrap;
     margin: 0 0 1rem;
-    padding: 1rem 1.25rem;
+    padding: var(--panel-padding);
     border: 1px solid var(--color-border-muted);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
     background: var(--color-surface-alt);
 }
 
@@ -93,7 +94,8 @@
 
 .wishlist-pulse-stats {
     display: grid;
-    grid-template-columns: repeat(3, minmax(5.5rem, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow-wrap: anywhere;
     min-width: min(100%, 22rem);
     margin: 0;
 }
@@ -117,7 +119,7 @@
 .wishlist-pulse-stats dd {
     margin: 0.2rem 0 0;
     color: var(--color-text);
-    font-size: 1.65rem;
+    font-size: 1.35rem;
     font-weight: 800;
     line-height: 1;
 }
@@ -137,7 +139,7 @@
     gap: 0.75rem;
     padding: 2rem;
     border: 1px solid var(--color-border-muted);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
     background: var(--color-surface-alt);
 }
 
@@ -151,7 +153,7 @@
     width: 2.75rem;
     height: 2.75rem;
     place-items: center;
-    border-radius: 0.8rem;
+    border-radius: var(--control-radius);
     background: var(--color-primary-soft);
     color: var(--color-primary-bg);
     font-size: 1.25rem;
@@ -211,7 +213,7 @@
         width: 100%;
         min-height: 2.75rem;
         padding-inline: 0.5rem;
-        white-space: nowrap;
+        text-wrap: balance;
     }
 }
 

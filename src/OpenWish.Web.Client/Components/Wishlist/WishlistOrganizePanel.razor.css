@@ -2,7 +2,7 @@
     margin-bottom: 1.25rem;
     padding: 1rem 1.25rem;
     border: 1px solid var(--color-border-muted);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
     background: var(--color-surface);
     box-shadow: var(--shadow-sm);
 }
@@ -77,7 +77,7 @@
 
 .organize-actions {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
     gap: 1rem;
     padding-top: 0.75rem;
     border-top: 1px solid var(--color-border-muted);
@@ -151,7 +151,11 @@
     }
 
     .organize:not(.is-open) .organize-header {
-        flex-wrap: nowrap;
+        gap: 0.5rem;
+    }
+
+    .organize-heading {
+        flex-basis: 8rem;
     }
 }
 

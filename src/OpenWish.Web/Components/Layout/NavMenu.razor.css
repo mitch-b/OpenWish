@@ -30,7 +30,7 @@
     height: 2.75rem;
     cursor: pointer;
     border: 1px solid var(--color-nav-toggle-border);
-    border-radius: 0.72rem;
+    border-radius: var(--control-radius);
     background: var(--nav-toggle-icon) no-repeat center/1.4rem var(--color-nav-toggle-bg);
 }
 
@@ -76,7 +76,7 @@
     gap: 0.8rem;
     padding: 0.65rem 0.8rem;
     border: 0;
-    border-radius: 0.72rem;
+    border-radius: var(--control-radius);
     background: transparent;
     color: var(--color-nav-text);
     line-height: 1.2;
@@ -218,7 +218,7 @@
     gap: 0.15rem;
     padding: 0.35rem;
     border: 1px solid var(--color-nav-divider);
-    border-radius: 0.9rem;
+    border-radius: var(--panel-radius);
     background: var(--color-surface);
     box-shadow: var(--shadow-md);
 }

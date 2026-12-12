@@ -33,7 +33,7 @@ illustration or must contrast against a known branded background.
 ## Typography
 
 - Family: self-hosted Manrope, with Segoe UI as fallback.
-- Page title: 2–3.4rem, weight 700, tight line height.
+- Page title: `--page-title-size` (1.5–2rem), weight 700, tight line height.
 - Section title: 1.1–1.35rem, weight 700.
 - Body: 1rem, line-height 1.5–1.65.
 - Supporting text: 0.82–0.9rem, never below 0.75rem.
@@ -44,7 +44,7 @@ illustration or must contrast against a known branded background.
 - Main content max-width: 1240px.
 - Desktop shell: 232px navigation rail plus fluid content.
 - Page padding: 32px desktop, 16px mobile.
-- Standard gap: 16px; dense gap: 8px; section gap: 32–40px.
+- Standard and section gap: 16px (`--section-gap`); dense gap: 8px.
 - Mobile breakpoint: 640px for the shell, 768px for content reflow.
 - Tablet layouts must be intentionally tested between 768px and 1200px.
 
@@ -56,14 +56,15 @@ illustration or must contrast against a known branded background.
 - Secondary: neutral outline or quiet surface.
 - Destructive: danger color and explicit verb.
 - Icon and text use a 6–8px gap. Icon-only buttons require `aria-label`.
-- Standard controls are at least 42px high; primary mobile controls are 44px.
+- Standard controls use `--control-height` (38px desktop, at least 44px on phones and coarse pointers).
 
 ### Cards and sections
 
 - Use cards for independently actionable objects such as a wishlist or event.
 - Use unshadowed inset surfaces for facts, statuses, and grouped rows.
 - Do not nest multiple equally elevated cards.
-- Radius: 16px panels, 12–13px controls and inset groups, pill only for status.
+- Use `--panel-radius` (10px), `--control-radius` (6px), and `--badge-radius` (4px).
+- Keep page headings on the canvas rather than inside a decorative panel.
 
 ### Forms
 

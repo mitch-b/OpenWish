@@ -4,6 +4,13 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-12
+
+### Changed
+
+- Compact headers, cards, forms, and badges leave more space for gift ideas
+  and events. Wishlist actions and tabs fit longer Ukrainian labels on phones.
+
 ## [0.27.0] - 2026-12-12
 
 ### Added

@@ -1684,7 +1684,7 @@
     <value>Додати ідею</value>
   </data>
   <data name="Web.AddAndAddAnother" xml:space="preserve">
-    <value>Зберегти й додати ще одну ідею</value>
+    <value>Зберегти й додати ще</value>
   </data>
   <data name="Web.AddAnotherSignInService" xml:space="preserve">
     <value>Додати ще один спосіб входу</value>
@@ -3016,7 +3016,7 @@
     <value>Друзі, які можуть побачити цей список</value>
   </data>
   <data name="Web.FriendsWishlists" xml:space="preserve">
-    <value>Списки бажань друзів</value>
+    <value>Списки друзів</value>
   </data>
   <data name="Web.FriendsWishlistsCouldNotBeLoadedRefreshThePageToTryAgain" xml:space="preserve">
     <value>Не вдалося завантажити списки бажань друзів. Оновіть сторінку й спробуйте ще раз.</value>
@@ -3898,7 +3898,7 @@
     <value>Мої заброньовані подарунки</value>
   </data>
   <data name="Web.MyWishlists" xml:space="preserve">
-    <value>Мої списки бажань</value>
+    <value>Мої списки</value>
   </data>
   <data name="Web.Name" xml:space="preserve">
     <value>Назва</value>
@@ -6031,7 +6031,7 @@
     <value>Непрочитані:</value>
   </data>
   <data name="Web.Upcoming" xml:space="preserve">
-    <value>Наступні події</value>
+    <value>Майбутні</value>
   </data>
   <data name="Web.UpdatePassword" xml:space="preserve">
     <value>Оновити пароль</value>

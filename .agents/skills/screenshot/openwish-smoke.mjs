@@ -488,14 +488,17 @@ async function verifyCompactItemDialog(page, dialog) {
       const header = element.querySelector(".modal-header");
       const body = element.querySelector(".modal-body");
       const footer = element.querySelector(".modal-footer");
+      const currency = element.querySelector("#price-currency").getBoundingClientRect();
+      const amount = element.querySelector("#price").getBoundingClientRect();
       return {
+        priceAligned: Math.abs(currency.top - amount.top) < 1 && amount.width >= 100,
         headerHeight: header.getBoundingClientRect().height,
         bodyPadding: Number.parseFloat(getComputedStyle(body).paddingTop),
         footerTop: footer.getBoundingClientRect().top,
         footerBottom: footer.getBoundingClientRect().bottom
       };
     });
-    if (layout.headerHeight > 80 || layout.bodyPadding > 16 ||
+    if (!layout.priceAligned || layout.headerHeight > 80 || layout.bodyPadding > 16 ||
         layout.footerTop < 0 || layout.footerBottom > viewport.height) {
       throw new Error(`${name} item dialog lost compact insets or reachable actions: ${JSON.stringify(layout)}`);
     }
@@ -7527,13 +7530,48 @@ async function verifyUkrainianLocalization(browser, manifest, results) {
       await switchLanguage("uk-UA", "uk");
 
       await login(context, "owner", ownerEmail);
+      if (mobile) {
+        await page.setViewportSize({ width: 320, height: 844 });
+        for (const route of ["/wishlists", "/events"]) {
+          await page.goto(`${baseUrl}${route}`);
+          const tabs = page.getByRole("tab");
+          await tabs.first().waitFor();
+          await page.evaluate(() => document.fonts.ready);
+          await assertNoHorizontalScroll(page, `Ukrainian ${route} tabs`);
+          for (const tab of await tabs.all()) {
+            await assertMinimumTouchTarget(tab, `Ukrainian ${route} tab`);
+            if (await tab.evaluate(el => el.scrollWidth > el.clientWidth + 1)) {
+              throw new Error(`Ukrainian ${route} tab label does not fit.`);
+            }
+          }
+        }
+      }
       await page.goto(`${baseUrl}/wishlists/${manifest.wishlistPublicId}?section=items`);
       await page.getByRole("heading", { level: 1, name: "Family Gift Ideas", exact: true }).waitFor();
       await page.getByText("Скопіювати посилання", { exact: true }).first().waitFor({ state: "attached" });
       await page.screenshot({ path: path.join(evidenceDirectory, `ukrainian-${mobile ? "mobile" : "desktop"}.png`), fullPage: true });
 
+      await page.locator("#download-wishlist-csv:enabled").waitFor();
+      await assertNoHorizontalScroll(page, "Ukrainian wishlist tools");
       await page.locator("#add-wishlist-item").click();
       await page.getByRole("dialog", { name: "Додати ідею", exact: true }).waitFor();
+      if (mobile) {
+        const toggle = page.locator(".add-split-toggle");
+        await toggle.click();
+        await page.getByTestId("add-item-alternate").waitFor();
+        await page.locator("[data-split-action]").evaluate(element =>
+          Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)));
+        for (const button of await page.locator(".add-split button:visible").all()) {
+          await assertMinimumTouchTarget(button, "Ukrainian add-item action");
+          if (await button.evaluate(el => el.getBoundingClientRect().right > innerWidth ||
+              el.getBoundingClientRect().left < 0 || el.scrollWidth > el.clientWidth + 1)) {
+            throw new Error("Ukrainian split add action is clipped.");
+          }
+        }
+        await toggle.click();
+        await page.getByTestId("add-item-alternate").waitFor({ state: "detached" });
+        await page.setViewportSize(devices["iPhone 13"].viewport);
+      }
       await page.keyboard.press("Escape");
       await switchLanguage("en-US", "en");
       await page.getByText("Copy link", { exact: true }).first().waitFor({ state: "attached" });

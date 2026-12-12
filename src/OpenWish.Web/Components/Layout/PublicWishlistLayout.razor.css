@@ -7,7 +7,7 @@
 .public-shell-header {
     display: flex;
     align-items: center;
-    min-height: 4rem;
+    min-height: 3.5rem;
     padding: 0 2rem;
     border-bottom: 1px solid var(--color-border-muted);
     background: var(--color-surface);
@@ -34,7 +34,7 @@
 .public-shell-main {
     max-width: 1240px;
     margin: 0 auto;
-    padding: 2rem;
+    padding: 1.25rem 2rem;
 }
 
 @media (max-width: 640px) {

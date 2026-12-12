@@ -35,7 +35,7 @@
     min-height: 44px;
     padding: .5rem .75rem;
     border-inline-start: 3px solid transparent;
-    border-radius: .75rem;
+    border-radius: var(--control-radius);
     color: var(--color-text);
     font-weight: 600;
     text-decoration: none;

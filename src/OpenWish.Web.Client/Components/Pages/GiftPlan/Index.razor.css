@@ -6,10 +6,10 @@
     display: grid;
     justify-items: center;
     gap: 0.75rem;
-    padding: clamp(2rem, 6vw, 3.5rem) 1.25rem;
+    padding: 1.5rem var(--panel-padding);
     background: var(--color-surface);
     border: 1px dashed var(--color-border);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
     color: var(--color-text-muted);
     text-align: center;
 }
@@ -29,9 +29,9 @@
 .empty-state-icon {
     display: grid;
     place-items: center;
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 50%;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--control-radius);
     background: var(--color-primary-soft);
     color: var(--color-primary-bg);
     font-size: 1.6rem;
@@ -60,10 +60,10 @@
     grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
     gap: 1rem;
     margin: 0 0 1.5rem;
-    padding: 1rem 1.25rem;
+    padding: var(--panel-padding);
     background: var(--color-surface);
     border: 1px solid var(--color-border-muted);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
 }
 
 .plan-summary dt {
@@ -131,7 +131,7 @@
     margin: 0 0 1.25rem;
     padding: 0.6rem 0.85rem;
     border: 1px solid var(--color-warning-border);
-    border-radius: 0.75rem;
+    border-radius: var(--control-radius);
     background: var(--color-warning-bg);
     color: var(--color-warning-text);
     font-size: 0.9rem;
@@ -216,7 +216,7 @@
     list-style: none;
     background: var(--color-surface);
     border: 1px solid var(--color-border-muted);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
 }
 
 .plan-item {
@@ -277,7 +277,7 @@
     gap: 0.3rem;
     padding: 0.15rem 0.6rem;
     border: 1px solid var(--color-border);
-    border-radius: 999px;
+    border-radius: var(--badge-radius);
     background: var(--color-surface-alt);
     color: var(--color-text-muted);
     font-size: 0.8rem;

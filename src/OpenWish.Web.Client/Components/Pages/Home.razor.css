@@ -1,14 +1,13 @@
 .dashboard-hero {
     position: relative;
     display: grid;
-    min-height: 20rem;
     grid-template-columns: minmax(0, 1fr) minmax(12rem, .42fr);
     align-items: center;
     gap: 2rem;
     overflow: hidden;
-    margin-bottom: 1.5rem;
-    padding: clamp(2rem, 5vw, 4.25rem);
-    border-radius: 1.4rem;
+    margin-bottom: var(--section-gap);
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border-radius: var(--panel-radius);
     background:
         radial-gradient(circle at 82% 18%, rgba(255,255,255,.12), transparent 13rem),
         linear-gradient(135deg, #232447 0%, #302451 52%, #4d275a 100%);
@@ -44,10 +43,10 @@
 }
 
 .dashboard-hero h1 {
-    max-width: 13ch;
+    max-width: 24ch;
     margin-bottom: 1rem;
     color: #fff;
-    font-size: clamp(2.4rem, 5.5vw, 4.4rem);
+    font-size: clamp(1.75rem, 4vw, 3rem);
 }
 
 .dashboard-hero-copy > p:not(.welcome-note) {
@@ -139,11 +138,10 @@
 }
 
 .dashboard-hero.dashboard-welcome {
-    min-height: 6.5rem;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    gap: 1.25rem;
-    padding: 1.35rem clamp(1.25rem, 3vw, 2rem);
-    border-radius: 1.1rem;
+    gap: 0.75rem;
+    padding: var(--panel-padding);
+    border-radius: var(--panel-radius);
 }
 
 .dashboard-welcome::after {
@@ -155,12 +153,9 @@
     position: relative;
     z-index: 1;
     display: grid;
-    width: 3.25rem;
-    height: 3.25rem;
+    width: 2rem;
+    height: 2rem;
     place-items: center;
-    border: 1px solid rgba(255,255,255,.16);
-    border-radius: 36% 64% 52% 48% / 46% 40% 60% 54%;
-    background: linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.04));
     color: #ff9aa8;
     font-size: 1.45rem;
 }
@@ -175,12 +170,13 @@
 .dashboard-hero.dashboard-welcome h1 {
     max-width: none;
     margin: 0;
-    font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
     line-height: 1.2;
 }
 
 .dashboard-welcome-copy p {
-    max-width: 62ch;
+    max-width: none;
+    text-wrap: pretty;
     margin: 0.35rem 0 0;
     color: rgba(255,255,255,.78);
     font-size: 0.95rem;
@@ -214,7 +210,7 @@
     display: block;
     width: min(26rem, 85%);
     height: 0.85rem;
-    border-radius: 999px;
+    border-radius: var(--badge-radius);
     background: rgba(255,255,255,.14);
     animation: welcome-placeholder-pulse 1.4s ease-in-out infinite;
 }
@@ -239,7 +235,7 @@
 
 /* Needs attention: the first thing after the welcome, laid out as inset rows. */
 .attention-panel {
-    margin-bottom: 1.5rem;
+    margin-bottom: var(--section-gap);
 }
 
 .attention-panel h2,
@@ -261,7 +257,7 @@
     gap: 0.75rem;
     padding: 0.75rem 0.9rem;
     border: 1px solid var(--color-border-muted);
-    border-radius: 0.8rem;
+    border-radius: var(--control-radius);
     background: var(--color-surface);
     color: var(--color-text);
     text-decoration: none;
@@ -295,7 +291,7 @@
     margin: 0;
     padding: 0.75rem 0.9rem;
     border: 1px solid var(--color-border-muted);
-    border-radius: 0.8rem;
+    border-radius: var(--control-radius);
     background: var(--color-surface-alt);
     color: var(--color-text-muted);
     font-size: 0.9rem;
@@ -321,7 +317,7 @@
     height: 2.5rem;
     flex: 0 0 auto;
     place-items: center;
-    border-radius: 0.75rem;
+    border-radius: var(--control-radius);
     background: var(--color-primary-soft);
     color: var(--color-primary-bg);
     font-size: 1.1rem;
@@ -344,7 +340,7 @@
     height: 1.75rem;
     padding-inline: 0.4rem;
     place-items: center;
-    border-radius: 999px;
+    border-radius: var(--badge-radius);
     background: var(--color-primary-bg);
     color: #fff;
     font-size: 0.8rem;
@@ -353,10 +349,10 @@
 
 /* First-run checklist */
 .checklist-panel {
-    margin-bottom: 1.5rem;
+    margin-bottom: var(--section-gap);
     padding: 1.1rem 1.25rem;
     border: 1px solid var(--color-border-muted);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
     background: var(--color-surface);
     box-shadow: var(--shadow-sm);
 }
@@ -400,7 +396,7 @@
     min-width: 0;
     padding: 0.7rem 0.85rem;
     border: 1px solid var(--color-border-muted);
-    border-radius: 0.8rem;
+    border-radius: var(--control-radius);
     background: var(--color-surface-alt);
 }
 
@@ -441,7 +437,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
-    margin-bottom: 2.5rem;
+    margin-bottom: var(--section-gap);
 }
 
 .dashboard-tools-split {
@@ -451,9 +447,9 @@
 
 .quick-add-panel,
 .birthday-panel {
-    padding: 1rem 1.25rem;
+    padding: var(--panel-padding);
     border: 1px solid var(--color-border-muted);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
     background: var(--color-surface);
     box-shadow: var(--shadow-sm);
 }
@@ -482,7 +478,7 @@
     width: 2.25rem;
     height: 2.25rem;
     place-items: center;
-    border-radius: 0.7rem;
+    border-radius: var(--control-radius);
     background: var(--color-primary-soft);
     color: var(--color-primary-bg);
 }
@@ -537,9 +533,10 @@
 
 .birthday-list li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 0.5rem;
 }
 
 .birthday-gift-nudge a {
@@ -615,8 +612,8 @@
 .collection-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2rem;
-    margin-bottom: 2.5rem;
+    gap: var(--section-gap);
+    margin-bottom: var(--section-gap);
 }
 
 .collection-section {
@@ -664,7 +661,7 @@
     gap: 0.75rem;
     padding: 0.75rem 0.9rem;
     border: 1px solid var(--color-border-muted);
-    border-radius: 0.8rem;
+    border-radius: var(--control-radius);
     background: var(--color-surface);
     color: var(--color-text);
     text-decoration: none;
@@ -682,6 +679,7 @@
     min-width: 0;
     flex: 1;
     flex-direction: column;
+    overflow-wrap: anywhere;
 }
 
 .action-tile small {
@@ -728,7 +726,7 @@
 
 @media (max-width: 1199.98px) {
     .action-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
     }
 }
 
@@ -758,7 +756,7 @@
         min-height: auto;
         grid-template-columns: 1fr;
         padding: 1.6rem;
-        border-radius: 1rem;
+        border-radius: var(--panel-radius);
     }
 
     .dashboard-hero h1 {
@@ -779,20 +777,18 @@
     }
 
     .dashboard-hero.dashboard-welcome {
-        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
         align-items: start;
-        gap: 0.9rem 1rem;
-        padding: 1.15rem;
+        gap: 0.75rem;
+        padding: var(--panel-padding);
     }
 
     .welcome-mark {
-        width: 2.75rem;
-        height: 2.75rem;
-        font-size: 1.2rem;
+        display: none;
     }
 
     .dashboard-hero.dashboard-welcome h1 {
-        font-size: 1.3rem;
+        font-size: 1.2rem;
     }
 
     .dashboard-welcome-action {
@@ -807,7 +803,7 @@
 
     .dashboard-tools,
     .collection-grid {
-        margin-bottom: 2rem;
+        margin-bottom: var(--section-gap);
     }
 
     .quick-add-panel,

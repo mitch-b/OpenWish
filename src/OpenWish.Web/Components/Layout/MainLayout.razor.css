@@ -1,5 +1,5 @@
 .page {
-    --shell-header-height: 4rem;
+    --shell-header-height: 3.5rem;
     /* Where in-page sticky elements rest: the header scrolls away on wider screens but stays on phones. */
     --shell-sticky-top: 1rem;
     min-height: 100vh;
@@ -47,6 +47,10 @@
 .content-frame {
     width: min(100%, 1240px);
     margin: 0 auto;
+}
+
+.content-frame ::deep .container.page-shell {
+    padding-inline: 0;
 }
 
 @media (min-width: 641px) {

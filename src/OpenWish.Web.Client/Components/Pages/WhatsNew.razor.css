@@ -16,10 +16,10 @@
     grid-template-columns: minmax(15rem, 1fr) minmax(10rem, 14rem) auto;
     align-items: end;
     gap: 1rem;
-    margin-bottom: 2rem;
+    margin-bottom: var(--section-gap);
     padding: 1rem;
     border: 1px solid var(--color-border-muted);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
     background: var(--color-surface-alt);
 }
 
@@ -118,10 +118,10 @@
 .release-card {
     position: relative;
     min-width: 0;
-    padding: 1.5rem;
+    padding: var(--panel-padding);
     overflow: hidden;
     border: 1px solid var(--color-border-muted);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
     background: var(--color-surface);
 }
 
@@ -168,7 +168,7 @@
 
 .latest-badge {
     padding: 0.24rem 0.5rem;
-    border-radius: 999px;
+    border-radius: var(--badge-radius);
     background: var(--color-primary-soft);
     color: var(--color-link);
     font-size: 0.75rem;
@@ -195,7 +195,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.7rem 1.5rem;
     margin: 1.25rem 0 0;
-    padding: 1.25rem 0 0 1.15rem;
+    padding: 0.75rem 0 0 1.15rem;
     border-top: 1px solid var(--color-border-muted);
 }
 
@@ -238,7 +238,7 @@
     justify-items: start;
     background: var(--color-surface-alt);
     border: 1px solid var(--color-border-muted);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
     gap: 0.5rem;
     padding: 2rem;
 }
@@ -286,7 +286,7 @@
 @media (max-width: 767.98px) {
     .release-browser {
         grid-template-columns: 1fr;
-        margin-bottom: 1.5rem;
+        margin-bottom: var(--section-gap);
     }
 
     .release-results {
@@ -315,7 +315,7 @@
 
     .release-card {
         grid-column: 2;
-        padding: 1.25rem;
+        padding: var(--panel-padding);
     }
 
     .release-meta-date {

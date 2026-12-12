@@ -936,9 +936,9 @@ public class InteractiveControlMarkupTests
         Assert.Contains("inset: 0;", styles, StringComparison.Ordinal);
         Assert.Contains("z-index: 1;", styles, StringComparison.Ordinal);
         var actionStyles = styles[
-            styles.IndexOf(".wishlist-card-actions {", StringComparison.Ordinal)..styles.IndexOf(".kebab-menu {", StringComparison.Ordinal)];
+            styles.IndexOf(".wishlist-card-actions {", StringComparison.Ordinal)..styles.IndexOf(".wishlist-card:has(.kebab-menu", StringComparison.Ordinal)];
         Assert.Contains("position: relative;", actionStyles, StringComparison.Ordinal);
-        Assert.Contains("z-index: 2;", actionStyles, StringComparison.Ordinal);
+        Assert.Contains("z-index: 3;", actionStyles, StringComparison.Ordinal);
         Assert.Contains(".wishlist-card:has(.wishlist-card-link:focus-visible)", styles, StringComparison.Ordinal);
         Assert.Contains("await deleteDialog.ShowAsync(", markup, StringComparison.Ordinal);
         Assert.Contains("$\"dropdownMenu{wishlist.PublicId}\"", markup, StringComparison.Ordinal);

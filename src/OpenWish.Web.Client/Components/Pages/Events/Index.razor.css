@@ -15,7 +15,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    white-space: nowrap;
+    text-wrap: balance;
 }
 
 .events-tabs {
@@ -25,8 +25,8 @@
     margin-bottom: 1rem;
     padding: 0.25rem;
     border: 1px solid var(--color-border-muted);
-    border-radius: 999px;
-    background: var(--color-surface);
+    border-radius: var(--panel-radius);
+    background: var(--color-surface-alt);
 }
 
 .events-tab {
@@ -36,9 +36,9 @@
     gap: 0.5rem;
     min-width: 0;
     min-height: 2.75rem;
-    padding: 0.35rem 1rem;
+    padding: 0.35rem 0.75rem;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--control-radius);
     background: transparent;
     color: var(--color-text-muted);
     font-weight: 600;
@@ -51,8 +51,10 @@
 }
 
 .events-tab.active {
-    background: var(--color-primary-bg);
-    color: #ffffff;
+    background: var(--color-surface);
+    color: var(--color-link);
+    font-weight: 800;
+    box-shadow: var(--shadow-sm);
 }
 
 .events-tab:focus-visible {
@@ -66,7 +68,7 @@
     height: 1.5rem;
     place-items: center;
     padding: 0 0.4rem;
-    border-radius: 999px;
+    border-radius: var(--badge-radius);
     background: var(--color-surface-alt);
     color: var(--color-text-muted);
     font-size: 0.82rem;
@@ -75,14 +77,13 @@
 
 .events-tab.active .events-tab-count {
     background: transparent;
-    color: #ffffff;
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+    color: inherit;
 }
 
 .events-panel:focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 4px;
-    border-radius: 0.8rem;
+    border-radius: var(--control-radius);
 }
 
 .events-group-empty {
@@ -93,7 +94,7 @@
     gap: 0.75rem 1rem;
     padding: 1rem 1.25rem;
     border: 1px dashed var(--color-border);
-    border-radius: 0.8rem;
+    border-radius: var(--control-radius);
     color: var(--color-text-muted);
 }
 
@@ -127,7 +128,7 @@
     align-items: center;
     padding: 2.5rem 1.25rem;
     border: 1px solid var(--color-border-muted);
-    border-radius: 1rem;
+    border-radius: var(--panel-radius);
     background: var(--color-surface);
     color: var(--color-text);
     text-align: center;
@@ -166,7 +167,20 @@
 
 @media (max-width: 767.98px) {
     .events-header-actions {
-        flex-direction: column-reverse;
+        justify-content: stretch;
+    }
+
+    .events-header-actions .btn {
+        flex: 1 1 10rem;
+    }
+
+    .events-header-actions .btn-primary {
+        order: -1;
+    }
+
+    .events-tab {
+        gap: 0.25rem;
+        padding-inline: 0.25rem;
     }
 
     .events-tabs {

@@ -38,8 +38,11 @@ RUN dotnet publish "OpenWish.Web/OpenWish.Web.csproj" \
     --arch $TARGETARCH
     # --self-contained false
 
+RUN mkdir -m 700 /key-ring
+
 FROM base AS final
 WORKDIR /app
+COPY --from=build --chown=$APP_UID:$APP_UID /key-ring /key-ring
 COPY --from=build /app/publish .
 
 # Set environment variable and start the app

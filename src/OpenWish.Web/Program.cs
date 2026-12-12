@@ -10,6 +10,7 @@ using FluentEmail.Core.Interfaces;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
@@ -37,6 +38,14 @@ CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.DefaultThreadCurrentCult
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+var keyPath = builder.Configuration["OpenWishSettings:DataProtectionKeysPath"];
+if (!string.IsNullOrWhiteSpace(keyPath))
+{
+    builder.Services.AddDataProtection()
+        .SetApplicationName("OpenWish")
+        .PersistKeysToFileSystem(new DirectoryInfo(keyPath));
+}
+
 var certificateLoaded = configureTls(builder);
 var useForwardedHeaders = configureForwardedHeaders(builder);
 
@@ -50,7 +59,6 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityUserAccessor>();
 builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, PersistingAuthenticationStateProvider>();
-// for InteractiveServer only: builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 
 builder.Services.AddAuthentication(options =>
     {
@@ -90,7 +98,7 @@ builder.Services.ConfigureApplicationCookie(options =>
         ? CookieSecurePolicy.SameAsRequest
         : CookieSecurePolicy.Always;
     options.SlidingExpiration = true;
-    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+    options.ExpireTimeSpan = TimeSpan.FromDays(30);
 });
 
 var googleClientId = builder.Configuration.GetValue<string>("Authentication:Google:ClientId");

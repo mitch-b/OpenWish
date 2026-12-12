@@ -2,10 +2,11 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Net;
+using System.Net.Mail;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.RateLimiting;
 using FluentEmail.Core;
-using FluentEmail.Smtp;
+using FluentEmail.Core.Interfaces;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -152,24 +153,18 @@ var openWishSettings = builder.Configuration.GetSection(nameof(OpenWishSettings)
 if (!string.IsNullOrWhiteSpace(openWishSettings.EmailConfig?.SmtpFrom) &&
     !string.IsNullOrWhiteSpace(openWishSettings.EmailConfig?.SmtpHost))
 {
-    var emailServices = builder.Services.AddFluentEmail(openWishSettings.EmailConfig.SmtpFrom);
-    if (builder.Environment.IsDevelopment() &&
-        builder.Configuration.GetValue<bool>("Development:UseInsecureMailCapture"))
-    {
-        emailServices.AddSmtpSender(() => new System.Net.Mail.SmtpClient(
-            openWishSettings.EmailConfig.SmtpHost, openWishSettings.EmailConfig.SmtpPort ?? 1025)
+    var emailConfig = openWishSettings.EmailConfig;
+    var useMailCapture = builder.Environment.IsDevelopment() &&
+        builder.Configuration.GetValue<bool>("Development:UseInsecureMailCapture");
+    builder.Services.AddFluentEmail(emailConfig.SmtpFrom);
+    builder.Services.AddScoped<ISender>(services => new SmtpEmailSender(
+        () => new SmtpClient(emailConfig.SmtpHost, emailConfig.SmtpPort ?? (useMailCapture ? 1025 : 587))
         {
-            EnableSsl = false
-        });
-    }
-    else
-    {
-        emailServices.AddSmtpSender(
-            openWishSettings.EmailConfig.SmtpHost,
-            openWishSettings.EmailConfig.SmtpPort ?? 587,
-            openWishSettings.EmailConfig.SmtpUser,
-            openWishSettings.EmailConfig.SmtpPass);
-    }
+            EnableSsl = !useMailCapture,
+            Credentials = useMailCapture ? null : new NetworkCredential(emailConfig.SmtpUser, emailConfig.SmtpPass)
+        },
+        services.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping,
+        TimeSpan.FromMinutes(1)));
 }
 else
 {

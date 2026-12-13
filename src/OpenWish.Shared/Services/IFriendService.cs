@@ -100,7 +100,7 @@ public interface IFriendService
     /// <returns>True if the invitation email was successfully resent.</returns>
     Task<bool> ResendPendingFriendInviteAsync(int inviteId, string userId);
 
-    // Public-ID overloads for interactive WebAssembly callers, which never receive internal keys.
+    // Public-ID overloads for UI callers, which never receive internal keys.
 
     /// <summary>Accepts a friend request by its public ID. The caller must be the receiver.</summary>
     Task<bool> AcceptFriendRequestByPublicIdAsync(string requestPublicId, string userId);

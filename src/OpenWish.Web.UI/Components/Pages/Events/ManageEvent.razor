@@ -1,0 +1,726 @@
+@page "/events/{EventId}/manage"
+@attribute [Authorize]
+
+@using OpenWish.Web.UI.Components.Event
+@using OpenWish.Shared.Services
+@using OpenWish.Web.UI.Components.Shared
+@using System.Collections.Generic
+@using System.Linq
+
+@inject IEventService EventService
+@inject IUserContextService UserContextService
+@inject NavigationManager NavigationManager
+@inject ILogger<ManageEvent> Logger
+
+@rendermode InteractiveServer
+
+<PageTitle>@(_event?.Name is { Length: > 0 } eventName ? UiText.Get("Web.ManageEvent2", eventName) : UiText.Get("Web.ManageEvent"))</PageTitle>
+
+@if (_isLoading && _event == null)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">@UiText.Get("Web.LoadingEvent")</span>
+        </div>
+    </div>
+}
+else if (_event == null)
+{
+    <div class="container page-shell" aria-busy="@_isLoading">
+        <PageHeader Title="@UiText.Get("Web.EventManagementUnavailable")"
+                    Description="@UiText.Get("Web.WeCouldntLoadTheEventSettingsTheEventItselfHasNotBeen")" />
+        <div class="alert alert-danger" role="alert">@_loadError</div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-primary" type="button" disabled="@_isLoading" @onclick="RetryLoadAsync">
+                @(_isLoading ? UiText.Get("Web.Retrying") : UiText.Get("Web.TryAgain"))
+            </button>
+            <a class="btn btn-outline-secondary" href="/events">@UiText.Get("Web.BackToEvents")</a>
+        </div>
+    </div>
+}
+else if (!_isOwner)
+{
+    <div class="alert alert-danger" role="alert">
+        @UiText.Get("Web.YouDoNotHavePermissionToManageThisEvent")
+    </div>
+}
+else
+{
+    <div class="container page-shell" aria-busy="@_isLoading">
+        <PageHeader Title="@UiText.Get("Web.ManageEvent")" Description="@_event.Name">
+            <Actions>
+                <a class="btn btn-outline-secondary page-header-back" href="/events/@EventId">
+                    <OpenWishIcon Name="arrow-left" /> @UiText.Get("Web.BackToEvent")
+                </a>
+            </Actions>
+        </PageHeader>
+
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <div class="alert alert-success" role="status" aria-live="polite">@_statusMessage</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(_saveError))
+        {
+            <div class="alert alert-danger" role="alert">@_saveError</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(_loadError))
+        {
+            <div class="alert alert-danger" role="alert">
+                @_loadError
+                <button class="btn btn-outline-danger d-block mt-2"
+                        type="button"
+                        disabled="@_isLoading"
+                        @onclick="RetryLoadAsync">
+                    @(_isLoading ? UiText.Get("Web.Retrying") : UiText.Get("Web.TryAgain"))
+                </button>
+            </div>
+        }
+
+        <PageSections Label="@UiText.Get("Web.EventSettingsSections")" Items="Sections" Active="@ActiveSection">
+            <div class="page-section-panel" hidden="@(ActiveSection != "details")">
+                <h2 class="h4">@UiText.Get("Web.EventDetails")</h2>
+                <EventForm Model="@_event"
+                           OnSubmit="@HandleSubmit"
+                           LockEventType="@_event.NamesDrawnOn.HasValue"
+                           IsSubmitting="@_isSaving" />
+            </div>
+            <div class="page-section-panel" hidden="@(ActiveSection != "wishlists")">
+                    <EventWishlistManager EventId="@EventId"
+                                           Event="@_event"
+                                           CurrentUserId="@_currentUserId"
+                                           OnWishlistsChanged="HandleWishlistsChanged" />
+            </div>
+            <div class="page-section-panel" hidden="@(ActiveSection != "invitations")">
+                <EventInvitations @key="_invitationsVersion"
+                                  EventId="@EventId"
+                                  IsOwner="true"
+                                  AllowGuests="@(_event.AllowGuestParticipants == true && _event.IsGiftExchange)"
+                                  CurrentUserId="@_currentUserId"
+                                  NamesDrawn="@_event.NamesDrawnOn.HasValue" />
+            </div>
+            <div class="page-section-panel" hidden="@(ActiveSection != "participants")">
+                        <h2 class="h4">@UiText.Get("Web.Participants")</h2>
+                        @if (_event!.NamesDrawnOn.HasValue)
+                        {
+                            <p class="form-text manage-event-participants-locked mb-0">
+                                <OpenWishIcon Name="lock" />
+                                <span>@UiText.Get("Web.NamesHaveBeenDrawnSoParticipantsCantBeRemovedResetTheDraw")</span>
+                            </p>
+                        }
+                        @{
+                            var participants = GetParticipantList().ToList();
+                            var hasOwner = _event?.CreatedBy != null;
+                        }
+                        <div class="list-group mt-3">
+                            @if (hasOwner)
+                            {
+                                <div class="list-group-item manage-event-participant-row">
+                                    <div class="manage-event-participant-info">
+                                        <strong>@GetOwnerDisplayName()</strong>
+                                        @if (GetOwnerContactDetail() is { } ownerContact)
+                                        {
+                                            <span class="small text-muted">@ownerContact</span>
+                                        }
+                                        <div class="d-flex flex-wrap gap-2 manage-event-participant-status">
+                                            <span class="badge bg-secondary">@UiText.Get("Web.Owner")</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+
+                            @foreach (var participant in participants)
+                            {
+                                <div class="list-group-item manage-event-participant-row">
+                                    <div class="manage-event-participant-info">
+                                        <strong>@GetParticipantDisplayName(participant)</strong>
+                                        @if (GetParticipantContactDetail(participant) is { } contact)
+                                        {
+                                            <span class="small text-muted">@contact</span>
+                                        }
+                                        <div class="d-flex flex-wrap gap-2 manage-event-participant-status">
+                                            @if (ShouldShowRole(participant))
+                                            {
+                                                <span class="badge bg-primary">@UiText.EventParticipantRole(participant.Role)</span>
+                                            }
+                                            <span class="badge @GetStatusBadgeClass(participant)">@UiText.EventParticipantStatus(GetNormalizedStatus(participant))</span>
+                                        </div>
+                                    </div>
+                                    @if (!_event!.NamesDrawnOn.HasValue &&
+                                         participant.User?.Id is string participantUserId &&
+                                         participantUserId != _currentUserId)
+                                    {
+                                        <button class="btn btn-outline-danger btn-sm manage-event-participant-remove"
+                                                id="@GetParticipantRemoveButtonId(participant)"
+                                                aria-label="@(UiText.Get("Web.RemoveFromEvent2", GetParticipantDisplayName(participant)))"
+                                                disabled="@_isRemovingParticipant"
+                                                @onclick="() => PromptParticipantRemoval(participant)">
+                                            @UiText.Get("Web.Remove")
+                                        </button>
+                                    }
+                                </div>
+                            }
+
+                            @if (!hasOwner && participants.Count == 0)
+                            {
+                                <div class="list-group-item text-muted">@UiText.Get("Web.NoParticipantsYet")</div>
+                            }
+                        </div>
+                </div>
+                <div class="page-section-panel" hidden="@(ActiveSection != "delete")">
+                    <h2 class="h4">@UiText.Get("Web.DeleteEvent")</h2>
+                    <div class="manage-event-danger-zone">
+                        <p class="mb-2">@UiText.Get("Event.DeleteConfirmDetail", _event!.Name)</p>
+                        <p class="form-text mb-3">@UiText.Get("Web.LinkedWishlistsAreUnlinkedAndStayWithTheirOwnersThisCannotBe")</p>
+                        <button class="btn btn-outline-danger"
+                                id="manage-event-delete"
+                                type="button"
+                                disabled="@(!RendererInfo.IsInteractive)"
+                                @onclick="ShowDeleteConfirmation">
+                            <OpenWishIcon Name="trash" /> @UiText.Get("Web.DeleteEvent")
+                        </button>
+                    </div>
+                </div>
+            </PageSections>
+    </div>
+}
+
+<Dialog @ref="_participantRemovalDialog"
+        Title="@UiText.Get("Web.RemoveParticipant")"
+        DescriptionId="remove-event-participant-description"
+        ReturnFocusElementId="@ParticipantRemovalReturnFocusId"
+        CanClose="@(!_isRemovingParticipant)"
+        OnClose="ClearParticipantRemoval">
+    <div class="modal-body">
+        <p id="remove-event-participant-description">
+            @UiText.Get("Web.Remove") <strong>@ParticipantPendingRemovalName</strong> @UiText.Get("Web.FromThisEventTheyWillLoseAccessToTheEvent")
+            @if (_event?.IsGiftExchange == true)
+            {
+                <span>@UiText.Get("Web.TheyWillNotBeIncludedWhenNamesAreDrawn")</span>
+            }
+        </p>
+        @if (!string.IsNullOrWhiteSpace(_participantRemovalError))
+        {
+            <div class="alert alert-danger mb-0" role="alert">@_participantRemovalError</div>
+        }
+    </div>
+    <div class="modal-footer">
+        <button type="button"
+                class="btn btn-secondary"
+                data-dialog-initial-focus
+                disabled="@_isRemovingParticipant"
+                @onclick="CloseParticipantRemovalAsync">
+            @UiText.Get("Web.KeepParticipant")
+        </button>
+        @if (_participantRemovalUncertain)
+        {
+            <button type="button"
+                    class="btn btn-primary"
+                    disabled="@_isRemovingParticipant"
+                    @onclick="ReloadParticipantRemovalAsync">
+                @if (_isRemovingParticipant)
+                {
+                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                    <span>@UiText.Get("Web.ReloadingEvent")</span>
+                }
+                else
+                {
+                    <span>@UiText.Get("Web.ReloadEvent")</span>
+                }
+            </button>
+        }
+        else
+        {
+            <button type="button"
+                    class="btn btn-danger"
+                    disabled="@_isRemovingParticipant"
+                    @onclick="ConfirmParticipantRemovalAsync">
+                @if (_isRemovingParticipant)
+                {
+                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                    <span>@UiText.Get("Web.Removing")</span>
+                }
+                else
+                {
+                    <span>@UiText.Get("Web.RemoveParticipant")</span>
+                }
+            </button>
+        }
+    </div>
+</Dialog>
+
+<Dialog @ref="_deleteDialog"
+        Title="@UiText.Get("Web.DeleteEvent")"
+        DescriptionId="delete-event-dialog-description"
+        ReturnFocusElementId="manage-event-delete"
+        CanClose="@(!_isDeleting)"
+        OnClose="ResetDeleteConfirmation">
+    <div class="modal-body" id="delete-event-dialog-description">
+        @if (_deleteConfirmationStep == DeleteConfirmationStep.First)
+        {
+            <p>@UiText.Get("Event.DeleteConfirmDetailWithWishlists", _event?.Name)</p>
+            <p class="mb-0">@UiText.Get("Web.ConfirmDeletionAgain", UiText.Get("Web.Continue"))</p>
+        }
+        else
+        {
+            <p>@UiText.Get("Web.PermanentlyDeleteItsLinkedWishlistsAndGiftIdeasWontBeDeleted", _event?.Name)</p>
+        }
+        <EventDeleteGiftPreview EventPublicId="@_event?.PublicId" />
+        @if (!string.IsNullOrWhiteSpace(_deleteError))
+        {
+            <div class="alert alert-danger mt-3 mb-0" role="alert">@_deleteError</div>
+        }
+    </div>
+    <div class="modal-footer">
+        <button type="button"
+                class="btn btn-secondary"
+                data-dialog-initial-focus
+                @ref="_cancelDeleteButton"
+                disabled="@_isDeleting"
+                @onclick="CancelDeleteEventAsync">
+            @UiText.Get("Web.Cancel")
+        </button>
+        @if (_deleteConfirmationStep == DeleteConfirmationStep.First)
+        {
+            <button type="button" class="btn btn-warning" @onclick="ConfirmFirstDeleteStepAsync">@UiText.Get("Web.Continue")</button>
+        }
+        else
+        {
+            <button type="button" class="btn btn-danger" @onclick="ConfirmDeleteEventAsync" disabled="@_isDeleting">
+                @if (_isDeleting)
+                {
+                    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                    <span>@UiText.Get("Web.DeletingEvent")</span>
+                }
+                else
+                {
+                    <span>@UiText.Get("Web.DeleteEvent")</span>
+                }
+            </button>
+        }
+    </div>
+</Dialog>
+
+@code {
+    private static PageSection[] Sections =>
+    [
+        new("details", UiText.Get("Web.EventDetails"), "gear"),
+        new("invitations", UiText.Get("Web.Invitations"), "envelope"),
+        new("participants", UiText.Get("Web.Participants"), "people"),
+        new("wishlists", UiText.Get("Web.Wishlists"), "list-ul"),
+        new("delete", UiText.Get("Web.DeleteEvent"), "trash"),
+    ];
+
+    [SupplyParameterFromQuery(Name = "section")] public string? Section { get; set; }
+    private string ActiveSection => Sections.FirstOrDefault(item => item.Id == Section)?.Id ?? "details";
+
+    [Parameter] public string EventId { get; set; } = string.Empty;
+    private EventModel? _event;
+    private string? _currentUserId;
+    private bool _isOwner;
+    private Dialog _deleteDialog = default!;
+    private ElementReference _cancelDeleteButton;
+    private string? _deleteError;
+    private bool _isDeleting;
+    private bool _isLoading = true;
+    private bool _isSaving;
+    private bool _isRemovingParticipant;
+    private bool _participantRemovalUncertain;
+    private string? _loadError;
+    private string? _saveError;
+    private string? _statusMessage;
+    private string? _participantRemovalError;
+    private EventUserModel? _participantPendingRemoval;
+    private Dialog _participantRemovalDialog = default!;
+    private DeleteConfirmationStep _deleteConfirmationStep = DeleteConfirmationStep.First;
+    private int _loadVersion;
+    private int _invitationsVersion;
+
+    // Carried from prerendering so the settings don't collapse to a loading placeholder while the interactive render reloads them.
+    [PersistentState]
+    public EventModel? PrerenderedEvent { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _currentUserId = await UserContextService.GetUserIdAsync();
+        if (PrerenderedEvent is not null &&
+            string.Equals(PrerenderedEvent.PublicId, EventId, StringComparison.Ordinal) &&
+            !string.IsNullOrWhiteSpace(_currentUserId) &&
+            PrerenderedEvent.CreatedBy?.Id == _currentUserId)
+        {
+            _event = PrerenderedEvent;
+            _isOwner = true;
+            _isLoading = false;
+            return;
+        }
+
+        if (await LoadEvent() && _isOwner)
+        {
+            PrerenderedEvent = _event;
+        }
+    }
+
+    private async Task<bool> LoadEvent()
+    {
+        var eventId = EventId;
+        var loadVersion = ++_loadVersion;
+        _isLoading = true;
+        _loadError = null;
+        EventModel loadedEvent;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_currentUserId))
+            {
+                throw new InvalidOperationException("The current user could not be determined.");
+            }
+
+            loadedEvent = await EventService.GetEventByPublicIdAsync(eventId, _currentUserId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load event management for {EventId}", eventId);
+            if (loadVersion == _loadVersion && string.Equals(EventId, eventId, StringComparison.Ordinal))
+            {
+                _loadError = UiText.Get("Web.WeCouldntLoadTheEventSettingsCheckYourConnectionAndTryAgain");
+            }
+            return false;
+        }
+        finally
+        {
+            if (loadVersion == _loadVersion)
+            {
+                _isLoading = false;
+            }
+        }
+
+        if (loadVersion != _loadVersion || !string.Equals(EventId, eventId, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        _event = loadedEvent;
+        _isOwner = loadedEvent.CreatedBy?.Id == _currentUserId;
+
+        if (!_isOwner)
+        {
+            NavigationManager.NavigateTo($"/events/{eventId}");
+        }
+
+        return true;
+    }
+
+    private async Task HandleSubmit(EventModel updatedEvent)
+    {
+        if (_event == null || _isSaving)
+        {
+            return;
+        }
+
+        _isSaving = true;
+        _saveError = null;
+        _statusMessage = null;
+
+        try
+        {
+            await EventService.UpdateEventByPublicIdAsync(EventId, updatedEvent, _currentUserId!);
+            var reloaded = await LoadEvent();
+            _statusMessage = reloaded
+                ? UiText.Get("Web.EventChangesSaved")
+                : UiText.Get("Web.EventChangesWereSavedButTheLatestEventDetailsCouldntBeReloaded");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to update event {EventId}", EventId);
+            _saveError = UiText.Get("Web.WeCouldntSaveTheEventChangesReviewTheDetailsAndTryAgain");
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private async Task RetryLoadAsync()
+    {
+        if (_isLoading)
+        {
+            return;
+        }
+
+        _statusMessage = null;
+        await LoadEvent();
+    }
+
+    private void ShowDeleteConfirmation()
+    {
+        if (_event == null)
+        {
+            return;
+        }
+
+        ResetDeleteConfirmation();
+        _deleteDialog.Show();
+    }
+
+    private void ResetDeleteConfirmation()
+    {
+        _deleteConfirmationStep = DeleteConfirmationStep.First;
+        _deleteError = null;
+    }
+
+    private Task CancelDeleteEventAsync() => _isDeleting ? Task.CompletedTask : _deleteDialog.CloseAsync();
+
+    private async Task ConfirmFirstDeleteStepAsync()
+    {
+        if (_event == null)
+        {
+            return;
+        }
+
+        _deleteConfirmationStep = DeleteConfirmationStep.Second;
+        StateHasChanged();
+        await Task.Yield();
+        await _cancelDeleteButton.FocusAsync();
+    }
+
+    private async Task ConfirmDeleteEventAsync()
+    {
+        if (_event == null || _isDeleting)
+        {
+            return;
+        }
+
+        _isDeleting = true;
+        _deleteError = null;
+
+        try
+        {
+            await EventService.DeleteEventByPublicIdAsync(EventId, _currentUserId!);
+            NavigationManager.NavigateTo("/events");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to delete event {EventId}", EventId);
+            _deleteError = UiText.Get("Web.WeCouldntDeleteTheEventCheckYourConnectionAndTryAgain");
+        }
+        finally
+        {
+            _isDeleting = false;
+        }
+    }
+
+    private void PromptParticipantRemoval(EventUserModel participant)
+    {
+        if (_isRemovingParticipant || participant.User?.Id is null)
+        {
+            return;
+        }
+
+        _participantPendingRemoval = participant;
+        _participantRemovalError = null;
+        _participantRemovalUncertain = false;
+        _participantRemovalDialog.Show();
+    }
+
+    private async Task ConfirmParticipantRemovalAsync()
+    {
+        if (_isRemovingParticipant ||
+            _participantPendingRemoval is not { User.Id: string participantUserId } participantToRemove ||
+            string.IsNullOrEmpty(_currentUserId))
+        {
+            return;
+        }
+
+        _isRemovingParticipant = true;
+        _participantRemovalError = null;
+        _statusMessage = null;
+
+        try
+        {
+            var removed = await EventService.RemoveUserFromEventByPublicIdAsync(EventId, participantUserId, _currentUserId);
+            if (!removed)
+            {
+                _participantRemovalUncertain = true;
+                _participantRemovalError = UiText.Get("Web.WeCouldntConfirmWhetherTheParticipantWasRemovedReloadTheEventBefore");
+                return;
+            }
+
+            var participantName = ParticipantPendingRemovalName;
+            _event?.EventUsers?.Remove(participantToRemove);
+            _invitationsVersion++;
+            _statusMessage = UiText.Get("Web.WasRemovedFromTheEvent", participantName);
+            await _participantRemovalDialog.CloseAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to remove participant {ParticipantId} from event {EventId}", participantUserId, EventId);
+            _participantRemovalUncertain = true;
+            _participantRemovalError = UiText.Get("Web.WeCouldntConfirmWhetherTheParticipantWasRemovedReloadTheEventBefore");
+        }
+        finally
+        {
+            _isRemovingParticipant = false;
+        }
+    }
+
+    private async Task ReloadParticipantRemovalAsync()
+    {
+        if (_participantPendingRemoval?.User?.Id is not string participantUserId)
+        {
+            return;
+        }
+
+        _isRemovingParticipant = true;
+        var participantName = ParticipantPendingRemovalName;
+        var loaded = await LoadEvent();
+        _isRemovingParticipant = false;
+
+        if (!loaded)
+        {
+            _participantRemovalError = UiText.Get("Web.WeStillCouldntReloadTheEventCheckYourConnectionAndTryAgain");
+            return;
+        }
+
+        var participantStillExists = _event?.EventUsers?.Any(participant =>
+            string.Equals(participant.User?.Id, participantUserId, StringComparison.Ordinal)) ?? false;
+        if (participantStillExists)
+        {
+            _participantRemovalUncertain = false;
+            _participantRemovalError = UiText.Get("Web.TheParticipantWasNotRemovedYouCanTryAgain");
+            return;
+        }
+
+        _statusMessage = UiText.Get("Web.WasRemovedFromTheEvent", participantName);
+        _invitationsVersion++;
+        await _participantRemovalDialog.CloseAsync();
+    }
+
+    private Task CloseParticipantRemovalAsync() => _participantRemovalDialog.CloseAsync();
+
+    private void ClearParticipantRemoval()
+    {
+        _participantPendingRemoval = null;
+        _participantRemovalError = null;
+        _participantRemovalUncertain = false;
+    }
+
+    private string ParticipantPendingRemovalName =>
+        _participantPendingRemoval is null ? UiText.Get("Web.ThisParticipant") : GetParticipantDisplayName(_participantPendingRemoval);
+
+    private string? ParticipantRemovalReturnFocusId =>
+        _participantPendingRemoval is null ? null : GetParticipantRemoveButtonId(_participantPendingRemoval);
+
+    private static string GetParticipantRemoveButtonId(EventUserModel participant) =>
+        $"remove-event-participant-{participant.PublicId}";
+
+    private IEnumerable<EventUserModel> GetParticipantList() =>
+        _event?.EventUsers?
+            .Where(eu => !IsOwner(eu))
+            .OrderBy(eu => GetStatusSortOrder(eu))
+            .ThenBy(eu => GetParticipantDisplayName(eu), StringComparer.OrdinalIgnoreCase)
+        ?? Enumerable.Empty<EventUserModel>();
+
+    private bool IsOwner(EventUserModel eventUser) =>
+        !string.IsNullOrWhiteSpace(_event?.CreatedBy?.Id) &&
+        string.Equals(eventUser.User?.Id, _event!.CreatedBy!.Id, StringComparison.Ordinal);
+
+    private static int GetStatusSortOrder(EventUserModel eventUser) => GetNormalizedStatus(eventUser) switch
+    {
+        "Accepted" => 0,
+        "Pending" => 1,
+        "Rejected" => 2,
+        _ => 3
+    };
+
+    // Every row is a participant, so only roles beyond that are worth a badge.
+    private static bool ShouldShowRole(EventUserModel eventUser) =>
+        !string.IsNullOrWhiteSpace(eventUser.Role) &&
+        !string.Equals(eventUser.Role, "Participant", StringComparison.OrdinalIgnoreCase);
+
+    private static string GetStatusBadgeClass(EventUserModel eventUser) => GetNormalizedStatus(eventUser) switch
+    {
+        "Accepted" => "bg-success",
+        "Pending" => "bg-warning text-dark",
+        "Rejected" => "bg-danger",
+        _ => "bg-secondary"
+    };
+
+    private static string GetParticipantDisplayName(EventUserModel eventUser)
+    {
+        if (!string.IsNullOrWhiteSpace(eventUser.User?.UserName))
+        {
+            return eventUser.User.UserName!;
+        }
+
+        if (!string.IsNullOrWhiteSpace(eventUser.InviteeEmail))
+        {
+            return eventUser.InviteeEmail!;
+        }
+
+        return UiText.Get("Web.PendingInvitation");
+    }
+
+    private static string? GetParticipantContactDetail(EventUserModel eventUser)
+    {
+        if (!string.IsNullOrWhiteSpace(eventUser.User?.Email))
+        {
+            var email = eventUser.User.Email!;
+            return string.Equals(email, GetParticipantDisplayName(eventUser), StringComparison.OrdinalIgnoreCase)
+                ? null
+                : email;
+        }
+
+        return string.Equals(eventUser.InviteeEmail, GetParticipantDisplayName(eventUser), StringComparison.OrdinalIgnoreCase)
+            ? null
+            : eventUser.InviteeEmail;
+    }
+
+    private string GetOwnerDisplayName()
+    {
+        if (!string.IsNullOrWhiteSpace(_event?.CreatedBy?.UserName))
+        {
+            return _event!.CreatedBy!.UserName!;
+        }
+
+        if (!string.IsNullOrWhiteSpace(_event?.CreatedBy?.Email))
+        {
+            return _event!.CreatedBy!.Email!;
+        }
+
+        return UiText.Get("Web.EventOwner");
+    }
+
+    private string? GetOwnerContactDetail()
+    {
+        var email = _event?.CreatedBy?.Email;
+        return string.IsNullOrWhiteSpace(email) ||
+               string.Equals(email, GetOwnerDisplayName(), StringComparison.OrdinalIgnoreCase)
+            ? null
+            : email;
+    }
+
+    private static string GetNormalizedStatus(EventUserModel eventUser)
+    {
+        if (!string.IsNullOrWhiteSpace(eventUser.Status))
+        {
+            return eventUser.Status;
+        }
+
+        return eventUser.IsAccepted ? "Accepted" : "Pending";
+    }
+
+    private Task HandleWishlistsChanged(IReadOnlyList<WishlistModel> wishlists)
+    {
+        if (_event != null)
+        {
+            _event.EventWishlists = wishlists.ToList();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private enum DeleteConfirmationStep
+    {
+        First,
+        Second
+    }
+}

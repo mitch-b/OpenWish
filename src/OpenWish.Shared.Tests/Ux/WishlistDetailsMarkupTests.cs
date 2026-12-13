@@ -91,10 +91,10 @@ public class WishlistDetailsMarkupTests
     private static string Normalize(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal);
 
     private static string ReadPage(string file) =>
-        ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", file);
+        ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", file);
 
     private static string ReadWishlistComponent(string file) =>
-        ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", file);
+        ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", file);
 
     private static string ReadComponent(params string[] pathParts)
     {

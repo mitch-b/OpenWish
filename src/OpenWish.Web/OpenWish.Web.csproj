@@ -10,7 +10,6 @@
   <ItemGroup>
     <PackageReference Include="FluentEmail.Core" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
     <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
@@ -24,7 +23,7 @@
     <ProjectReference Include="..\OpenWish.Application\OpenWish.Application.csproj" />
     <ProjectReference Include="..\OpenWish.Data\OpenWish.Data.csproj" />
     <ProjectReference Include="..\OpenWish.Shared\OpenWish.Shared.csproj" />
-    <ProjectReference Include="..\OpenWish.Web.Client\OpenWish.Web.Client.csproj" />
+    <ProjectReference Include="..\OpenWish.Web.UI\OpenWish.Web.UI.csproj" />
   </ItemGroup>
 
 </Project>

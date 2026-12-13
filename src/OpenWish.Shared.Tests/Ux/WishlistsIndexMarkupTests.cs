@@ -7,7 +7,7 @@ public class WishlistsIndexMarkupTests
     [Fact]
     public void WishlistsIndex_HidesDiscoveryToolsUntilTheOwnerHasLists()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "Index.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "Index.razor");
 
         Assert.Contains("@if (HasLoadedOwnWishlists)", markup, StringComparison.Ordinal);
         Assert.Contains("!_loadingWishlists && string.IsNullOrWhiteSpace(_wishlistLoadError) && TotalWishlistCount > 0", markup, StringComparison.Ordinal);
@@ -24,7 +24,7 @@ public class WishlistsIndexMarkupTests
     [Fact]
     public void WishlistsIndex_EmptyStateOffersCreateAndFriendsActions()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "Index.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "Index.razor");
 
         Assert.Contains("<OpenWishIcon Name=\"plus-lg\" /> New wishlist", markup, StringComparison.Ordinal);
         Assert.Contains("Create your first wishlist</a>", markup, StringComparison.Ordinal);
@@ -35,8 +35,8 @@ public class WishlistsIndexMarkupTests
     [Fact]
     public void WishlistsIndex_KeepsTabsOnOneRowAndGuardsControlsUntilHydrated()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "Index.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "Index.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "Index.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "Index.razor.css");
 
         Assert.Contains("@onclick='() => SetActiveTab(\"my-wishlists\")' type=\"button\" role=\"tab\"\n                    disabled=\"@(!RendererInfo.IsInteractive)\"", markup, StringComparison.Ordinal);
         Assert.Contains("@onclick='() => SetActiveTab(\"friends-wishlists\")' type=\"button\" role=\"tab\"\n                    disabled=\"@(!RendererInfo.IsInteractive)\"", markup, StringComparison.Ordinal);
@@ -49,8 +49,8 @@ public class WishlistsIndexMarkupTests
     [Fact]
     public void WishlistCard_ShowsOwnerPrivacyAndEventLinkAboveTheStretchedLink()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistCard.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistCard.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistCard.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistCard.razor.css");
 
         Assert.Contains("@if (isCurrentUserOwner)\n                {\n                    <span class=\"wishlist-meta-chip\" title=\"@PrivacyDescription\">", markup, StringComparison.Ordinal);
         Assert.Contains("{ IsFriendsOnly: true } => HasEventAccess ? \"Shared with specific friends and event members\" : \"Shared with specific friends\"", markup, StringComparison.Ordinal);

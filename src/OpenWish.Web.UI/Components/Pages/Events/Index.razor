@@ -1,0 +1,332 @@
+@page "/events"
+@attribute [Authorize]
+
+@using OpenWish.Web.UI.Components.Event
+@using OpenWish.Web.UI.Components.Shared
+@using OpenWish.Shared.Models
+@using OpenWish.Shared.Services
+
+@inject IEventService EventService
+@inject IUserContextService UserContextService
+@inject ILogger<Index> Logger
+@inject IJSRuntime JSRuntime
+@inject NavigationManager NavigationManager
+
+@rendermode InteractiveServer
+
+<PageTitle>@UiText.Get("Web.Events")</PageTitle>
+
+<div class="container page-shell">
+    <PageHeader Title="@UiText.Get("Web.Events")"
+                Description="@UiText.Get("Web.PlanAnExchangeOrASharedOccasion")">
+        <Actions>
+            <div class="events-header-actions">
+                @if (_events is { Count: > 0 })
+                {
+                    <button type="button" class="btn btn-outline-secondary" data-testid="events-download"
+                            disabled="@(!RendererInfo.IsInteractive)" @onclick="DownloadEventsAsync">
+                        <OpenWishIcon Name="download" /> @UiText.Get("Web.DownloadCSV")
+                    </button>
+                }
+                <a href="/events/new" class="btn btn-primary events-new-action">
+                    <OpenWishIcon Name="plus-lg" /> @UiText.Get("Web.NewEvent")
+                </a>
+            </div>
+        </Actions>
+    </PageHeader>
+
+    <PendingInvitations OnInvitationChanged="HandleInvitationChanged" />
+
+    <section aria-labelledby="events-list-title" aria-busy="@(_isLoading ? "true" : "false")">
+        <h2 id="events-list-title" class="visually-hidden">@UiText.Get("Web.YourEvents")</h2>
+
+        @if (!string.IsNullOrWhiteSpace(_loadError))
+        {
+            <div class="alert alert-danger" role="alert">
+                <p class="mb-2">@_loadError</p>
+                <button class="btn btn-outline-danger btn-sm"
+                        type="button"
+                        disabled="@_isLoading"
+                        @onclick="RetryLoadAsync">
+                    @UiText.Get("Web.TryAgain")
+                </button>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_downloadError))
+        {
+            <div class="alert alert-danger" role="alert">
+                <p class="mb-2">@_downloadError</p>
+                <button class="btn btn-outline-danger btn-sm" type="button"
+                        disabled="@(!RendererInfo.IsInteractive)" @onclick="DownloadEventsAsync">
+                    @UiText.Get("Web.TryAgain")
+                </button>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(_statusMessage))
+        {
+            <p class="visually-hidden" role="status" aria-live="polite">@_statusMessage</p>
+        }
+
+        @if (_events == null && _isLoading)
+        {
+            <div class="events-loading" role="status">
+                <div class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></div>
+                <span>@UiText.Get("Web.LoadingEvents")</span>
+            </div>
+        }
+        else if (_events?.Any() == false)
+        {
+            <div class="empty-state">
+                <span class="empty-state-icon" aria-hidden="true"><OpenWishIcon Name="calendar-event" /></span>
+                <h3>@UiText.Get("Web.NoEventsYet")</h3>
+                <p>@UiText.Get("Web.CreateAGiftExchangeOrSharedOccasionOrAcceptAnInvitationAnd")</p>
+                <a href="/events/new" class="btn btn-outline-secondary">
+                    <OpenWishIcon Name="plus-lg" /> @UiText.Get("Web.CreateYourFirstEvent")
+                </a>
+            </div>
+        }
+        else if (_events?.Any() == true)
+        {
+            var upcomingEvents = UpcomingEvents;
+            var pastEvents = PastEvents;
+
+            <div class="events-tabs" role="tablist" aria-label="@UiText.Get("Web.EventsByDate")">
+                <button type="button" role="tab" id="events-upcoming-tab"
+                        class="events-tab @(ShowPast ? "" : "active")"
+                        @ref="_upcomingTab"
+                        aria-selected="@(ShowPast ? "false" : "true")"
+                        aria-controls="events-upcoming-panel"
+                        tabindex="@(ShowPast ? -1 : 0)"
+                        disabled="@(!RendererInfo.IsInteractive)"
+                        @onclick="() => SelectTab(past: false)"
+                        @onkeydown="HandleTabKeyDown">
+                    <span>@UiText.Get("Web.Upcoming")</span>
+                    <span class="events-tab-count">@upcomingEvents.Count</span>
+                </button>
+                <button type="button" role="tab" id="events-past-tab"
+                        class="events-tab @(ShowPast ? "active" : "")"
+                        @ref="_pastTab"
+                        aria-selected="@(ShowPast ? "true" : "false")"
+                        aria-controls="events-past-panel"
+                        tabindex="@(ShowPast ? 0 : -1)"
+                        disabled="@(!RendererInfo.IsInteractive)"
+                        @onclick="() => SelectTab(past: true)"
+                        @onkeydown="HandleTabKeyDown">
+                    <span>@UiText.Get("Web.Past")</span>
+                    <span class="events-tab-count">@pastEvents.Count</span>
+                </button>
+            </div>
+
+            <div id="events-upcoming-panel" class="events-panel" role="tabpanel"
+                 aria-labelledby="events-upcoming-tab" tabindex="0" hidden="@ShowPast">
+                @if (!ShowPast)
+                {
+                    @if (upcomingEvents.Count == 0)
+                    {
+                        <div class="events-group-empty">
+                            <p>@UiText.Get("Web.NothingComingUp") <a href="/events/new">@UiText.Get("Web.PlanYourNextEvent")</a>.</p>
+                            @if (pastEvents.Count > 0)
+                            {
+                                <button type="button" class="btn btn-outline-secondary"
+                                        disabled="@(!RendererInfo.IsInteractive)"
+                                        @onclick="() => SelectTab(past: true, focusTab: true)">
+                                    <OpenWishIcon Name="clock-history" /> @UiText.Get("Web.ViewPastEvents")
+                                </button>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="row g-3 event-grid">
+                            @foreach (var evt in upcomingEvents)
+                            {
+                                <div class="col-md-6 col-xl-4" @key="evt.PublicId">
+                                    <EventCard Event="@evt" OnDelete="@HandleEventDeleted" />
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+
+            <div id="events-past-panel" class="events-panel" role="tabpanel"
+                 aria-labelledby="events-past-tab" tabindex="0" hidden="@(!ShowPast)">
+                @if (ShowPast)
+                {
+                    @if (pastEvents.Count == 0)
+                    {
+                        <div class="events-group-empty">
+                            <p>@UiText.Get("Web.NoPastEventsYet") @UiText.Get("Web.EventsMoveHereAfterTheirDatePasses")</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="row g-3 event-grid">
+                            @foreach (var evt in pastEvents)
+                            {
+                                <div class="col-md-6 col-xl-4" @key="evt.PublicId">
+                                    <EventCard Event="@evt" OnDelete="@HandleEventDeleted" />
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        }
+    </section>
+</div>
+
+
+@code {
+    private List<EventModel>? _events;
+    private bool _isLoading = true;
+    private string? _loadError;
+    private string? _statusMessage;
+    private string? _userId;
+    private int _loadVersion;
+    private ElementReference _upcomingTab;
+    private ElementReference _pastTab;
+    private bool _focusSelectedTab;
+
+    [SupplyParameterFromQuery(Name = "tab")]
+    public string? Tab { get; set; }
+
+    private bool ShowPast => string.Equals(Tab, "past", StringComparison.OrdinalIgnoreCase);
+
+    private List<EventModel> UpcomingEvents => (_events ?? [])
+        .Where(evt => !EventCountdown.IsPast(evt.Date, DateTimeOffset.UtcNow))
+        .OrderBy(evt => evt.Date)
+        .ToList();
+
+    private List<EventModel> PastEvents => (_events ?? [])
+        .Where(evt => EventCountdown.IsPast(evt.Date, DateTimeOffset.UtcNow))
+        .OrderByDescending(evt => evt.Date)
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEventsAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusSelectedTab)
+        {
+            _focusSelectedTab = false;
+            await (ShowPast ? _pastTab : _upcomingTab).FocusAsync();
+        }
+    }
+
+    private void SelectTab(bool past, bool focusTab = false)
+    {
+        _focusSelectedTab = focusTab;
+        if (past == ShowPast)
+        {
+            return;
+        }
+
+        NavigationManager.NavigateTo(NavigationManager.GetUriWithQueryParameter("tab", past ? "past" : null), replace: true);
+    }
+
+    private void HandleTabKeyDown(KeyboardEventArgs args)
+    {
+        bool? past = args.Key switch
+        {
+            "ArrowRight" or "ArrowLeft" => !ShowPast,
+            "Home" => false,
+            "End" => true,
+            _ => null
+        };
+
+        if (past is { } target)
+        {
+            SelectTab(target, focusTab: true);
+        }
+    }
+
+    private string? _downloadError;
+
+    private async Task DownloadEventsAsync()
+    {
+        if (_events is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("openWishDownloadText", "events.csv", EventsCsv.Build(_events), "text/csv");
+            _downloadError = null;
+            _statusMessage = UiText.Get("Web.EventsDownloadedAsASpreadsheet");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not download events as CSV.");
+            _downloadError = UiText.Get("Web.YourEventsCouldNotBeDownloaded");
+        }
+    }
+
+    private async Task LoadEventsAsync(bool announceRefresh = false)
+    {
+        var loadVersion = ++_loadVersion;
+        _isLoading = true;
+        _loadError = null;
+        _statusMessage = null;
+
+        try
+        {
+            _userId ??= await UserContextService.GetUserIdAsync();
+            if (string.IsNullOrWhiteSpace(_userId))
+            {
+                if (loadVersion == _loadVersion)
+                {
+                    _loadError = UiText.Get("Web.SignInAgainToLoadYourEvents");
+                }
+                return;
+            }
+
+            var events = (await EventService.GetUserEventsAsync(_userId)).ToList();
+            if (loadVersion != _loadVersion)
+            {
+                return;
+            }
+
+            _events = events;
+            if (announceRefresh)
+            {
+                _statusMessage = UiText.Plural("Event.RefreshedCount", events.Count);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load events.");
+            if (loadVersion == _loadVersion)
+            {
+                _loadError = _events is null
+                    ? UiText.Get("Web.YourEventsCouldNotBeLoadedTryAgain")
+                    : UiText.Get("Web.YourEventsCouldNotBeRefreshedTheEventsAlreadyShownAreStill");
+            }
+        }
+        finally
+        {
+            if (loadVersion == _loadVersion)
+            {
+                _isLoading = false;
+            }
+        }
+    }
+
+    private Task RetryLoadAsync() => LoadEventsAsync(announceRefresh: _events is not null);
+
+    private Task HandleEventDeleted(EventModel evt)
+    {
+        return LoadEventsAsync(announceRefresh: true);
+    }
+
+    private Task HandleInvitationChanged()
+    {
+        return LoadEventsAsync(announceRefresh: true);
+    }
+}

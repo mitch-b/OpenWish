@@ -93,9 +93,9 @@ and startup migration execution. It registers application services for
 server-rendered components and maps the client assembly for interactive
 WebAssembly.
 
-`OpenWish.Web.Client` contains the interactive UI and HTTP
+`OpenWish.Web.UI` contains the interactive UI and HTTP
 implementations of shared service interfaces. Interactive components live in
-`OpenWish.Web.Client` and use `@rendermode InteractiveServer`, which
+`OpenWish.Web.UI` and use `@rendermode InteractiveServer`, which
 benchmarked fastest (see `.agents/skills/openwish-render-modes`). Keep one
 policy for every interactive root and rerun that benchmark before changing
 it. The client uses the named
@@ -114,7 +114,7 @@ service discovery, resilience, health, logging, and OpenTelemetry defaults.
   slice: add shared models and an interface in `OpenWish.Shared`, the
   application implementation and registration in `OpenWish.Application`, a
   controller in `OpenWish.Web`, and an HTTP implementation plus registration
-  in `OpenWish.Web.Client`. Keep their method signatures and routes aligned.
+  in `OpenWish.Web.UI`. Keep their method signatures and routes aligned.
 - Server application services use `IDbContextFactory<ApplicationDbContext>`;
   create and asynchronously dispose a context within each operation with
   `await using var context = await _contextFactory.CreateDbContextAsync()`.

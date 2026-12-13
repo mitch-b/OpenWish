@@ -4,8 +4,8 @@ namespace OpenWish.Shared.Tests.Ux;
 
 public class WishlistFormMarkupTests
 {
-    private static readonly string[] _wishlistComponents = ["OpenWish.Web.Client", "Components", "Wishlist"];
-    private static readonly string[] _wishlistPages = ["OpenWish.Web.Client", "Components", "Pages", "Wishlists"];
+    private static readonly string[] _wishlistComponents = ["OpenWish.Web.UI", "Components", "Wishlist"];
+    private static readonly string[] _wishlistPages = ["OpenWish.Web.UI", "Components", "Pages", "Wishlists"];
 
     [Fact]
     public void WishlistFormRejectsBlankNamesInlineWithoutADuplicateSummary()

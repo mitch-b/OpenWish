@@ -22,7 +22,7 @@ WORKDIR /src
 COPY ["*.props", "./"]
 COPY ["nuget.config", "./"]
 COPY ["OpenWish.Web/OpenWish.Web.csproj", "OpenWish.Web/"]
-COPY ["OpenWish.Web.Client/OpenWish.Web.Client.csproj", "OpenWish.Web.Client/"]
+COPY ["OpenWish.Web.UI/OpenWish.Web.UI.csproj", "OpenWish.Web.UI/"]
 COPY ["OpenWish.ServiceDefaults/OpenWish.ServiceDefaults.csproj", "OpenWish.ServiceDefaults/"]
 COPY ["OpenWish.Shared/OpenWish.Shared.csproj", "OpenWish.Shared/"]
 COPY ["OpenWish.Application/OpenWish.Application.csproj", "OpenWish.Application/"]

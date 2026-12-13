@@ -51,14 +51,12 @@ var useForwardedHeaders = configureForwardedHeaders(builder);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents()
-    .AddInteractiveWebAssemblyComponents()
-    .AddAuthenticationStateSerialization(options => options.SerializeAllClaims = true);
+    .AddInteractiveServerComponents();
 
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityUserAccessor>();
 builder.Services.AddScoped<IdentityRedirectManager>();
-builder.Services.AddScoped<AuthenticationStateProvider, PersistingAuthenticationStateProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();
 
 builder.Services.AddAuthentication(options =>
     {
@@ -310,7 +308,6 @@ app.MapDefaultEndpoints();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.UseWebAssemblyDebugging();
     app.UseMigrationsEndPoint();
 }
 else
@@ -356,7 +353,7 @@ app.Use(async (context, next) =>
             : formActionSources;
         context.Response.Headers.ContentSecurityPolicy =
             "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; " +
-            $"form-action {formAction}; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
+            $"form-action {formAction}; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
             "img-src 'self' data: https: http:; font-src 'self' data:; connect-src 'self' ws: wss:";
         return Task.CompletedTask;
     });
@@ -377,8 +374,7 @@ app.UseRateLimiter();
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
-    .AddInteractiveWebAssemblyRenderMode()
-    .AddAdditionalAssemblies(typeof(OpenWish.Web.Client._Imports).Assembly);
+    .AddAdditionalAssemblies(typeof(OpenWish.Web.UI._Imports).Assembly);
 
 // Add additional endpoints required by the Identity /Account Razor components.
 app.MapAdditionalIdentityEndpoints();

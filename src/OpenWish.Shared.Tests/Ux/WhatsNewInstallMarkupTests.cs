@@ -7,8 +7,8 @@ public class WhatsNewInstallMarkupTests
     [Fact]
     public void ReleasePagination_UsesHydrationGuardedButtonsAndClearsTheStickyHeader()
     {
-        var markup = Read("OpenWish.Web.Client", "Components", "Pages", "WhatsNew.razor");
-        var styles = Read("OpenWish.Web.Client", "Components", "Pages", "WhatsNew.razor.css");
+        var markup = Read("OpenWish.Web.UI", "Components", "Pages", "WhatsNew.razor");
+        var styles = Read("OpenWish.Web.UI", "Components", "Pages", "WhatsNew.razor.css");
 
         Assert.DoesNotContain("href=\"/whats-new#release-timeline\"", markup, StringComparison.Ordinal);
         Assert.Contains(
@@ -30,8 +30,8 @@ public class WhatsNewInstallMarkupTests
     [Fact]
     public void ReleaseCards_ShowACompactDateBesideTheVersionOnPhones()
     {
-        var markup = Read("OpenWish.Web.Client", "Components", "Pages", "WhatsNew.razor");
-        var styles = Read("OpenWish.Web.Client", "Components", "Pages", "WhatsNew.razor.css");
+        var markup = Read("OpenWish.Web.UI", "Components", "Pages", "WhatsNew.razor");
+        var styles = Read("OpenWish.Web.UI", "Components", "Pages", "WhatsNew.razor.css");
 
         var versionRow = markup.IndexOf("<div class=\"release-version-row\">", StringComparison.Ordinal);
         var metaDate = markup.IndexOf("class=\"release-meta-date\"", StringComparison.Ordinal);
@@ -49,7 +49,7 @@ public class WhatsNewInstallMarkupTests
     [Fact]
     public void ReleaseFilterActions_WaitForHydration()
     {
-        var markup = Read("OpenWish.Web.Client", "Components", "Pages", "WhatsNew.razor");
+        var markup = Read("OpenWish.Web.UI", "Components", "Pages", "WhatsNew.razor");
 
         foreach (var label in new[] { "Clear filters", "Show all releases" })
         {

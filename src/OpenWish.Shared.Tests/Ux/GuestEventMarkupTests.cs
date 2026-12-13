@@ -6,7 +6,7 @@ public class GuestEventMarkupTests
 {
     private static readonly string[] _guestPath = ["OpenWish.Web", "Components", "Pages", "GuestEvent.razor"];
     private static readonly string[] _guestStylesPath = ["OpenWish.Web", "Components", "Pages", "GuestEvent.razor.css"];
-    private static readonly string[] _runAgainPath = ["OpenWish.Web.Client", "Components", "Event", "RunEventAgain.razor"];
+    private static readonly string[] _runAgainPath = ["OpenWish.Web.UI", "Components", "Event", "RunEventAgain.razor"];
 
     [Fact]
     public void GuestPage_ExplainsTheInvitationBeforeAskingForAResponse()

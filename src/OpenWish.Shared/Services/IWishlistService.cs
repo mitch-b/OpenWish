@@ -362,8 +362,8 @@ public interface IWishlistService
     /// <returns>True if the item has an active reservation.</returns>
     Task<bool> IsItemReservedAsync(int itemId);
 
-    // Item operations addressed entirely by public identifiers. Interactive WebAssembly
-    // components never receive internal integer keys, so they must use these overloads.
+    // Item operations addressed entirely by public identifiers. UI components never
+    // receive internal integer keys, so they must use these overloads.
 
     /// <summary>Removes an item from a wishlist by public wishlist and item IDs after checking the caller can still edit it.</summary>
     Task<bool> RemoveItemFromWishlistByPublicIdAsync(string wishlistPublicId, string itemPublicId, string userId);

@@ -4,8 +4,8 @@ namespace OpenWish.Shared.Tests.Ux;
 
 public class EventFormMarkupTests
 {
-    private static readonly string[] _formPath = ["OpenWish.Web.Client", "Components", "Event", "EventForm.razor"];
-    private static readonly string[] _managePath = ["OpenWish.Web.Client", "Components", "Pages", "Events", "ManageEvent.razor"];
+    private static readonly string[] _formPath = ["OpenWish.Web.UI", "Components", "Event", "EventForm.razor"];
+    private static readonly string[] _managePath = ["OpenWish.Web.UI", "Components", "Pages", "Events", "ManageEvent.razor"];
 
     [Fact]
     public void Form_AsksForNameDateAndBudgetBeforeOptionalDetails()

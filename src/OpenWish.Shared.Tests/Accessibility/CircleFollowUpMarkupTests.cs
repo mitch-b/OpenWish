@@ -16,15 +16,6 @@ public class CircleFollowUpMarkupTests
     }
 
     [Fact]
-    public void HttpClient_ReportsWhetherADirectGrantWasActuallyRemoved()
-    {
-        var source = Read("Services", "WishlistHttpClientService.cs");
-
-        Assert.Contains("response.EnsureSuccessStatusCode();", source, StringComparison.Ordinal);
-        Assert.Contains("await response.Content.ReadFromJsonAsync<bool>()", source, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void EventInvitations_ShowHowManyCircleMembersAreStillToInvite()
     {
         var markup = Read("Event", "EventInvitations.razor");
@@ -72,6 +63,6 @@ public class CircleFollowUpMarkupTests
         var root = directory?.FullName
             ?? throw new DirectoryNotFoundException("Could not locate OpenWish.slnx.");
         var relative = segments[0] is "Services" ? segments : ["Components", .. segments];
-        return MarkupSource.Read(Path.Combine([root, "OpenWish.Web.Client", .. relative]));
+        return MarkupSource.Read(Path.Combine([root, "OpenWish.Web.UI", .. relative]));
     }
 }

@@ -1,0 +1,697 @@
+@page "/events/{EventId}"
+@attribute [Authorize]
+
+@using OpenWish.Shared.Services
+@using OpenWish.Web.UI.Components.Event
+@using System.Collections.Generic
+@using System.Linq
+@using OpenWish.Shared.Models
+
+@inject IEventService EventService
+@inject IUserContextService UserContextService
+@inject NavigationManager NavigationManager
+@inject ILogger<EventDetails> Logger
+
+@rendermode InteractiveServer
+
+<PageTitle>@(_event?.Name ?? UiText.Get("Web.EventDetails2"))</PageTitle>
+
+@if (_isLoading && _event == null)
+{
+    <div class="event-page" aria-busy="true">
+        <div class="event-header event-header-loading" role="status">
+            <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+            <span>@UiText.Get("Web.LoadingEvent")</span>
+        </div>
+    </div>
+}
+else if (_event == null)
+{
+    <div class="event-page" aria-busy="@(_isLoading ? "true" : "false")">
+        <PageHeader Title="@UiText.Get("Web.EventUnavailable")"
+                    Description="@UiText.Get("Web.WeCouldntLoadThisEventItMayHaveBeenRemovedOrYou")" />
+        @if (!string.IsNullOrWhiteSpace(_loadError))
+        {
+            <div class="alert alert-danger" role="alert">@_loadError</div>
+        }
+        <div class="event-unavailable-actions">
+            @if (!_isUnavailable)
+            {
+                <button class="btn btn-primary" type="button" disabled="@_isLoading" @onclick="RetryLoadAsync">
+                    @(_isLoading ? UiText.Get("Web.Retrying") : UiText.Get("Web.TryAgain"))
+                </button>
+            }
+            <a class="btn @(_isUnavailable ? "btn-primary" : "btn-outline-secondary")" href="/events">@UiText.Get("Web.BackToEvents")</a>
+        </div>
+    </div>
+}
+else
+{
+    var isPast = EventCountdown.IsPast(_event.Date, DateTimeOffset.UtcNow);
+    var tags = (_event.Tags ?? []).Where(tag => !string.IsNullOrWhiteSpace(tag)).Select(tag => tag.Trim()).ToList();
+    <div class="event-page" aria-busy="@(_isLoading ? "true" : "false")">
+    <header class="event-header" data-testid="event-header">
+        <div class="event-header-copy">
+            <p class="event-kind">
+                <OpenWishIcon Name="@(_event.IsGiftExchange ? "gift" : "calendar-event")" />
+                <span>@EventTypeLabel</span>
+            </p>
+            <h1>@_event.Name</h1>
+            <ul class="event-meta" aria-label="@UiText.Get("Web.EventSummary")">
+                <li class="event-when" data-testid="event-countdown">
+                    <OpenWishIcon Name="calendar-event" />
+                    <span>@_event.Date.ToString(UiText.Get("Date.FullDate"))</span>
+                    <strong class="event-countdown-badge @(isPast ? "is-past" : null)">@EventCountdown.Badge(_event.Date, DateTimeOffset.UtcNow)</strong>
+                </li>
+                @if (_event.Budget is { } budget)
+                {
+                    <li data-testid="event-header-budget">
+                        <OpenWishIcon Name="cash" />
+                        <span><strong>@UiText.Money(budget, _event.BudgetCurrency)</strong> @UiText.Get("Web.Budget")</span>
+                    </li>
+                }
+                @if (!_isOwner)
+                {
+                    <li>
+                        <OpenWishIcon Name="person-circle" />
+                        <span>@UiText.Get("Web.HostedBy") <strong>@GetOwnerDisplayName()</strong></span>
+                    </li>
+                }
+            </ul>
+            @if (!string.IsNullOrWhiteSpace(_event.Description))
+            {
+                <p class="event-description">@_event.Description</p>
+            }
+            @if (tags.Count > 0)
+            {
+                <ul class="event-tags" aria-label="@UiText.Get("Web.Tags")">
+                    @foreach (var tag in tags)
+                    {
+                        <li class="event-tag">@tag</li>
+                    }
+                </ul>
+            }
+        </div>
+        @if (_isOwner || (!_isPendingInvitee && !isPast))
+        {
+            <div class="event-header-actions">
+                @if (!_isPendingInvitee && !isPast)
+                {
+                    <a href="/api/events/@EventId/calendar.ics" class="btn btn-outline-secondary event-manage-action" data-testid="add-to-calendar" download>
+                        <OpenWishIcon Name="download" />
+                        <span>@UiText.Get("Web.AddToCalendar")</span>
+                    </a>
+                }
+                @if (_isOwner)
+                {
+                    <a href="/events/@EventId/manage" class="btn btn-outline-secondary event-manage-action">
+                        <OpenWishIcon Name="gear" />
+                        <span>@UiText.Get("Web.ManageEvent")</span>
+                    </a>
+                }
+            </div>
+        }
+    </header>
+
+    <div class="event-body">
+        @if (!string.IsNullOrWhiteSpace(_loadError))
+        {
+            <div class="alert alert-danger" role="alert">
+                @_loadError
+                <button class="btn btn-outline-danger d-block mt-2"
+                        type="button"
+                        disabled="@_isLoading"
+                        @onclick="RetryLoadAsync">
+                    @(_isLoading ? UiText.Get("Web.Retrying") : UiText.Get("Web.TryAgain"))
+                </button>
+            </div>
+        }
+
+        @if (Rerun == 1 && _isOwner)
+        {
+            <div class="alert alert-success" role="status" data-testid="rerun-success">
+                @UiText.Get("Web.YourNewEventIsReadyEveryoneFromTheLastOneHasA")
+            </div>
+        }
+
+        @if (!_isPendingInvitee)
+        {
+        <PageSections Label="@UiText.Get("Web.EventSections")" Items="Sections" Active="@ActiveSection">
+        @if (ShowsExchangeSetup && !_event.NamesDrawnOn.HasValue)
+        {
+        <div class="page-section-panel" hidden="@(ActiveSection != "setup")">
+            @if (_event.AvoidsPreviousPairings && !_event.NamesDrawnOn.HasValue)
+            {
+                <p class="alert alert-info" role="status" data-testid="avoid-last-year">
+                    <strong>@UiText.Get("Web.FreshPairings")</strong>
+                    @UiText.Get("PastMatches.NoRepeatBanner", _event.AvoidPairingsFromEventName ?? UiText.Get("PastMatches.SourceFallback"))
+                    <a href="@($"/events/{_event.PublicId}?section=gift-exchange")">@UiText.Get("PastMatches.Change")</a>
+                </p>
+            }
+            <div id="gift-exchange-setup">
+                <SecretSantaSetup Event="@_event" CurrentUserId="@(_currentUserId ?? string.Empty)" WishlistsLoaded="@_wishlistsLoaded"
+                                  OnInviteRequested="FocusInvitationComposer" />
+            </div>
+        </div>
+        }
+
+        <div class="page-section-panel" id="event-wishlists" hidden="@(ActiveSection != "event-wishlists")">
+        @if (ShowsExchangeSetup && _event.NamesDrawnOn.HasValue)
+        {
+            @* After the draw, the remaining setup steps are about wishlists, so the checklist moves here. *@
+            <div id="gift-exchange-setup">
+                <SecretSantaSetup Event="@_event" CurrentUserId="@(_currentUserId ?? string.Empty)" WishlistsLoaded="@_wishlistsLoaded"
+                                  OnInviteRequested="FocusInvitationComposer" />
+            </div>
+        }
+        @if (_isAcceptedParticipant && !_isOwner && !_event.NamesDrawnOn.HasValue)
+        {
+            @if (!_wishlistsLoaded)
+            {
+                <p role="status">@UiText.Get("Web.CheckingYourSharedGiftIdeas")</p>
+            }
+            else if (HasSharedGiftIdeas)
+            {
+                <div class="alert alert-success" role="status" data-testid="participant-wishlist-shared">
+                    <strong>@UiText.Get("Web.YourWishlistIsSharedWithThisEvent")</strong>
+                    @UiText.Get("Web.EveryoneCanSeeItBelow")@(_event.IsGiftExchange ? UiText.Get("Web.AndTheOrganizerCanDrawNamesWheneverTheGroupIsReady") : ".")
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3" role="status" data-testid="participant-add-wishlist">
+                    <div>
+                        <strong>@(_event.IsGiftExchange ? UiText.Get("Web.YoureInThisGiftExchange") : UiText.Get("Web.YoureInThisEvent"))</strong>
+                        @UiText.Get("Web.AddAFewGiftIdeasNow")@(_event.IsGiftExchange ? UiText.Get("Web.ThenYouCanLeaveTheRestToTheOrganizer") : UiText.Get("Web.SoFriendsKnowWhatToGet"))
+                    </div>
+                    @if (MySharedWishlist is { } wishlist)
+                    {
+                        <a class="btn btn-primary" href="/wishlists/@wishlist.PublicId/items/new">@UiText.Get("Web.AddGiftIdeas")</a>
+                    }
+                    else
+                    {
+                        <a class="btn btn-primary" href="@WishlistFormLink">@UiText.Get("Web.AddMyWishlist")</a>
+                    }
+                </div>
+            }
+        }
+
+        else if (_isAcceptedParticipant && !_isOwner && _event.IsGiftExchange && _wishlistsLoaded && !HasSharedGiftIdeas)
+        {
+            <div class="alert alert-info d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3" role="status" data-testid="participant-add-wishlist-after-draw">
+                <div>
+                    <strong>@UiText.Get("Web.HelpYourGiftGiverChooseSomethingYoullLove")</strong>
+                    @UiText.Get("Web.AddAFewGiftIdeasSoTheyKnowWhatYoudLove")
+                </div>
+                @if (MySharedWishlist is { } wishlist)
+                {
+                    <a class="btn btn-primary" href="/wishlists/@wishlist.PublicId/items/new">@UiText.Get("Web.AddGiftIdeas")</a>
+                }
+                else
+                {
+                    <a class="btn btn-primary" href="@WishlistFormLink">@UiText.Get("Web.AddMyWishlist")</a>
+                }
+            </div>
+        }
+
+            <div id="event-wishlists-form">
+            <EventWishlistManager EventId="@EventId"
+                                   Event="@_event"
+                                   CurrentUserId="@_currentUserId"
+                                   OnWishlistsChanged="HandleWishlistsChanged" />
+            </div>
+        </div>
+
+        @if (_event.IsGiftExchange && _event.NamesDrawnOn.HasValue)
+        {
+            <div class="page-section-panel" hidden="@(ActiveSection != "match")">
+                    <GiftExchangeDisplay @key="_event.NamesDrawnOn" EventId="@EventId"
+                                         UseGiftBoxReveal="@(_event.UseGiftBoxReveal == true)"
+                                         CurrentUserId="@_currentUserId"
+                                         ExchangeDate="@_event.Date"
+                                         WishlistsLoaded="@_wishlistsLoaded"
+                                         OnMatchBudgetResolved="HandleMatchBudgetResolved"
+                                         EventWishlists="@_event.EventWishlists" />
+                    <ExchangeReveal EventId="@EventId"
+                                    CurrentUserId="@(_currentUserId ?? string.Empty)"
+                                    EventDate="@_event.Date"
+                                    IsOwner="@_isOwner"
+                                    RevealedOn="@_event.AssignmentsRevealedOn"
+                                    OnRevealed="HandleNamesDrawn" />
+            </div>
+        }
+
+                <div class="page-section-panel" hidden="@(ActiveSection != "overview")">
+                        <h2 class="h5 mb-3">@UiText.Get("Web.EventOverview")</h2>
+                        <div class="event-facts">
+                            <div class="event-fact">
+                                <span class="event-fact-label">@UiText.Get("Web.DateAndTime")</span>
+                                <strong>@_event.Date.ToString(UiText.Get("Date.WeekdayDateAndTime"))</strong>
+                            </div>
+                            <div class="event-fact">
+                                <span class="event-fact-label">@UiText.Get("Web.Budget2")</span>
+                                <strong>@(UiText.Money(_event.Budget, _event.BudgetCurrency) ?? UiText.Get("Web.NoBudgetSet"))</strong>
+                            </div>
+                            <div class="event-fact">
+                                <span class="event-fact-label">@UiText.Get("Web.HostedBy")</span>
+                                <strong>@GetOwnerDisplayName()</strong>
+                            </div>
+                            <div class="event-fact">
+                                <span class="event-fact-label">@UiText.Get("Web.EventType")</span>
+                                <strong>@EventTypeLabel</strong>
+                            </div>
+                            @if (_isOwner && !string.IsNullOrEmpty(_event.CopiedFromEventPublicId))
+                            {
+                                <div class="event-fact" data-testid="copied-from">
+                                    <span class="event-fact-label">@UiText.Get("Web.CopiedFrom")</span>
+                                    <strong><a href="/events/@_event.CopiedFromEventPublicId">@_event.CopiedFromEventName</a></strong>
+                                </div>
+                            }
+                            @if (_event.IsRecurring)
+                            {
+                                <div class="event-fact">
+                                    <span class="event-fact-label">@UiText.Get("Web.Schedule")</span>
+                                    <strong>@UiText.Get("Web.RecurringEvent")</strong>
+                                </div>
+                            }
+                        </div>
+
+                        @{
+                            var participants = GetParticipantList().ToList();
+                            var hasOwner = _event.CreatedBy != null;
+                            var participantCount = participants.Count + (hasOwner ? 1 : 0);
+                        }
+                        <div class="section-heading">
+                            <h3 class="h5 mb-0">@UiText.Get("Web.People")</h3>
+                            <span>@UiText.Get("Event.ParticipantsTotal", participantCount)</span>
+                        </div>
+                        <div class="participant-grid">
+                            @if (!hasOwner && participants.Count == 0)
+                            {
+                                <p class="participant-empty">@UiText.Get("Web.NoParticipantsYet")</p>
+                            }
+                            else if (hasOwner)
+                            {
+                                <div class="participant-card">
+                                    <strong>@GetOwnerDisplayName()</strong>
+                                    @if (GetOwnerContactDetail() is { } ownerContact)
+                                    {
+                                        <span class="participant-contact">@ownerContact</span>
+                                    }
+                                    <span class="participant-status">@UiText.Get("Web.Organizer")</span>
+                                </div>
+                            }
+
+                            @foreach (var participant in participants)
+                            {
+                                <div class="participant-card">
+                                    <strong>@GetParticipantDisplayName(participant)</strong>
+                                    @if (GetParticipantContactDetail(participant) is { } contact)
+                                    {
+                                        <span class="participant-contact">@contact</span>
+                                    }
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <span class="participant-status">@UiText.EventParticipantRole(participant.Role)</span>
+                                        <span class="participant-status @GetStatusClass(participant)">@UiText.EventParticipantStatus(GetNormalizedStatus(participant))</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                </div>
+
+                @if (_event.IsGiftExchange && _isOwner)
+                {
+                    <div class="page-section-panel" id="gift-exchange" hidden="@(ActiveSection != "gift-exchange")">
+                        <GiftExchangeManager Event="@_event"
+                                             CurrentUserId="@_currentUserId"
+                                             OnNamesDrawn="HandleNamesDrawn" />
+                    </div>
+                }
+
+                @if (_isOwner)
+                {
+                    @InvitationsSection
+                }
+
+                @if (_isOwner && HasEventElapsed)
+                {
+                    <div class="page-section-panel" hidden="@(ActiveSection != "run-again")">
+                        @RunAgainPanel
+                    </div>
+                }
+
+                <div class="page-section-panel" hidden="@(ActiveSection != "reserved")">
+                    <EventReservedItems EventId="@EventId"
+                                         CurrentUserId="@_currentUserId"
+                                         Budget="@_matchBudget.Amount"
+                                         BudgetCurrency="@_matchBudget.Currency" />
+                </div>
+
+        </PageSections>
+        }
+        else
+        {
+            <section class="event-invite-callout" aria-labelledby="event-invite-title">
+                <OpenWishIcon Name="envelope" Class="event-invite-icon" />
+                <div class="event-invite-copy">
+                    <h2 class="h5" id="event-invite-title">@UiText.Get("Web.AcceptYourInvitationToJoin")</h2>
+                    <p>@UiText.Get("Web.AcceptBeforeTheOrganizerDrawsNamesSoYouCanBeIncludedAnd")</p>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(PendingInvitationEmail))
+                {
+                    <a class="btn btn-primary" href="@PendingInvitationLink">@UiText.Get("Web.ReviewInvitation")</a>
+                }
+                else
+                {
+                    <a class="btn btn-primary" href="/events">@UiText.Get("Web.OpenMyInvitations")</a>
+                }
+            </section>
+        }
+    </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string EventId { get; set; } = string.Empty;
+    [SupplyParameterFromQuery(Name = "rerun")] public int? Rerun { get; set; }
+    [SupplyParameterFromQuery(Name = "section")] public string? Section { get; set; }
+    private string WishlistFormLink =>
+        $"{NavigationManager.GetUriWithQueryParameters(NavigationManager.Uri.Split('#')[0],
+            new Dictionary<string, object?> { ["section"] = "event-wishlists" })}#event-wishlists-form";
+
+    private string? RequestedSection => Section ?? new Uri(NavigationManager.Uri).Fragment.TrimStart('#');
+    private string ActiveSection => Sections.FirstOrDefault(item => item.Id == RequestedSection)?.Id ?? Sections[0].Id;
+
+    private IReadOnlyList<PageSection> Sections =>
+    [
+        .. (_event?.IsGiftExchange == true && _event.NamesDrawnOn.HasValue
+            ? new PageSection[] { new("match", UiText.Get("Web.MyMatch"), "gift") } : []),
+        .. (ShowsExchangeSetup && !_event!.NamesDrawnOn.HasValue
+            ? new PageSection[] { new("setup", UiText.Get("Web.ExchangeSetup"), "clipboard") } : []),
+        .. (_isOwner ? new PageSection[] { new("event-invitations", UiText.Get("Web.Invitations"), "envelope") } : []),
+        new("event-wishlists", UiText.Get("Web.Wishlists"), "list-ul"),
+        new("overview", UiText.Get("Web.EventDetails"), "calendar-event"),
+        new("reserved", UiText.Get("Web.MyReservations"), "box-seam"),
+        .. (_event?.IsGiftExchange == true && _isOwner
+            ? new PageSection[] { new("gift-exchange", UiText.Get("Web.ManageDraw"), "gear") } : []),
+        .. (_isOwner && HasEventElapsed
+            ? new PageSection[] { new("run-again", UiText.Get("Web.RunAgain"), "arrow-clockwise") } : []),
+    ];
+    // Wishlist steps follow the draw, so the checklist stays available until assignments are revealed.
+    private bool ShowsExchangeSetup =>
+        _event?.IsGiftExchange == true && _isOwner && !_event.AssignmentsRevealedOn.HasValue;
+    private EventModel? _event;
+    private string? _currentUserId;
+    private bool _isOwner;
+    private bool _isAcceptedParticipant;
+    private bool _isPendingInvitee;
+    private bool _wishlistsLoaded;
+    private (decimal? Amount, string? Currency) _matchBudget; // The budget the match panel shops within, so both panels agree
+    private EventUserModel? _pendingInvitation;
+    private string? _loadedEventId;
+    private string? _loadError;
+    private bool _isUnavailable; // Removed or not shared with this user; retrying won't help
+    private bool _isLoading = true;
+    private int _loadVersion;
+
+    private string EventTypeLabel => _event?.IsGiftExchange == true
+        ? string.Equals(_event.GiftExchangeStyle, "SecretSanta", StringComparison.Ordinal)
+            ? UiText.Get("Web.GiftExchangeSecretSantaStyle")
+            : UiText.Get("Web.GiftExchange")
+        : UiText.Get("Web.Celebration");
+
+    protected override async Task OnInitializedAsync()
+    {
+        _currentUserId = await UserContextService.GetUserIdAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (string.Equals(_loadedEventId, EventId, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _loadedEventId = EventId;
+        _event = null;
+        _wishlistsLoaded = false;
+        _loadError = null;
+        _isLoading = true;
+        await LoadEvent();
+    }
+
+    private async Task<bool> LoadEvent()
+    {
+        var eventId = EventId;
+        var loadVersion = ++_loadVersion;
+        _isLoading = true;
+        _loadError = null;
+        _isUnavailable = false;
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_currentUserId))
+            {
+                throw new InvalidOperationException("The current user could not be determined.");
+            }
+
+            var loadedEvent = await EventService.GetEventByPublicIdAsync(eventId, _currentUserId);
+            var isOwner = loadedEvent?.CreatedBy?.Id == _currentUserId;
+            var isAcceptedParticipant = isOwner ||
+                (loadedEvent?.EventUsers?.Any(participant =>
+                    !participant.Deleted &&
+                    participant.IsAccepted &&
+                    string.Equals(participant.Status, "Accepted", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(participant.UserId, _currentUserId, StringComparison.Ordinal)) ?? false);
+            var isPendingInvitee = !isOwner && !isAcceptedParticipant;
+            EventUserModel? pendingInvitation = null;
+
+            if (isPendingInvitee)
+            {
+                var invitations = await EventService.GetPendingInvitationsForUserAsync(_currentUserId);
+                pendingInvitation = invitations.FirstOrDefault(invitation =>
+                    string.Equals(invitation.Event?.PublicId, eventId, StringComparison.Ordinal));
+            }
+
+            if (loadVersion != _loadVersion || !string.Equals(EventId, eventId, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (_wishlistsLoaded && loadedEvent is not null && _event?.EventWishlists is { } hydratedWishlists)
+            {
+                // The event payload carries list metadata only; keep the item-loaded lists from EventWishlistManager.
+                loadedEvent.EventWishlists = hydratedWishlists;
+            }
+
+            _event = loadedEvent;
+            _isOwner = isOwner;
+            _isAcceptedParticipant = isAcceptedParticipant;
+            _isPendingInvitee = isPendingInvitee;
+            _pendingInvitation = pendingInvitation;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load event {EventId}", eventId);
+            if (loadVersion == _loadVersion && string.Equals(EventId, eventId, StringComparison.Ordinal))
+            {
+                _isUnavailable = _event is null && IsUnavailable(ex);
+                _loadError = _isUnavailable ? null : UiText.Get("Web.WeCouldntLoadThisEventCheckYourConnectionAndTryAgain");
+            }
+            return false;
+        }
+        finally
+        {
+            if (loadVersion == _loadVersion)
+            {
+                _isLoading = false;
+            }
+        }
+    }
+
+    private static bool IsUnavailable(Exception ex) => ex is KeyNotFoundException or UnauthorizedAccessException ||
+        ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Forbidden };
+
+    private async Task RetryLoadAsync()
+    {
+        if (_isLoading)
+        {
+            return;
+        }
+
+        await LoadEvent();
+    }
+
+    private WishlistModel? MySharedWishlist =>
+        _event?.EventWishlists?
+            .Where(wishlist => string.Equals(wishlist.OwnerId, _currentUserId, StringComparison.Ordinal))
+            .OrderByDescending(EventGiftIdeas.Count)
+            .FirstOrDefault();
+
+    private bool HasSharedGiftIdeas =>
+        MySharedWishlist is { } wishlist && EventGiftIdeas.Count(wishlist) > 0;
+
+    private string PendingInvitationLink =>
+        $"/events/{EventId}/accept-invite?email={Uri.EscapeDataString(PendingInvitationEmail!)}";
+
+    private string? PendingInvitationEmail =>
+        _pendingInvitation?.InviteeEmail ?? _pendingInvitation?.User?.Email;
+
+    private IEnumerable<EventUserModel> GetParticipantList() =>
+        _event?.EventUsers?
+            .Where(eu => !IsOwner(eu))
+            .OrderBy(eu => GetStatusSortOrder(eu))
+            .ThenBy(eu => GetParticipantDisplayName(eu), StringComparer.OrdinalIgnoreCase)
+        ?? Enumerable.Empty<EventUserModel>();
+
+    private bool IsOwner(EventUserModel eventUser) =>
+        !string.IsNullOrWhiteSpace(_event?.CreatedBy?.Id) &&
+        string.Equals(eventUser.User?.Id, _event!.CreatedBy!.Id, StringComparison.Ordinal);
+
+    private static int GetStatusSortOrder(EventUserModel eventUser) => GetNormalizedStatus(eventUser) switch
+    {
+        "Accepted" => 0,
+        "Pending" => 1,
+        "Rejected" => 2,
+        _ => 3
+    };
+
+    private static string GetStatusClass(EventUserModel eventUser) => GetNormalizedStatus(eventUser) switch
+    {
+        "Accepted" => "participant-status-success",
+        "Pending" => "participant-status-warning",
+        "Rejected" => "participant-status-danger",
+        _ => string.Empty
+    };
+
+    private static string GetParticipantDisplayName(EventUserModel eventUser)
+    {
+        if (!string.IsNullOrWhiteSpace(eventUser.User?.UserName))
+        {
+            return eventUser.User.UserName!;
+        }
+
+        if (!string.IsNullOrWhiteSpace(eventUser.InviteeEmail))
+        {
+            return eventUser.InviteeEmail!;
+        }
+
+        return UiText.Get("Web.PendingInvitation");
+    }
+
+    private static string? GetParticipantContactDetail(EventUserModel eventUser)
+    {
+        if (!string.IsNullOrWhiteSpace(eventUser.User?.Email))
+        {
+            var email = eventUser.User.Email!;
+            return string.Equals(email, GetParticipantDisplayName(eventUser), StringComparison.OrdinalIgnoreCase)
+                ? null
+                : email;
+        }
+
+        return string.Equals(eventUser.InviteeEmail, GetParticipantDisplayName(eventUser), StringComparison.OrdinalIgnoreCase)
+            ? null
+            : eventUser.InviteeEmail;
+    }
+
+    private string GetOwnerDisplayName()
+    {
+        if (!string.IsNullOrWhiteSpace(_event?.CreatedBy?.UserName))
+        {
+            return _event!.CreatedBy!.UserName!;
+        }
+
+        if (!string.IsNullOrWhiteSpace(_event?.CreatedBy?.Email))
+        {
+            return _event!.CreatedBy!.Email!;
+        }
+
+        return UiText.Get("Web.EventOwner");
+    }
+
+    private string? GetOwnerContactDetail()
+    {
+        var email = _event?.CreatedBy?.Email;
+        return string.IsNullOrWhiteSpace(email) ||
+               string.Equals(email, GetOwnerDisplayName(), StringComparison.OrdinalIgnoreCase)
+            ? null
+            : email;
+    }
+
+    private static string GetNormalizedStatus(EventUserModel eventUser)
+    {
+        if (!string.IsNullOrWhiteSpace(eventUser.Status))
+        {
+            return eventUser.Status;
+        }
+
+        return eventUser.IsAccepted ? "Accepted" : "Pending";
+    }
+
+    private Task HandleWishlistsChanged(IReadOnlyList<WishlistModel> wishlists)
+    {
+        if (_event != null)
+        {
+            _event.EventWishlists = wishlists.ToList();
+            _wishlistsLoaded = true;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void HandleMatchBudgetResolved((decimal? Amount, string? Currency) budget) => _matchBudget = budget;
+
+    private async Task HandleNamesDrawn()
+    {
+        await LoadEvent();
+    }
+
+    private EventInvitations? _eventInvitations;
+
+    private bool HasEventElapsed => _event is not null && EventCountdown.IsPast(_event.Date, DateTimeOffset.UtcNow);
+
+    private RenderFragment InvitationsSection => __builder =>
+    {
+        <div class="page-section-panel" id="event-invitations" hidden="@(ActiveSection != "event-invitations")">
+            <EventInvitations @ref="_eventInvitations"
+                              EventId="@EventId"
+                              IsOwner="true"
+                              AllowGuests="@(_event!.AllowGuestParticipants == true && _event.IsGiftExchange)"
+                              CurrentUserId="@_currentUserId"
+                              NamesDrawn="@_event.NamesDrawnOn.HasValue"
+                              OnInvitationsChanged="HandleInvitationsChanged" />
+        </div>
+    };
+
+    private RenderFragment RunAgainPanel => __builder =>
+    {
+        <RunEventAgain EventId="@EventId"
+                       EventName="@_event!.Name"
+                       EventDate="@_event.Date"
+                       CanAvoidPreviousMatches="@(_event.IsGiftExchange && _event.NamesDrawnOn.HasValue)"
+                       CurrentUserId="@(_currentUserId ?? string.Empty)" />
+    };
+
+    private async Task HandleInvitationsChanged()
+    {
+        await LoadEvent();
+    }
+
+    private bool _focusInvitationComposer;
+
+    private void FocusInvitationComposer()
+    {
+        _focusInvitationComposer = true;
+        NavigationManager.NavigateTo(NavigationManager.GetUriWithQueryParameter("section", "event-invitations"));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusInvitationComposer && ActiveSection == "event-invitations" && _eventInvitations is not null)
+        {
+            _focusInvitationComposer = false;
+            await _eventInvitations.FocusComposerAsync();
+        }
+    }
+}

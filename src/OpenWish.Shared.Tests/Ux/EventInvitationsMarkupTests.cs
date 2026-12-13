@@ -4,8 +4,8 @@ namespace OpenWish.Shared.Tests.Ux;
 
 public class EventInvitationsMarkupTests
 {
-    private static readonly string[] _invitationsPath = ["OpenWish.Web.Client", "Components", "Event", "EventInvitations.razor"];
-    private static readonly string[] _acceptPath = ["OpenWish.Web.Client", "Components", "Pages", "Events", "AcceptInvite.razor"];
+    private static readonly string[] _invitationsPath = ["OpenWish.Web.UI", "Components", "Event", "EventInvitations.razor"];
+    private static readonly string[] _acceptPath = ["OpenWish.Web.UI", "Components", "Pages", "Events", "AcceptInvite.razor"];
 
     [Fact]
     public void CancelInvitation_AsksForConfirmationBeforeCanceling()

@@ -7,8 +7,8 @@ public class GiftProfileMarkupTests
     [Fact]
     public void GiftHintsPanel_UsesSentenceCaseLabelsAndHighlightsWhatToAvoidWithText()
     {
-        var markup = Read("OpenWish.Web.Client", "Components", "Wishlist", "GiftProfilePanel.razor");
-        var styles = Read("OpenWish.Web.Client", "Components", "Wishlist", "GiftProfilePanel.razor.css");
+        var markup = Read("OpenWish.Web.UI", "Components", "Wishlist", "GiftProfilePanel.razor");
+        var styles = Read("OpenWish.Web.UI", "Components", "Wishlist", "GiftProfilePanel.razor.css");
 
         Assert.Contains("@if (_profile is { HasContent: true })", markup, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"gift-profile\"", markup, StringComparison.Ordinal);

@@ -7,12 +7,12 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void IdeaCapture_SuggestsStoresWarnsAboutDuplicatesAndConfirmsAdditions()
     {
-        var modal = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemModal.razor");
-        var form = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemForm.razor");
-        var page = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "AddItem.razor");
-        var details = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
-        var notice = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "DuplicateIdeaNotice.razor");
-        var lists = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "Index.razor");
+        var modal = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemModal.razor");
+        var form = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemForm.razor");
+        var page = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "AddItem.razor");
+        var details = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var notice = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "DuplicateIdeaNotice.razor");
+        var lists = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "Index.razor");
 
         foreach (var markup in new[] { modal, form })
         {
@@ -38,9 +38,9 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void CsvDownloadButtons_StayDisabledUntilTheirClickHandlersAreInteractive()
     {
-        var wishlist = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
-        var events = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "Index.razor");
-        var giftPlan = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "GiftPlan", "Index.razor");
+        var wishlist = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var events = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "Index.razor");
+        var giftPlan = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "GiftPlan", "Index.razor");
 
         Assert.Contains("disabled=\"@(!RendererInfo.IsInteractive)\" @onclick=\"DownloadWishlistCsv\"", wishlist, StringComparison.Ordinal);
         Assert.Contains("disabled=\"@(!RendererInfo.IsInteractive)\" @onclick=\"DownloadEventsAsync\"", events, StringComparison.Ordinal);
@@ -48,20 +48,20 @@ public class InteractiveControlMarkupTests
     }
 
     [Fact]
-    public void ConnectedItemSyncNote_DoesNotRequireAnInternalIdAfterWebAssemblyHydration()
+    public void ConnectedItemSyncNote_IdentifiesItemsByPublicId()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemModal.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemModal.razor");
         Assert.Contains("@if (!string.IsNullOrWhiteSpace(Model?.SourceAppName))", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("Model?.Id > 0 &&", markup, StringComparison.Ordinal);
         Assert.Contains("keeps this idea in sync", markup, StringComparison.Ordinal);
         Assert.Contains("_isEditing = model is not null && !string.IsNullOrWhiteSpace(model.PublicId)", markup, StringComparison.Ordinal);
         Assert.Contains("@if (!_isEditing)", markup, StringComparison.Ordinal);
-        var details = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var details = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
         Assert.Contains("PublicId = item.PublicId", details, StringComparison.Ordinal);
         Assert.Contains("existingItem.PublicId == item.PublicId", details, StringComparison.Ordinal);
         Assert.Contains("UpdateWishlistItemByPublicIdAsync(WishlistId, item.PublicId, item, _currentUserId)", details, StringComparison.Ordinal);
         Assert.Contains("@key=\"item.PublicId\"", details, StringComparison.Ordinal);
-        var list = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemList.razor");
+        var list = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemList.razor");
         Assert.Contains("@key=\"item.PublicId\"", list, StringComparison.Ordinal);
     }
 
@@ -134,7 +134,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void Dashboard_PersistsEachHydratedContentSection()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Home.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Home.razor");
 
         Assert.Contains("[PersistentState]\n    public List<DashboardWishlistCard>? FeaturedWishlists { get; set; }", markup, StringComparison.Ordinal);
         Assert.Contains("[PersistentState]\n    public List<DashboardEventCard>? Events { get; set; }", markup, StringComparison.Ordinal);
@@ -147,7 +147,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void Dashboard_PrioritizesFirstWishlistOnlyAfterLoadingAnEmptyCollection()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Home.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Home.razor");
 
         Assert.Contains("private bool IsFirstWishlist => FeaturedWishlists?.Count == 0;", markup, StringComparison.Ordinal);
         Assert.Contains("IsFirstWishlist ? \"action-tile-primary\" : string.Empty", markup, StringComparison.Ordinal);
@@ -158,7 +158,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistIndex_ConnectsTabsAndDiscoveryControlsToTheirContent()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "Index.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "Index.razor");
 
         Assert.Contains("aria-controls=\"my-wishlists-panel\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-controls=\"friends-wishlists-panel\"", markup, StringComparison.Ordinal);
@@ -180,7 +180,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistDiscovery_UpdatesImmediatelyAndProvidesAClearAction()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "Index.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "Index.razor");
 
         Assert.Contains("aria-controls=\"wishlist-results\"", markup, StringComparison.Ordinal);
         Assert.Contains("@bind:event=\"oninput\" @bind:after=\"HandleSearch\"", markup, StringComparison.Ordinal);
@@ -192,7 +192,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistTabs_KeepOneTabInTheTabOrderAndSupportArrowHomeEndKeys()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "Index.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "Index.razor");
         var script = ReadComponent("OpenWish.Web", "wwwroot", "app.js");
 
         Assert.Contains("tabindex=\"@(activeTab == \"my-wishlists\" ? 0 : -1)\"", markup, StringComparison.Ordinal);
@@ -213,8 +213,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistDiscovery_DistinguishesNoListsFromNoMatches()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "Index.razor");
-        var cardMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistCard.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "Index.razor");
+        var cardMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistCard.razor");
 
         Assert.Contains("TotalWishlistCount == 0", markup, StringComparison.Ordinal);
         Assert.Contains("Start your first wishlist", markup, StringComparison.Ordinal);
@@ -228,8 +228,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistDetails_PrioritizesAddAndExplainsPrivacy()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
 
         Assert.Contains("Only you can see this list", markup, StringComparison.Ordinal);
         Assert.Contains("Copy link", markup, StringComparison.Ordinal);
@@ -250,10 +250,10 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistDetails_ShowsShoppersTheirOwnReservationsAndKeepsCountsCurrent()
     {
-        var details = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
-        var list = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemList.razor");
-        var badge = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "ReservationBadge.razor");
-        var reservation = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "ItemReservation.razor");
+        var details = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var list = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemList.razor");
+        var badge = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "ReservationBadge.razor");
+        var reservation = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "ItemReservation.razor");
 
         Assert.Contains("Reserved by you", details, StringComparison.Ordinal);
         Assert.Contains("StatusFilters.Contains(\"mine\")", details, StringComparison.Ordinal);
@@ -272,8 +272,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistDetails_KeepsActiveFiltersVisibleAndEasyToRemove()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
 
         Assert.Contains("id=\"applied-filters-title\"", markup, StringComparison.Ordinal);
         Assert.Contains("Showing a filtered view", markup, StringComparison.Ordinal);
@@ -297,9 +297,9 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistDetails_OffersBudgetAwareShoppingControls()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
-        var listMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemList.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var listMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemList.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
 
         var budget = ReadComponent("OpenWish.Shared", "Models", "GiftBudget.cs");
 
@@ -332,9 +332,9 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistCapture_StaysSteadyAndTellsTheTruthAboutWhatHappened()
     {
-        var details = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
-        var modal = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemModal.razor");
+        var details = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
+        var modal = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemModal.razor");
 
         Assert.Contains("HandleSearchKeyDown", details, StringComparison.Ordinal);
         Assert.Contains("args.Key == \"Escape\"", details, StringComparison.Ordinal);
@@ -352,10 +352,10 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistItemEntry_OffersOptionalImportAndClearPrivacyGuidance()
     {
-        var form = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemForm.razor");
-        var modal = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemModal.razor");
-        var list = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemList.razor");
-        var importer = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "ProductLinkImporter.razor");
+        var form = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemForm.razor");
+        var modal = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemModal.razor");
+        var list = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemList.razor");
+        var importer = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "ProductLinkImporter.razor");
         var import = ReadComponent("OpenWish.Shared", "Products", "ProductImport.cs");
 
         Assert.Contains("Have a product link?", form, StringComparison.Ordinal);
@@ -376,7 +376,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void FriendsWishlistDiscovery_ExplainsBothSharedAndEmptyStates()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "Index.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "Index.razor");
 
         Assert.Contains("Shared with you", markup, StringComparison.Ordinal);
         Assert.Contains("Manage friends", markup, StringComparison.Ordinal);
@@ -387,7 +387,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void FriendInvitations_ConnectGuidanceValidationAndFeedback()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Social", "FriendSearch.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Social", "FriendSearch.razor");
 
         Assert.Contains("aria-describedby=\"emailInvitesHelp\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-invalid=\"@(_error ? \"true\" : \"false\")\"", markup, StringComparison.Ordinal);
@@ -400,7 +400,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void NotificationFlyout_ExposesDisclosureStateAndDialogContext()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Shared", "NotificationFlyout.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Shared", "NotificationFlyout.razor");
 
         Assert.Contains("aria-expanded=\"@(_isVisible ? \"true\" : \"false\")\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-controls=\"notification-flyout\"", markup, StringComparison.Ordinal);
@@ -415,7 +415,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void NotificationFlyout_MarksReadDeliberatelyAndShowsTruthfulState()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Shared", "NotificationFlyout.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Shared", "NotificationFlyout.razor");
 
         Assert.DoesNotContain("@onmouseenter", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("@ontouchstart", markup, StringComparison.Ordinal);
@@ -429,7 +429,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void NotificationDeletion_ProvidesAFocusSafeDestructiveConfirmation()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Shared", "NotificationFlyout.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Shared", "NotificationFlyout.razor");
 
         Assert.Contains("id=\"notification-delete-dialog\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-modal=\"true\"", markup, StringComparison.Ordinal);
@@ -444,7 +444,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void NotificationUpdates_ExposeBusySuccessAndFailureStates()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Shared", "NotificationFlyout.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Shared", "NotificationFlyout.razor");
 
         Assert.Contains("aria-busy=\"@_isMarkingRead\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-busy=\"@IsNotificationProcessing(notification.PublicId)\"", markup, StringComparison.Ordinal);
@@ -461,8 +461,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistItemInteractions_ExposeTheirExpandedStateAndContent()
     {
-        var listMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemList.razor");
-        var cardMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemCard.razor");
+        var listMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemList.razor");
+        var cardMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemCard.razor");
 
         Assert.Contains("aria-expanded=\"@ExpandedInteractions.Contains(item.PublicId)\"", listMarkup, StringComparison.Ordinal);
         Assert.Contains("id=\"item-interactions-@item.PublicId\"", listMarkup, StringComparison.Ordinal);
@@ -476,7 +476,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventDeletionConfirmation_HasAnAccessibleDestructiveDialogDescription()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "ManageEvent.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "ManageEvent.razor");
 
         Assert.Contains("<Dialog @ref=\"_deleteDialog\"", markup, StringComparison.Ordinal);
         Assert.Contains("Title=\"Delete event\"", markup, StringComparison.Ordinal);
@@ -486,7 +486,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventInvitationFilters_ExposeTheirStateAndMatchingResults()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventInvitations.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventInvitations.razor");
 
         Assert.Contains("aria-label=\"Filter invitations by status\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-pressed=\"@(_filter == \"All\")\"", markup, StringComparison.Ordinal);
@@ -499,8 +499,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventInvitationSecondaryActions_StartCollapsedAndFitNarrowPanels()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventInvitations.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventInvitations.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventInvitations.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventInvitations.razor.css");
 
         Assert.Contains("<details class=\"invitation-actions-disclosure\">", markup, StringComparison.Ordinal);
         Assert.Contains("<summary aria-label=\"@($\"More actions for {GetInvitationDisplayName(invitation)}\")\">More actions</summary>", markup, StringComparison.Ordinal);
@@ -513,7 +513,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventInvitationDialogs_ExposeTitlesTabsAndSearchLabels()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventInvitations.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventInvitations.razor");
 
         Assert.Contains("aria-labelledby=\"remove-participant-dialog-title\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-describedby=\"remove-participant-dialog-description\"", markup, StringComparison.Ordinal);
@@ -527,7 +527,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void PendingInvitationDecline_IdentifiesItsConfirmationControls()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "PendingInvitations.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "PendingInvitations.razor");
 
         Assert.Contains("aria-controls=\"decline-invitation-@invitation.PublicId\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-label=\"Confirm declining @invitation.Event?.Name ?? UiText.Get(\"Web.ThisEvent\")\"", markup, StringComparison.Ordinal);
@@ -539,7 +539,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventList_LoadFailureIsDistinctFromAnEmptyList()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "Index.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "Index.razor");
 
         Assert.Contains("_events == null && _isLoading", markup, StringComparison.Ordinal);
         Assert.Contains("Your events could not be loaded. Try again.", markup, StringComparison.Ordinal);
@@ -550,7 +550,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventList_RefreshFailurePreservesLoadedEvents()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "Index.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "Index.razor");
 
         Assert.Contains("var events = (await EventService.GetUserEventsAsync(_userId)).ToList();", markup, StringComparison.Ordinal);
         Assert.Contains("_events = events;", markup, StringComparison.Ordinal);
@@ -564,7 +564,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void PendingInvitations_LoadFailureIsVisibleAndRetryable()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "PendingInvitations.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "PendingInvitations.razor");
 
         Assert.Contains("!string.IsNullOrWhiteSpace(_loadError)", markup, StringComparison.Ordinal);
         Assert.Contains("Pending invitations could not be loaded. Try again.", markup, StringComparison.Ordinal);
@@ -575,7 +575,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void PendingInvitationAcceptance_RetainsFailedInvitations()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "PendingInvitations.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "PendingInvitations.razor");
 
         Assert.Contains("if (!success)", markup, StringComparison.Ordinal);
         Assert.Contains("could not be accepted. Try again.", markup, StringComparison.Ordinal);
@@ -589,7 +589,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void PendingInvitationDecline_RetainsFailedInvitations()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "PendingInvitations.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "PendingInvitations.razor");
 
         Assert.Contains("could not be declined. Try again.", markup, StringComparison.Ordinal);
         Assert.Contains("RejectEventInvitationByPublicIdAsync(invitation.PublicId", markup, StringComparison.Ordinal);
@@ -601,7 +601,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventWishlists_ExposeRecoverableLoadingAndRemovalStates()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventWishlistManager.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventWishlistManager.razor");
 
         Assert.Contains("for=\"event-wishlist-select\"", markup, StringComparison.Ordinal);
         Assert.Contains("id=\"event-wishlist-select\"", markup, StringComparison.Ordinal);
@@ -625,7 +625,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void GiftExchangePairingRules_KeepVisibleLabelsConnectedToSelectors()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "GiftExchangeManager.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "GiftExchangeManager.razor");
 
         Assert.Contains("for=\"pairing-rule-source\"", markup, StringComparison.Ordinal);
         Assert.Contains("id=\"pairing-rule-source\"", markup, StringComparison.Ordinal);
@@ -636,8 +636,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void GiftExchangeForm_OffersAStyleChoiceAndContextualGuidance()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventForm.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventForm.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventForm.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventForm.razor.css");
 
         Assert.Contains("Choose an exchange style", markup, StringComparison.Ordinal);
         Assert.Contains("aria-label=\"Gift exchange style\"", markup, StringComparison.Ordinal);
@@ -654,7 +654,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistItemSearch_HasALabelClearNameAndLiveResultCount()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
 
         Assert.Contains("for=\"wishlist-item-search\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-label=\"Clear wishlist item search\"", markup, StringComparison.Ordinal);
@@ -667,7 +667,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistFilters_ExposeDisclosureAndSelectedStates()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
 
         Assert.Contains("aria-expanded=\"@(_showFilters ? \"true\" : \"false\")\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-controls=\"wishlist-filters\"", markup, StringComparison.Ordinal);
@@ -683,7 +683,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistSorting_ExposesItsCurrentSelection()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
 
         Assert.Contains("aria-labelledby=\"wishlist-sort-label\"", markup, StringComparison.Ordinal);
         Assert.Contains("id=\"wishlist-sort-label\"", markup, StringComparison.Ordinal);
@@ -696,7 +696,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistViewSwitcher_ExposesItsCurrentView()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
 
         Assert.Contains("role=\"group\" aria-label=\"Wishlist view\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-label=\"Grid view\"", markup, StringComparison.Ordinal);
@@ -708,9 +708,9 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistItemDeletion_UsesOneFocusSafeFailureAwareDialog()
     {
-        var detailsMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
-        var listMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemList.razor");
-        var dialogMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistDeleteDialog.razor");
+        var detailsMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var listMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemList.razor");
+        var dialogMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistDeleteDialog.razor");
 
         Assert.Contains("id=\"delete-wishlist-item-@item.PublicId\"", detailsMarkup, StringComparison.Ordinal);
         Assert.Contains("id=\"delete-wishlist-item-@item.PublicId\"", listMarkup, StringComparison.Ordinal);
@@ -727,10 +727,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistItemDeletion_PreventsDuplicatesAndPreservesPageState()
     {
-        var detailsMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
-        var dialogMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistDeleteDialog.razor");
-        var httpClientMarkup = ReadComponent("OpenWish.Web.Client", "Services", "WishlistHttpClientService.cs")
-            .ReplaceLineEndings("\n");
+        var detailsMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var dialogMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistDeleteDialog.razor");
         var serviceMarkup = ReadComponent("OpenWish.Application", "Services", "WishlistService.cs");
 
         Assert.Contains("if (_isDeletingItem || _itemPendingDeletion is null)", detailsMarkup, StringComparison.Ordinal);
@@ -741,12 +739,6 @@ public class InteractiveControlMarkupTests
         Assert.DoesNotContain("await LoadItems();\n            _feedbackMessage", detailsMarkup, StringComparison.Ordinal);
         Assert.Contains("Check your connection and try again.", detailsMarkup, StringComparison.Ordinal);
         Assert.DoesNotContain("Error: {ex.Message}", detailsMarkup, StringComparison.Ordinal);
-        Assert.Contains(
-            "var response = await _httpClient.DeleteAsync($\"{BaseUrl}/{wishlistPublicId}/items/{itemId}\");\n" +
-            "        response.EnsureSuccessStatusCode();\n" +
-            "        return true;",
-            httpClientMarkup,
-            StringComparison.Ordinal);
         Assert.Contains("var deletedCount = await context.WishlistItems", serviceMarkup, StringComparison.Ordinal);
         Assert.Contains("i.Id == itemId && !i.Deleted", serviceMarkup, StringComparison.Ordinal);
         Assert.Contains("await context.Database.BeginTransactionAsync()", serviceMarkup, StringComparison.Ordinal);
@@ -758,9 +750,9 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistItemImport_LabelsUrlFieldsAndDialog()
     {
-        var formMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemForm.razor");
-        var modalMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemModal.razor");
-        var importerMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "ProductLinkImporter.razor");
+        var formMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemForm.razor");
+        var modalMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemModal.razor");
+        var importerMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "ProductLinkImporter.razor");
         var dialogScript = ReadComponent("OpenWish.Web", "wwwroot", "app.js");
 
         Assert.Contains("<label for=\"@InputId\" class=\"form-label\">Product URL</label>", importerMarkup, StringComparison.Ordinal);
@@ -809,10 +801,10 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void ProductCapture_OffersQuickAddShareTargetAndPasteAnywhere()
     {
-        var quickAdd = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "QuickAdd.razor");
-        var addItem = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "AddItem.razor");
-        var details = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
-        var home = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Home.razor");
+        var quickAdd = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "QuickAdd.razor");
+        var addItem = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "AddItem.razor");
+        var details = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var home = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Home.razor");
         var app = ReadComponent("OpenWish.Web", "Components", "App.razor");
         var script = ReadComponent("OpenWish.Web", "wwwroot", "app.js");
         var manifest = ReadComponent("OpenWish.Web", "wwwroot", "manifest.webmanifest");
@@ -867,9 +859,9 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistItemDialog_ProtectsSaveAndImportOperations()
     {
-        var modalMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemModal.razor");
-        var detailsMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
-        var importerMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "ProductLinkImporter.razor");
+        var modalMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemModal.razor");
+        var detailsMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var importerMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "ProductLinkImporter.razor");
         var importRules = ReadComponent("OpenWish.Shared", "Products", "ProductImport.cs");
 
         Assert.Contains("if (_isSubmitting || _isImporting || Model is null)", modalMarkup, StringComparison.Ordinal);
@@ -902,7 +894,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventCards_UseExplicitNamedNavigationLinks()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventCard.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventCard.razor");
 
         Assert.Contains("<h5 class=\"card-title\"><a class=\"event-card-link\" href=\"/events/@Event.PublicId\">@Event.Name</a></h5>", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("card-footer-row", markup, StringComparison.Ordinal);
@@ -912,8 +904,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistCards_UseExplicitNamedNavigationLinks()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistCard.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistCard.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistCard.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistCard.razor.css");
 
         Assert.Contains("<h5 class=\"card-title\"><a class=\"wishlist-card-link\" href=\"/wishlists/@Wishlist.PublicId\">@Wishlist.Name</a></h5>", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("card-footer-row", markup, StringComparison.Ordinal);
@@ -928,8 +920,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistCards_StretchNavigationWithoutCoveringOverflowActions()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistCard.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistCard.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistCard.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistCard.razor.css");
 
         Assert.Contains("class=\"dropdown d-inline-block wishlist-card-actions\"", markup, StringComparison.Ordinal);
         Assert.Contains(".wishlist-card-link::after {", styles, StringComparison.Ordinal);
@@ -948,8 +940,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventCards_StretchNavigationWithoutCoveringOverflowActions()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventCard.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventCard.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventCard.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventCard.razor.css");
 
         Assert.Contains("class=\"dropdown d-inline-block event-card-actions\"", markup, StringComparison.Ordinal);
         Assert.Contains(".event-card-link::after {", styles, StringComparison.Ordinal);
@@ -968,7 +960,7 @@ public class InteractiveControlMarkupTests
     [InlineData("Event", "EventCard")]
     public void CardOverflowActions_HaveExplicitHoverFocusAndOpenStates(string directory, string component)
     {
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", directory, $"{component}.razor.css");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", directory, $"{component}.razor.css");
 
         Assert.Contains(".kebab-menu:hover,", styles, StringComparison.Ordinal);
         Assert.Contains(".kebab-menu:focus-visible,", styles, StringComparison.Ordinal);
@@ -980,7 +972,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventSectionLinks_SelectTheDestinationPanel()
     {
-        var setup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "SecretSantaSetup.razor");
+        var setup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "SecretSantaSetup.razor");
         foreach (var section in new[] { "event-invitations", "event-wishlists", "gift-exchange" })
         {
             Assert.Contains($"ActionHref=\"@($\"/events/{{Event.PublicId}}?section={section}\")\"", setup, StringComparison.Ordinal);
@@ -988,18 +980,18 @@ public class InteractiveControlMarkupTests
 
         foreach (var component in new[] { "GiftExchangeDisplay", "EventReservedItems" })
         {
-            var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", $"{component}.razor");
+            var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", $"{component}.razor");
             Assert.Contains("href=\"@($\"/events/{EventId}?section=event-wishlists\")\"", markup, StringComparison.Ordinal);
         }
 
-        var details = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "EventDetails.razor");
+        var details = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "EventDetails.razor");
         Assert.Contains("id=\"event-wishlists\" hidden=\"@(ActiveSection != \"event-wishlists\")\"", details, StringComparison.Ordinal);
     }
 
     [Fact]
     public void WishlistManagement_LoadFailuresAreActionable()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "ManageWishlist.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "ManageWishlist.razor");
 
         Assert.Contains("Loading wishlist settings...", markup, StringComparison.Ordinal);
         Assert.Contains("_loadErrorMessage = \"We couldn't load this wishlist's settings. Try again.\"", markup, StringComparison.Ordinal);
@@ -1010,7 +1002,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistAccessLoading_DistinguishesFailureFromAnEmptyList()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "ManageWishlist.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "ManageWishlist.razor");
 
         Assert.Contains("aria-busy=\"@(_loadingFriendsWithAccess || _loadingAvailableFriends || _sharingBusy ? \"true\" : \"false\")\"", markup, StringComparison.Ordinal);
         Assert.Contains("_friendsLoadErrorMessage = \"We couldn't load who can see this wishlist. Try again.\"", markup, StringComparison.Ordinal);
@@ -1031,8 +1023,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistAccessActions_AreNamedAndDuplicateSafe()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "ManageWishlist.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "ManageWishlist.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "ManageWishlist.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "ManageWishlist.razor.css");
 
         Assert.Contains("aria-label=\"Remove access for @friendName\"", markup, StringComparison.Ordinal);
         Assert.Contains("<label class=\"form-label\" for=\"friend-access-select\">Friend to share with</label>", markup, StringComparison.Ordinal);
@@ -1050,7 +1042,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistEventConnections_DistinguishLoadingFailuresFromNoEvents()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "ManageWishlist.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "ManageWishlist.razor");
 
         Assert.Contains("aria-busy=\"@(_loadingEvents || _eventBusy ? \"true\" : \"false\")\"", markup, StringComparison.Ordinal);
         Assert.Contains("Loading event connections...", markup, StringComparison.Ordinal);
@@ -1064,8 +1056,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventDeletionFailures_RemainVisibleAndRetryable()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventCard.razor");
-        var indexMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "Index.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventCard.razor");
+        var indexMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "Index.razor");
 
         Assert.Contains("role=\"alert\"", markup, StringComparison.Ordinal);
         Assert.Contains("_deleteErrorMessage = $\"We couldn't delete", markup, StringComparison.Ordinal);
@@ -1084,7 +1076,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void PairingRuleLoading_DistinguishesFailureFromAnEmptyList()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "GiftExchangeManager.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "GiftExchangeManager.razor");
 
         Assert.Contains("class=\"pairing-rules\" aria-busy=", markup, StringComparison.Ordinal);
         Assert.Contains("Loading pairing rules...", markup, StringComparison.Ordinal);
@@ -1097,7 +1089,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void PairingRuleChanges_PreventDuplicatesAndAnnounceOutcomes()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "GiftExchangeManager.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "GiftExchangeManager.razor");
 
         Assert.Contains("if (_updatingPairingRules)", markup, StringComparison.Ordinal);
         Assert.True(
@@ -1120,7 +1112,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void GiftExchangeDrawAndReset_LogFailuresWithoutLeakingExceptions()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "GiftExchangeManager.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "GiftExchangeManager.razor");
 
         Assert.Contains("if (Event?.PublicId == null || _drawing || _eventStateChanged)", markup, StringComparison.Ordinal);
         Assert.Contains("if (Event?.PublicId == null || _resetting || _eventStateChanged)", markup, StringComparison.Ordinal);
@@ -1146,7 +1138,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventDetails_ReloadsWhenInteractiveRoutingChangesTheEvent()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "EventDetails.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "EventDetails.razor");
 
         Assert.Contains("protected override async Task OnParametersSetAsync()", markup, StringComparison.Ordinal);
         Assert.Contains("_loadedEventId", markup, StringComparison.Ordinal);
@@ -1156,7 +1148,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventDetails_ExposeRecoverableLoadingFailures()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "EventDetails.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "EventDetails.razor");
 
         Assert.Contains("Title=\"Event unavailable\"", markup, StringComparison.Ordinal);
         Assert.Contains("We couldn't load this event. Check your connection and try again.", markup, StringComparison.Ordinal);
@@ -1170,7 +1162,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventManagement_ExposesRecoverableLoadingFailures()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "ManageEvent.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "ManageEvent.razor");
 
         Assert.Contains("Title=\"Event management unavailable\"", markup, StringComparison.Ordinal);
         Assert.Contains("The event itself has not been changed.", markup, StringComparison.Ordinal);
@@ -1187,8 +1179,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventManagement_PreventsDuplicateSavesAndKeepsFailuresOnTheForm()
     {
-        var formMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventForm.razor");
-        var managementMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "ManageEvent.razor");
+        var formMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventForm.razor");
+        var managementMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "ManageEvent.razor");
 
         Assert.Contains("IsSubmitting=\"@_isSaving\"", managementMarkup, StringComparison.Ordinal);
         Assert.Contains("if (_event == null || _isSaving)", managementMarkup, StringComparison.Ordinal);
@@ -1196,15 +1188,12 @@ public class InteractiveControlMarkupTests
         Assert.Contains("Event changes saved.", managementMarkup, StringComparison.Ordinal);
         Assert.Contains("We couldn't save the event changes. Review the details and try again.", managementMarkup, StringComparison.Ordinal);
         Assert.Contains("\"Saving changes...\"", formMarkup, StringComparison.Ordinal);
-
-        var controller = ReadComponent("OpenWish.Web", "Controllers", "EventController.cs");
-        Assert.Contains("return Ok(updatedEvent);", controller, StringComparison.Ordinal);
     }
 
     [Fact]
     public void EventManagement_ConfirmsAndReconcilesParticipantRemoval()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "ManageEvent.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "ManageEvent.razor");
 
         Assert.Contains("Title=\"Remove participant\"", markup, StringComparison.Ordinal);
         Assert.Contains("DescriptionId=\"remove-event-participant-description\"", markup, StringComparison.Ordinal);
@@ -1220,7 +1209,7 @@ public class InteractiveControlMarkupTests
             markup.Split("_invitationsVersion++;", StringSplitOptions.None).Length >= 3,
             "Successful direct and reconciled removals should refresh invitation state.");
 
-        var dialogMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Shared", "Dialog.razor");
+        var dialogMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Shared", "Dialog.razor");
         Assert.Contains("disabled=\"@(!CanClose)\"", dialogMarkup, StringComparison.Ordinal);
         Assert.Contains("return CanClose ? CloseAsync() : Task.CompletedTask;", dialogMarkup, StringComparison.Ordinal);
     }
@@ -1228,8 +1217,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventParticipantSummaries_OmitEmailWhenItIsAlreadyTheDisplayName()
     {
-        var details = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "EventDetails.razor");
-        var management = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "ManageEvent.razor");
+        var details = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "EventDetails.razor");
+        var management = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "ManageEvent.razor");
 
         Assert.Contains("string.Equals(email, GetParticipantDisplayName(eventUser), StringComparison.OrdinalIgnoreCase)", details, StringComparison.Ordinal);
         Assert.Contains("string.Equals(email, GetOwnerDisplayName(), StringComparison.OrdinalIgnoreCase)", details, StringComparison.Ordinal);
@@ -1240,7 +1229,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void InvitationDecline_RequiresConfirmationAndUsesSafeErrors()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "AcceptInvite.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "AcceptInvite.razor");
 
         Assert.Contains("Title=\"Decline invitation\"", markup, StringComparison.Ordinal);
         Assert.Contains("DescriptionId=\"decline-invitation-description\"", markup, StringComparison.Ordinal);
@@ -1256,7 +1245,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventInvitations_ExposeRecoverableLoadingAndBusyActionStates()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventInvitations.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventInvitations.razor");
 
         Assert.Contains("class=\"card shadow-sm event-invitations\" aria-busy=", markup, StringComparison.Ordinal);
         Assert.Contains("We couldn't load event invitations. Try again.", markup, StringComparison.Ordinal);
@@ -1275,7 +1264,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void ReservedItems_AnnounceRefreshesErrorsAndNewTabDestinations()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventReservedItems.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventReservedItems.razor");
 
         Assert.Contains("aria-busy=\"@_isLoading\"", markup, StringComparison.Ordinal);
         Assert.Contains("id=\"reserved-items-status\"", markup, StringComparison.Ordinal);
@@ -1287,7 +1276,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void FriendRequests_NameActionsAndAnnounceTheirOutcomes()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Social", "FriendRequestList.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Social", "FriendRequestList.razor");
 
         Assert.Contains("aria-label=\"Accept friend request from @GetRequesterName(request)\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-label=\"Decline friend request from @GetRequesterName(request)\"", markup, StringComparison.Ordinal);
@@ -1312,7 +1301,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void CommentDeletion_RequiresAFocusSafeConfirmation()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "ItemComments.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "ItemComments.razor");
 
         Assert.Contains("role=\"alertdialog\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-labelledby=\"delete-comment-title-@comment.PublicId\"", markup, StringComparison.Ordinal);
@@ -1337,8 +1326,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void ReservationCancellation_RequiresAFocusSafeConfirmation()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "ItemReservation.razor");
-        var client = ReadComponent("OpenWish.Web.Client", "Services", "WishlistHttpClientService.cs");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "ItemReservation.razor");
 
         Assert.Contains("role=\"alertdialog\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-labelledby=\"cancel-reservation-title-@ItemPublicId\"", markup, StringComparison.Ordinal);
@@ -1356,19 +1344,12 @@ public class InteractiveControlMarkupTests
         Assert.Contains("else if (!string.IsNullOrWhiteSpace(_loadErrorMessage))", markup, StringComparison.Ordinal);
         Assert.Contains("private async Task RetryReservation()\n    {\n        if (_loading)", markup, StringComparison.Ordinal);
         Assert.Contains("disabled=\"@(_loading || !RendererInfo.IsInteractive)\"", markup, StringComparison.Ordinal);
-        Assert.Contains("PostAsJsonAsync($\"{BaseUrl}/{wishlistPublicId}/items/{itemId}/reserve\"", client, StringComparison.Ordinal);
-        Assert.Contains("DeleteAsync($\"{BaseUrl}/{wishlistPublicId}/items/{itemId}/reservation\"", client, StringComparison.Ordinal);
-        var reservationMethods = client[
-            client.IndexOf("public async Task<bool> ReserveItemByPublicIdAsync", StringComparison.Ordinal)..client.IndexOf("public async Task<ItemReservationModel?> GetItemReservationByPublicIdAsync", StringComparison.Ordinal)];
-        Assert.Equal(2, reservationMethods.Split(
-            "return await response.Content.ReadFromJsonAsync<bool>();",
-            StringSplitOptions.None).Length - 1);
     }
 
     [Fact]
     public void SharedDialog_ContainsFocusAndRestoresItToTheOpener()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Shared", "Dialog.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Shared", "Dialog.razor");
 
         Assert.Contains("role=\"dialog\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-modal=\"true\"", markup, StringComparison.Ordinal);
@@ -1382,7 +1363,7 @@ public class InteractiveControlMarkupTests
             markup.IndexOf("openWishDeactivateDialog\", _dialogId", StringComparison.Ordinal));
         Assert.Contains("IAsyncDisposable", markup, StringComparison.Ordinal);
 
-        var eventCardMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventCard.razor");
+        var eventCardMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventCard.razor");
         var dialogScript = ReadComponent("OpenWish.Web", "wwwroot", "app.js");
         Assert.Contains("data-dialog-initial-focus", eventCardMarkup, StringComparison.Ordinal);
         Assert.Contains("ReturnFocusElementId=\"@($\"dropdownMenu{Event?.PublicId}\")\"", eventCardMarkup, StringComparison.Ordinal);
@@ -1395,8 +1376,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistVisibility_UsesNativeExclusiveChoices()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistForm.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistForm.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistForm.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistForm.razor.css");
 
         Assert.Equal(4, markup.Split(
             "type=\"radio\" name=\"wishlist-visibility\"",
@@ -1414,8 +1395,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistCreation_PreventsDuplicatesAndKeepsFailuresVisible()
     {
-        var pageMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "NewWishlist.razor");
-        var formMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistForm.razor");
+        var pageMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "NewWishlist.razor");
+        var formMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistForm.razor");
 
         Assert.Contains("if (_isSubmitting)", pageMarkup, StringComparison.Ordinal);
         Assert.Contains("role=\"alert\">@_errorMessage", pageMarkup, StringComparison.Ordinal);
@@ -1425,7 +1406,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("Creating wishlist...", formMarkup, StringComparison.Ordinal);
         Assert.Contains("aria-busy=\"@IsSubmitting\"", formMarkup, StringComparison.Ordinal);
 
-        var eventManagerMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventWishlistManager.razor");
+        var eventManagerMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventWishlistManager.razor");
         Assert.Contains("IsSubmitting=\"@_isSubmitting\"", eventManagerMarkup, StringComparison.Ordinal);
         Assert.Contains("var createdSuccessfully = false;", eventManagerMarkup, StringComparison.Ordinal);
         Assert.Contains("if (createdSuccessfully)", eventManagerMarkup, StringComparison.Ordinal);
@@ -1434,8 +1415,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void StandaloneItemCreation_PreventsDuplicatesAndKeepsFailuresVisible()
     {
-        var pageMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "AddItem.razor");
-        var formMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemForm.razor");
+        var pageMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "AddItem.razor");
+        var formMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemForm.razor");
 
         Assert.Contains("if (_isSubmitting)", pageMarkup, StringComparison.Ordinal);
         Assert.Contains("role=\"alert\">@_errorMessage", pageMarkup, StringComparison.Ordinal);
@@ -1458,7 +1439,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void GiftExchangeDisplay_DistinguishesLoadingFailuresFromNoAssignment()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "GiftExchangeDisplay.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "GiftExchangeDisplay.razor");
 
         Assert.Contains("aria-busy=\"@_loading\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-labelledby=\"gift-match-title\"", markup, StringComparison.Ordinal);
@@ -1473,11 +1454,11 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventAndShoppingSurfaces_UseConsistentWordingAndCompactPhoneSummary()
     {
-        var details = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "EventDetails.razor");
-        var reserved = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventReservedItems.razor");
-        var manager = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventWishlistManager.razor");
-        var lists = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "Index.razor");
-        var planStyles = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "GiftPlan", "Index.razor.css");
+        var details = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "EventDetails.razor");
+        var reserved = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventReservedItems.razor");
+        var manager = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventWishlistManager.razor");
+        var lists = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "Index.razor");
+        var planStyles = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "GiftPlan", "Index.razor.css");
 
         Assert.Contains("?? \"No budget set\"", details, StringComparison.Ordinal);
         Assert.Contains("My reserved items", reserved, StringComparison.Ordinal);
@@ -1491,9 +1472,9 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void GiftExchangeDisplay_ShowsTheNextStepAndDistinguishesMissingIdeas()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "GiftExchangeDisplay.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Event", "GiftExchangeDisplay.razor.css");
-        var page = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "EventDetails.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "GiftExchangeDisplay.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Event", "GiftExchangeDisplay.razor.css");
+        var page = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "EventDetails.razor");
 
         Assert.Contains("You're shopping for", markup, StringComparison.Ordinal);
         Assert.Contains("<dt>Suggested budget</dt>", markup, StringComparison.Ordinal);
@@ -1524,8 +1505,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void MobileWishlistAddAction_IsInFlowAndVisiblyLabelled()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
 
         Assert.Contains("id=\"add-wishlist-item\"", markup, StringComparison.Ordinal);
         Assert.Contains("<span class=\"fab-label\">Add item</span>", markup, StringComparison.Ordinal);
@@ -1539,10 +1520,10 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistItemActions_HaveNamesAndMobileTouchTargets()
     {
-        var pageMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
-        var pageStyles = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
-        var listMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemList.razor");
-        var listStyles = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemList.razor.css");
+        var pageMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var pageStyles = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
+        var listMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemList.razor");
+        var listStyles = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemList.razor.css");
 
         Assert.Contains("aria-label=\"Edit @item.Name\"", pageMarkup, StringComparison.Ordinal);
         Assert.Contains("aria-label=\"Delete @item.Name\"", pageMarkup, StringComparison.Ordinal);
@@ -1559,7 +1540,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistFilterAndViewControls_HaveMobileTouchTargets()
     {
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css");
 
         Assert.Contains(".search-clear", styles, StringComparison.Ordinal);
         Assert.Contains(".view-toggle .btn", styles, StringComparison.Ordinal);
@@ -1572,7 +1553,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void SecretSantaSetupActions_HaveMobileTouchTargets()
     {
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Event", "SetupStep.razor.css");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Event", "SetupStep.razor.css");
 
         Assert.Contains(".setup-step .btn", styles, StringComparison.Ordinal);
         Assert.Contains("min-height: 2.75rem;", styles, StringComparison.Ordinal);
@@ -1584,9 +1565,9 @@ public class InteractiveControlMarkupTests
     public void InlineConfirmations_HaveMobileTouchTargets()
     {
         var commentStyles = ReadComponent(
-            "OpenWish.Web.Client", "Components", "Wishlist", "ItemComments.razor.css");
+            "OpenWish.Web.UI", "Components", "Wishlist", "ItemComments.razor.css");
         var reservationStyles = ReadComponent(
-            "OpenWish.Web.Client", "Components", "Wishlist", "ItemReservation.razor.css");
+            "OpenWish.Web.UI", "Components", "Wishlist", "ItemReservation.razor.css");
 
         Assert.Contains(".item-comments .btn", commentStyles, StringComparison.Ordinal);
         Assert.Contains("min-width: 2.75rem;", commentStyles, StringComparison.Ordinal);
@@ -1598,7 +1579,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void PersonalWishlistFailures_DoNotAppearAsEmptyResults()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "Index.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "Index.razor");
 
         Assert.Contains("aria-busy=\"@(_loadingWishlists ? \"true\" : \"false\")\"", markup, StringComparison.Ordinal);
         Assert.Contains("else if (_loadingWishlists)", markup, StringComparison.Ordinal);
@@ -1610,7 +1591,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void FriendsWishlistFailures_DoNotAppearAsEmptyResults()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "Index.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "Index.razor");
 
         Assert.Contains("aria-busy=\"@(loadingFriendsWishlists ? \"true\" : \"false\")\"", markup, StringComparison.Ordinal);
         Assert.Contains("else if (!string.IsNullOrWhiteSpace(_friendsWishlistLoadError))", markup, StringComparison.Ordinal);
@@ -1621,7 +1602,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void FriendInvitations_PreventDuplicateSubmissionsAndExposeBusyState()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Social", "FriendSearch.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Social", "FriendSearch.razor");
 
         Assert.Contains("aria-busy=\"@(_sendingInvites ? \"true\" : \"false\")\"", markup, StringComparison.Ordinal);
         Assert.Contains("if (_sendingInvites)", markup, StringComparison.Ordinal);
@@ -1637,10 +1618,10 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void FriendList_ProvidesRecoverableNamedActionsAndFeedback()
     {
-        var listMarkup = ReadComponent("OpenWish.Web.Client", "Components", "Social", "FriendList.razor");
+        var listMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Social", "FriendList.razor");
         var dialogMarkup = ReadComponent(
-            "OpenWish.Web.Client", "Components", "Social", "FriendRemoveConfirmationDialog.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Social", "FriendList.razor.css");
+            "OpenWish.Web.UI", "Components", "Social", "FriendRemoveConfirmationDialog.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Social", "FriendList.razor.css");
 
         Assert.Contains("aria-busy=\"@(_loading ? \"true\" : \"false\")\"", listMarkup, StringComparison.Ordinal);
         Assert.Contains("@onclick=\"RetryLoadFriends\"", listMarkup, StringComparison.Ordinal);
@@ -1666,7 +1647,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void Dashboard_ExposesPersonalizedContentLoadingState()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Home.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Home.razor");
 
         Assert.Contains("@attribute [StreamRendering]", markup, StringComparison.Ordinal);
         Assert.Contains(
@@ -1682,8 +1663,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void Dashboard_ReservesFullWelcomeForFirstRunAndKeepsReturningHeaderCompact()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Home.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Home.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Home.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Home.razor.css");
 
         Assert.Contains("DashboardWelcome.Create(", markup, StringComparison.Ordinal);
         Assert.Contains("[PersistentState]\n    public DashboardWelcome? Welcome { get; set; }", markup.ReplaceLineEndings("\n"), StringComparison.Ordinal);
@@ -1708,8 +1689,8 @@ public class InteractiveControlMarkupTests
     public void AccountNavigation_IsLabelledAndResponsive()
     {
         var markup = ReadComponent("OpenWish.Web", "Components", "Account", "Shared", "ManageNavMenu.razor");
-        var navigation = ReadComponent("OpenWish.Web.Client", "Components", "Shared", "PageSections.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Shared", "PageSections.razor.css");
+        var navigation = ReadComponent("OpenWish.Web.UI", "Components", "Shared", "PageSections.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Shared", "PageSections.razor.css");
 
         Assert.Contains("<PageSections Label=\"Account settings\"", markup, StringComparison.Ordinal);
         Assert.Contains("<nav aria-label=\"@Label\"", navigation, StringComparison.Ordinal);
@@ -1877,9 +1858,9 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void FirstMatchOpening_IsOptionalSemanticAndReducedMotionSafe()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "GiftExchangeDisplay.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Event", "GiftExchangeDisplay.razor.css");
-        var form = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventForm.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "GiftExchangeDisplay.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Event", "GiftExchangeDisplay.razor.css");
+        var form = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventForm.razor");
         Assert.Contains("UseGiftBoxReveal && _giftExchange?.MatchOpenedOn is null", markup, StringComparison.Ordinal);
         Assert.Contains("type=\"button\" class=\"gift-box-button\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-describedby=\"gift-box-help\"", markup, StringComparison.Ordinal);
@@ -1949,7 +1930,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void ReleaseNotes_LoadFailuresOfferADuplicateSafeRetry()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "WhatsNew.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "WhatsNew.razor");
 
         Assert.Contains("disabled=\"@(_isLoading || !RendererInfo.IsInteractive)\"", markup, StringComparison.Ordinal);
         Assert.Contains("@onclick=\"LoadReleaseNotesAsync\"", markup, StringComparison.Ordinal);
@@ -1963,8 +1944,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void ThemeToggle_OffersLightDarkAndSystemAsOneRadioGroup()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Shared", "ThemeToggle.razor");
-        var code = ReadComponent("OpenWish.Web.Client", "Components", "Shared", "ThemeToggle.razor.cs");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Shared", "ThemeToggle.razor");
+        var code = ReadComponent("OpenWish.Web.UI", "Components", "Shared", "ThemeToggle.razor.cs");
         var script = ReadComponent("OpenWish.Web", "wwwroot", "theme.js");
 
         Assert.Contains("role=\"radiogroup\" aria-label=\"Theme\"", markup, StringComparison.Ordinal);
@@ -1980,7 +1961,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventCreation_NamesBothSupportedPlanningWorkflows()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "NewEvent.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "NewEvent.razor");
 
         Assert.Contains("<PageTitle>Create an event</PageTitle>", markup, StringComparison.Ordinal);
         Assert.Contains("Title=\"Create an event\"", markup, StringComparison.Ordinal);
@@ -1991,7 +1972,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void StandaloneItemCreation_ProvidesFirstIdeaContextAndSafeNavigation()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "AddItem.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "AddItem.razor");
 
         Assert.Contains("FirstIdea ? \"Add your first idea\" : \"Add an item\"", markup, StringComparison.Ordinal);
         Assert.Contains("Your wishlist is ready. Add an idea to get it started.", markup, StringComparison.Ordinal);
@@ -2004,7 +1985,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void WishlistCreation_UsesTheStandardPageContext()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "NewWishlist.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "NewWishlist.razor");
 
         Assert.Contains("<PageTitle>Create a wishlist</PageTitle>", markup, StringComparison.Ordinal);
         Assert.Contains("Title=\"Create a wishlist\"", markup, StringComparison.Ordinal);
@@ -2017,7 +1998,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void AcceptInvite_ShowsAFormattedHostAndMatchingWording()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "AcceptInvite.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "AcceptInvite.razor");
 
         Assert.Contains("Hosted by @HostName", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("@_event.CreatedBy?.UserName ??", markup, StringComparison.Ordinal);
@@ -2028,7 +2009,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void NewEvent_HasNoFakeStepCounterAndLinksBackToEvents()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "NewEvent.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "NewEvent.razor");
 
         Assert.DoesNotContain("Step 1 of 3", markup, StringComparison.Ordinal);
         Assert.Contains("<a class=\"btn btn-outline-secondary page-header-back\" href=\"/events\">", markup, StringComparison.Ordinal);
@@ -2037,7 +2018,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventDetails_ParticipantGuidanceReflectsSharedWishlistAndNeverDeadEnds()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "EventDetails.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "EventDetails.razor");
 
         Assert.Contains("data-testid=\"participant-wishlist-shared\"", markup, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"participant-add-wishlist\"", markup, StringComparison.Ordinal);
@@ -2048,7 +2029,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void AcceptInvite_ShowsOneOutcomeMessageAndNeverDeadEnds()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "AcceptInvite.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "AcceptInvite.razor");
 
         Assert.Equal(2, markup.Split("data-testid=\"invitation-outcome\"", StringSplitOptions.None).Length - 1);
         Assert.Contains("@(_successMessage ?? AcceptedMessage)", markup, StringComparison.Ordinal);
@@ -2064,7 +2045,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventDetails_RemindsDrawnParticipantsWithoutAWishlistToShareOne()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "EventDetails.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "EventDetails.razor");
 
         Assert.Contains("data-testid=\"participant-add-wishlist-after-draw\"", markup, StringComparison.Ordinal);
         Assert.Contains("_isAcceptedParticipant && !_isOwner && _event.IsGiftExchange && _wishlistsLoaded && !HasSharedGiftIdeas", markup, StringComparison.Ordinal);
@@ -2075,8 +2056,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventWishlistCreation_OnlyShowsApplicableSharingChoices()
     {
-        var form = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistForm.razor");
-        var manager = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventWishlistManager.razor");
+        var form = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistForm.razor");
+        var manager = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventWishlistManager.razor");
         Assert.Contains("@if (IsEventWishlist)", form, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"event-wishlist-sharing\"", form, StringComparison.Ordinal);
         Assert.Contains("<fieldset disabled=\"@IsSubmitting\">", form, StringComparison.Ordinal);
@@ -2091,8 +2072,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventWishlistSharing_PreservesVisibleActionNameAndWrapsLongParticipantText()
     {
-        var manager = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventWishlistManager.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventWishlistManager.razor.css");
+        var manager = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventWishlistManager.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventWishlistManager.razor.css");
 
         Assert.Contains("aria-label=\"@GetShareWishlistAccessibleName(onlyWishlist)\"", manager, StringComparison.Ordinal);
         Assert.Contains("<span>@GetShareWishlistButtonText()</span>", manager, StringComparison.Ordinal);
@@ -2107,8 +2088,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void ExchangeReadiness_WaitsForLoadedGiftIdeas()
     {
-        var setup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "SecretSantaSetup.razor");
-        var details = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "EventDetails.razor");
+        var setup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "SecretSantaSetup.razor");
+        var details = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "EventDetails.razor");
         Assert.Contains("WishlistsLoaded && Event.EventWishlists.Any", setup, StringComparison.Ordinal);
         Assert.Contains("Checking shared gift ideas...", setup, StringComparison.Ordinal);
         Assert.Contains("WishlistsLoaded=\"@_wishlistsLoaded\"", details, StringComparison.Ordinal);
@@ -2119,8 +2100,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void EventInvitations_AreInlineWithProgressAndOrganizerAcceptance()
     {
-        var invitations = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventInvitations.razor");
-        var details = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "EventDetails.razor");
+        var invitations = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventInvitations.razor");
+        var details = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "EventDetails.razor");
 
         Assert.DoesNotContain("_showInviteModal", invitations, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"invite-progress\"", invitations, StringComparison.Ordinal);
@@ -2139,7 +2120,7 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void SharedWishlist_ShowsItsOwnerWithoutExposingAnEmail()
     {
-        var details = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
+        var details = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
 
         Assert.Contains("data-testid=\"wishlist-owner\"", details, StringComparison.Ordinal);
         Assert.Contains("_isOwner || _wishlist?.Owner is not { } owner", details, StringComparison.Ordinal);
@@ -2149,8 +2130,8 @@ public class InteractiveControlMarkupTests
     [Fact]
     public void Invitees_ChooseBetweenAnAccountAndNoAccount()
     {
-        var form = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventForm.razor");
-        var join = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "AcceptInvite.razor");
+        var form = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventForm.razor");
+        var join = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "AcceptInvite.razor");
         var register = ReadComponent("OpenWish.Web", "Components", "Account", "Pages", "Register.razor");
         var login = ReadComponent("OpenWish.Web", "Components", "Account", "Pages", "Login.razor");
         var script = ReadComponent("OpenWish.Web", "wwwroot", "app.js");

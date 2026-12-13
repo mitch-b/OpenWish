@@ -4,7 +4,7 @@ const { validateScreenshots } = require('./pr-screenshots.cjs');
 
 const image = '![Wishlist on desktop](https://github.com/user-attachments/assets/12345678-1234-1234-1234-123456789abc)';
 const body = `- Desktop screenshot: ${image}\n- Mobile screenshot: ${image}`;
-const uiFile = { filename: 'src/OpenWish.Web.Client/Components/Wishlist/WishlistForm.razor', status: 'modified' };
+const uiFile = { filename: 'src/OpenWish.Web.UI/Components/Wishlist/WishlistForm.razor', status: 'modified' };
 
 test('UI changes require both hosted images, even when declared non-UI', () => {
   assert.equal(validateScreenshots([uiFile], '- UI impact: no').passed, false);
@@ -14,7 +14,7 @@ test('UI changes require both hosted images, even when declared non-UI', () => {
 });
 
 test('detects server/client markup, styles, scripts, copy, and visual assets', () => {
-  for (const project of ['OpenWish.Web', 'OpenWish.Web.Client']) {
+  for (const project of ['OpenWish.Web', 'OpenWish.Web.UI']) {
     for (const extension of ['razor', 'razor.cs', 'cshtml', 'cshtml.cs', 'css', 'scss', 'js', 'mjs', 'ts', 'tsx', 'resx', 'svg', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'woff', 'woff2']) {
       assert.equal(validateScreenshots([{ filename: `src/${project}/Components/Test.${extension}` }], '').passed, false, `${project}: ${extension}`);
     }

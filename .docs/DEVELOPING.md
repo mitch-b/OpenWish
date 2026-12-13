@@ -9,7 +9,7 @@
 * `OpenWish.AppHost` - .NET Aspire Host project and contains the main entry point for the application when debugging locally. See [Aspire secrets](#aspire-secrets) for setting up required dev-time secrets.
 * `OpenWish.Data` - Contains the EntityFramework Core context and models for the application.
 * `OpenWish.Web` - Blazor Server project and API host for the application. This is what eventually is hosted as the main application. 
-* `OpenWish.Shared` - Shared models and interfaces between the `OpenWish.Web` and `OpenWish.Web.Client` projects - enabling Blazor Interactive Auto render mode where server renders the initial page using its implementation of `I{Service}` services, and these assemblies are downloaded to client via web assembly to enable client-side interactivity after initial rendering. 
+* `OpenWish.Shared` - Shared models and interfaces between the `OpenWish.Web` and `OpenWish.Web.UI` projects - enabling Blazor Interactive Auto render mode where server renders the initial page using its implementation of `I{Service}` services, and these assemblies are downloaded to client via web assembly to enable client-side interactivity after initial rendering. 
 * `OpenWish.Application` - Contains the application services and business logic for the application.
 * `OpenWish.ServiceDefaults` - supports the .NET Aspire Host bootstrapping.
 

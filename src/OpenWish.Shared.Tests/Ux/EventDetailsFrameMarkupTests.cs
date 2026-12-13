@@ -4,7 +4,7 @@ namespace OpenWish.Shared.Tests.Ux;
 
 public class EventDetailsFrameMarkupTests
 {
-    private static readonly string[] _pagePath = ["OpenWish.Web.Client", "Components", "Pages", "Events", "EventDetails.razor"];
+    private static readonly string[] _pagePath = ["OpenWish.Web.UI", "Components", "Pages", "Events", "EventDetails.razor"];
 
     [Fact]
     public void Header_SummarizesBudgetAndHostBeforeSections()

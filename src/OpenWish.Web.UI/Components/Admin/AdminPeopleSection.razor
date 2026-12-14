@@ -44,9 +44,9 @@ else if (_page is null)
 else
 {
     <p class="admin-count" data-testid="admin-people-count">
-        @(string.IsNullOrEmpty(_activeSearch)
+        @(string.IsNullOrEmpty(_pageSearch)
             ? UiText.Plural("Admin.AccountCount", _page.TotalCount)
-            : UiText.Plural("Admin.MatchingAccounts", _page.TotalCount, _page.TotalCount, _activeSearch))
+            : UiText.Plural("Admin.MatchingAccounts", _page.TotalCount, _page.TotalCount, _pageSearch))
     </p>
 
     @if (_page.Users.Count == 0)
@@ -175,6 +175,7 @@ else
     private bool _changing;
     private AdminUserModel? _pending;
     private bool _pendingGrant;
+    private string? _pageSearch;
 
     private string DialogTitle => _pendingGrant ? UiText.Get("Admin.GrantTitle") : UiText.Get("Admin.RevokeTitle");
 
@@ -230,7 +231,10 @@ else
         _loading = true;
         try
         {
-            _page = await Administration.GetUsersAsync(_userId ?? string.Empty, _activeSearch, page, PageSize);
+            var search = _activeSearch;
+            _page = await Administration.GetUsersAsync(_userId ?? string.Empty, search, page, PageSize);
+            // Describe the list that is shown, not a search that is still loading.
+            _pageSearch = search;
             _error = null;
         }
         catch (UnauthorizedAccessException)

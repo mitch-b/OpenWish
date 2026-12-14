@@ -5053,11 +5053,15 @@ async function verifyOccasionsJourney(browser, manifest, results) {
       try {
         await joinPage.goto(`${baseUrl}/friends/join/${encodeURIComponent(code)}`, { waitUntil: "domcontentloaded" });
         const states = ["join-confirm-title", "join-already", "join-own", "join-invalid", "join-error"];
-        await joinPage.locator(states.map(state => `[data-testid="${state}"]`).join(", ")).first().waitFor({ state: "visible" });
-        for (const state of states) {
-          if (await joinPage.getByTestId(state).count()) {
-            return { state, text: await joinPage.getByTestId("friend-join").innerText() };
+        // The prerendered state can be replaced while the page becomes interactive, so look again briefly.
+        for (let attempt = 0; attempt < 10; attempt++) {
+          await joinPage.locator(states.map(state => `[data-testid="${state}"]`).join(", ")).first().waitFor({ state: "visible" });
+          for (const state of states) {
+            if (await joinPage.getByTestId(state).count()) {
+              return { state, text: await joinPage.getByTestId("friend-join").innerText() };
+            }
           }
+          await joinPage.waitForTimeout(200);
         }
         return { state: "none", text: "" };
       } finally {
@@ -6909,6 +6913,7 @@ async function verifyOperatorConsole(browser, results) {
     await search.fill(email);
     await search.press("Enter");
     await page.getByTestId("admin-people-count").getByText(`“${email}”`).waitFor({ state: "visible" });
+    await page.waitForFunction(() => document.querySelector('[data-testid="admin-people"]')?.getAttribute("aria-busy") !== "true");
     return page.getByTestId("admin-person").count();
   };
 

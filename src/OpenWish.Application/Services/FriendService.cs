@@ -19,7 +19,6 @@ public class FriendService(IServiceScopeFactory scopeFactory,
     ILogger<FriendService> logger) : IFriendService
 {
     private const int MaxFriendSuggestions = 20;
-    private const int MaxInvitesPerBatch = 20;
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
     private readonly INotificationService _notificationService = notificationService;
     private readonly IAppEmailSender _emailSender = emailSender;
@@ -582,10 +581,10 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         ArgumentException.ThrowIfNullOrWhiteSpace(senderUserId, nameof(senderUserId));
         ArgumentNullException.ThrowIfNull(emailAddresses);
         var addresses = emailAddresses.ToList();
-        if (addresses.Count > MaxInvitesPerBatch)
+        if (addresses.Count > FriendInviteInput.MaxPerBatch)
         {
             throw new ArgumentException(
-                $"A maximum of {MaxInvitesPerBatch} invitations can be sent at once.", nameof(emailAddresses));
+                $"A maximum of {FriendInviteInput.MaxPerBatch} invitations can be sent at once.", nameof(emailAddresses));
         }
 
         bool allSucceeded = true;

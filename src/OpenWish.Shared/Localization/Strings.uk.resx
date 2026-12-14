@@ -780,6 +780,9 @@
   <data name="Friends.InvalidEmail" xml:space="preserve">
     <value>«{0}» — недійсна електронна адреса. Виправте або видаліть її і надішліть ще раз.</value>
   </data>
+  <data name="Friends.TooManyInvites" xml:space="preserve">
+    <value>За один раз можна запросити щонайбільше {0} людей. Введено адрес: {1}. Приберіть частину й надішліть ще раз.</value>
+  </data>
   <data name="GiftPlan.AmountRemaining" xml:space="preserve">
     <value>Залишилося купити на {0}</value>
   </data>

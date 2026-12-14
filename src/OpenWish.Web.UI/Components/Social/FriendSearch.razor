@@ -134,6 +134,13 @@
                     _errorMessage = UiText.Get("Web.PleaseEnterAtLeastOneValidEmailAddress");
                     return;
                 }
+
+                if (parsed.ExceedsBatchLimit)
+                {
+                    _error = true;
+                    _errorMessage = UiText.Get("Friends.TooManyInvites", FriendInviteInput.MaxPerBatch, emails.Count);
+                    return;
+                }
                 
                 bool result = await FriendService.SendFriendInvitesByEmailAsync(_currentUserId, emails);
                 // Recipients are saved one by one, so a partial batch still changes Sent requests.

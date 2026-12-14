@@ -1609,6 +1609,9 @@ public class InteractiveControlMarkupTests
         Assert.Contains("if (_sendingInvites)", markup, StringComparison.Ordinal);
         Assert.Contains("type=\"button\" @onclick=\"SendEmailInvites\"", markup, StringComparison.Ordinal);
         Assert.Contains("Sign in again to send friend invitations.", markup, StringComparison.Ordinal);
+        var limitCheck = markup.IndexOf("if (parsed.ExceedsBatchLimit)", StringComparison.Ordinal);
+        Assert.InRange(limitCheck, 0, markup.IndexOf("FriendService.SendFriendInvitesByEmailAsync", StringComparison.Ordinal));
+        Assert.Contains("You can invite up to {FriendInviteInput.MaxPerBatch} people at a time. Addresses entered: {emails.Count}.", markup, StringComparison.Ordinal);
         Assert.Contains("Logger.LogError(ex, \"Failed to send friend invitations.\")", markup, StringComparison.Ordinal);
     }
 

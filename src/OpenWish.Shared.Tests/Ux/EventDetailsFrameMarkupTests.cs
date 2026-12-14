@@ -4,7 +4,7 @@ namespace OpenWish.Shared.Tests.Ux;
 
 public class EventDetailsFrameMarkupTests
 {
-    private static readonly string[] _pagePath = ["OpenWish.Web.Client", "Components", "Pages", "Events", "EventDetails.razor"];
+    private static readonly string[] _pagePath = ["OpenWish.Web.UI", "Components", "Pages", "Events", "EventDetails.razor"];
 
     [Fact]
     public void Header_SummarizesBudgetAndHostBeforeSections()
@@ -28,7 +28,6 @@ public class EventDetailsFrameMarkupTests
         var markup = ReadComponent(_pagePath);
 
         Assert.Contains("ex is KeyNotFoundException or UnauthorizedAccessException", markup, StringComparison.Ordinal);
-        Assert.Contains("HttpStatusCode.NotFound or System.Net.HttpStatusCode.Forbidden", markup, StringComparison.Ordinal);
         Assert.Contains("@if (!_isUnavailable)", markup, StringComparison.Ordinal);
         Assert.Contains("@if (!string.IsNullOrWhiteSpace(_loadError))\n        {\n            <div class=\"alert alert-danger\" role=\"alert\">@_loadError</div>",
             markup.ReplaceLineEndings("\n"), StringComparison.Ordinal);

@@ -1,8 +1,6 @@
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpenWish.Application.Models.Configuration;
 using OpenWish.Data.Entities;
 using OpenWish.Shared.Services;
@@ -15,8 +13,6 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddOpenWishWebServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHttpContextAccessor();
-
-        services.TryAddScoped<IWebAssemblyHostEnvironment, ServerHostEnvironment>();
 
         // Register the application-level email sender and the ASP.NET Identity adapter
         services.AddScoped<IEmailSender<ApplicationUser>, IdentityEmailSenderAdapter>();

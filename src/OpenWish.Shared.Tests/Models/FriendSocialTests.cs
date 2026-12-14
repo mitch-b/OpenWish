@@ -27,6 +27,16 @@ public class FriendSocialTests
     }
 
     [Theory]
+    [InlineData(20, false)]
+    [InlineData(21, true)]
+    public void Parse_FlagsBatchesOverTheInviteLimit(int count, bool exceeds)
+    {
+        var text = string.Join(", ", Enumerable.Range(1, count).Select(i => $"friend{i}@example.com"));
+
+        Assert.Equal(exceeds, FriendInviteInput.Parse(text).ExceedsBatchLimit);
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("  ")]
     public void Parse_ReturnsNothingForBlankText(string? text)

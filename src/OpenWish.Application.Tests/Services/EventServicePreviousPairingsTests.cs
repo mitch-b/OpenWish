@@ -20,7 +20,7 @@ public class EventServicePreviousPairingsTests
     [InlineData(false)]
     public async Task Draw_OnlyNamesRecipientsInMessagesWhenGiftBoxRevealIsOff(bool useGiftBoxReveal)
     {
-        var (service, database, recorder) = await CreateServiceAsync(people: 2, avoid: false);
+        var (events, exchange, database, recorder) = await CreateServiceAsync(people: 2, avoid: false);
         await using (var context = Open(database))
         {
             var evt = await context.Events.SingleAsync(e => e.PublicId == "next");
@@ -28,7 +28,7 @@ public class EventServicePreviousPairingsTests
             await context.SaveChangesAsync();
         }
 
-        await service.DrawNamesByPublicIdAsync("next", "u0");
+        await exchange.DrawNamesByPublicIdAsync("next", "u0");
 
         Assert.Equal(2, recorder.DrawnEmails.Count);
         Assert.Equal(2, recorder.DrawnNotifications.Count);
@@ -66,9 +66,9 @@ public class EventServicePreviousPairingsTests
     {
         for (var attempt = 0; attempt < 12; attempt++)
         {
-            var (service, database, _) = await CreateServiceAsync(people: 3, avoid: true);
+            var (_, exchange, database, _) = await CreateServiceAsync(people: 3, avoid: true);
 
-            await service.DrawNamesByPublicIdAsync("next", "u0");
+            await exchange.DrawNamesByPublicIdAsync("next", "u0");
 
             await using var verify = Open(database);
             var drawn = await verify.GiftExchanges.Where(g => g.Event!.PublicId == "next").ToListAsync();
@@ -80,9 +80,9 @@ public class EventServicePreviousPairingsTests
     [Fact]
     public async Task Draw_RefusesToRepeatPastMatchesWhenTheGroupCannotAvoidThem()
     {
-        var (service, database, _) = await CreateServiceAsync(people: 2, avoid: true);
+        var (_, exchange, database, _) = await CreateServiceAsync(people: 2, avoid: true);
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => service.DrawNamesByPublicIdAsync("next", "u0"));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => exchange.DrawNamesByPublicIdAsync("next", "u0"));
 
         Assert.Contains("Allow repeat matches", error.Message);
         await using var verify = Open(database);
@@ -92,10 +92,10 @@ public class EventServicePreviousPairingsTests
     [Fact]
     public async Task Draw_RefusesWhenTheChosenPastExchangeWasReset()
     {
-        var (service, database, _) = await CreateServiceAsync(people: 3, avoid: true);
-        await service.ResetGiftExchangeByPublicIdAsync("previous", "u0");
+        var (_, exchange, database, _) = await CreateServiceAsync(people: 3, avoid: true);
+        await exchange.ResetGiftExchangeByPublicIdAsync("previous", "u0");
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => service.DrawNamesByPublicIdAsync("next", "u0"));
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => exchange.DrawNamesByPublicIdAsync("next", "u0"));
 
         Assert.Contains("reset or deleted", error.Message);
         await using var verify = Open(database);
@@ -105,7 +105,7 @@ public class EventServicePreviousPairingsTests
     [Fact]
     public async Task PastExchangeOptionsIncludeEveryDrawnExchange()
     {
-        var (service, database, _) = await CreateServiceAsync(people: 3, avoid: false);
+        var (_, exchange, database, _) = await CreateServiceAsync(people: 3, avoid: false);
         await using (var seed = Open(database))
         {
             var organizer = await seed.Users.SingleAsync(u => u.Id == "u0");
@@ -121,7 +121,7 @@ public class EventServicePreviousPairingsTests
             await seed.SaveChangesAsync();
         }
 
-        var options = await service.GetPastExchangeOptionsByPublicIdAsync("next", "u0");
+        var options = await exchange.GetPastExchangeOptionsByPublicIdAsync("next", "u0");
 
         Assert.Equal(26, options.Count);
         Assert.Contains(options, o => o.PublicId == "old-24");
@@ -130,40 +130,40 @@ public class EventServicePreviousPairingsTests
     [Fact]
     public async Task OrganizerCanChooseAndClearThePastExchangeToAvoid()
     {
-        var (service, database, _) = await CreateServiceAsync(people: 3, avoid: false);
+        var (events, exchange, _, _) = await CreateServiceAsync(people: 3, avoid: false);
 
-        var options = await service.GetPastExchangeOptionsByPublicIdAsync("next", "u0");
+        var options = await exchange.GetPastExchangeOptionsByPublicIdAsync("next", "u0");
         Assert.Equal("previous", Assert.Single(options).PublicId);
 
-        var saved = await service.SetAvoidedPastExchangeByPublicIdAsync("next", "previous", "u0");
+        var saved = await exchange.SetAvoidedPastExchangeByPublicIdAsync("next", "previous", "u0");
         Assert.Equal("Last year", saved!.Name);
-        var model = await service.GetEventByPublicIdAsync("next", "u0");
+        var model = await events.GetEventByPublicIdAsync("next", "u0");
         Assert.True(model.AvoidsPreviousPairings);
         Assert.Equal("previous", model.AvoidPairingsFromEventPublicId);
 
-        Assert.Null(await service.SetAvoidedPastExchangeByPublicIdAsync("next", null, "u0"));
-        Assert.False((await service.GetEventByPublicIdAsync("next", "u0")).AvoidsPreviousPairings);
+        Assert.Null(await exchange.SetAvoidedPastExchangeByPublicIdAsync("next", null, "u0"));
+        Assert.False((await events.GetEventByPublicIdAsync("next", "u0")).AvoidsPreviousPairings);
     }
 
     [Fact]
     public async Task PastMatchesAreOrganizerOnlyAndLockedAfterTheDraw()
     {
-        var (service, database, _) = await CreateServiceAsync(people: 3, avoid: false);
+        var (_, exchange, _, _) = await CreateServiceAsync(people: 3, avoid: false);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.GetPastExchangeOptionsByPublicIdAsync("next", "u1"));
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.SetAvoidedPastExchangeByPublicIdAsync("next", "previous", "u1"));
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SetAvoidedPastExchangeByPublicIdAsync("next", "next", "u0"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => exchange.GetPastExchangeOptionsByPublicIdAsync("next", "u1"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => exchange.SetAvoidedPastExchangeByPublicIdAsync("next", "previous", "u1"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => exchange.SetAvoidedPastExchangeByPublicIdAsync("next", "next", "u0"));
 
-        await service.DrawNamesByPublicIdAsync("next", "u0");
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SetAvoidedPastExchangeByPublicIdAsync("next", "previous", "u0"));
+        await exchange.DrawNamesByPublicIdAsync("next", "u0");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => exchange.SetAvoidedPastExchangeByPublicIdAsync("next", "previous", "u0"));
     }
 
     [Fact]
     public async Task Draw_WithoutAPastExchangeIgnoresHistory()
     {
-        var (service, database, _) = await CreateServiceAsync(people: 2, avoid: false);
+        var (_, exchange, database, _) = await CreateServiceAsync(people: 2, avoid: false);
 
-        await service.DrawNamesByPublicIdAsync("next", "u0");
+        await exchange.DrawNamesByPublicIdAsync("next", "u0");
 
         await using var verify = Open(database);
         Assert.Equal(2, await verify.GiftExchanges.CountAsync(g => g.Event!.PublicId == "next"));
@@ -172,10 +172,10 @@ public class EventServicePreviousPairingsTests
     [Fact]
     public async Task OrganizerSeesThatPairingsAreAvoided_ButMembersDoNot()
     {
-        var (service, _, _) = await CreateServiceAsync(people: 3, avoid: true);
+        var (events, _, _, _) = await CreateServiceAsync(people: 3, avoid: true);
 
-        Assert.True((await service.GetEventByPublicIdAsync("next", "u0")).AvoidsPreviousPairings);
-        Assert.False((await service.GetEventByPublicIdAsync("next", "u1")).AvoidsPreviousPairings);
+        Assert.True((await events.GetEventByPublicIdAsync("next", "u0")).AvoidsPreviousPairings);
+        Assert.False((await events.GetEventByPublicIdAsync("next", "u1")).AvoidsPreviousPairings);
     }
 
     private static string PreviousReceiver(string giverId) => giverId switch
@@ -188,7 +188,7 @@ public class EventServicePreviousPairingsTests
     private static ApplicationDbContext Open(string database) =>
         new(new DbContextOptionsBuilder<ApplicationDbContext>().UseInMemoryDatabase(database).Options);
 
-    private static async Task<(EventService Service, string Database, InviteRecorder Invites)> CreateServiceAsync(int people, bool avoid)
+    private static async Task<(EventService Events, GiftExchangeService GiftExchange, string Database, InviteRecorder Invites)> CreateServiceAsync(int people, bool avoid)
     {
         var databaseName = Guid.NewGuid().ToString();
         var services = new ServiceCollection();
@@ -220,13 +220,19 @@ public class EventServicePreviousPairingsTests
         }
 
         var invites = new InviteRecorder();
-        var service = new EventService(
+        var events = new EventService(
             provider.GetRequiredService<IServiceScopeFactory>(),
             Recorder<INotificationService>.Create(invites),
             Recorder<IAppEmailSender>.Create(invites),
             Options.Create(new OpenWishSettings { BaseUri = "https://openwish.local" }),
             NullLogger<EventService>.Instance);
-        return (service, databaseName, invites);
+        var exchange = new GiftExchangeService(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            Recorder<INotificationService>.Create(invites),
+            Recorder<IAppEmailSender>.Create(invites),
+            Options.Create(new OpenWishSettings { BaseUri = "https://openwish.local" }),
+            NullLogger<GiftExchangeService>.Instance);
+        return (events, exchange, databaseName, invites);
     }
 
     private sealed class InviteRecorder

@@ -24,7 +24,7 @@ public class EventServiceGiftExchangeTests
             IsAccepted = isAccepted
         };
 
-        var result = EventService.IsEligibleGiftExchangeParticipant(participant);
+        var result = GiftExchangeService.IsEligibleGiftExchangeParticipant(participant);
 
         Assert.Equal(expected, result);
     }
@@ -40,7 +40,7 @@ public class EventServiceGiftExchangeTests
             Deleted = true
         };
 
-        var result = EventService.IsEligibleGiftExchangeParticipant(participant);
+        var result = GiftExchangeService.IsEligibleGiftExchangeParticipant(participant);
 
         Assert.False(result);
     }
@@ -63,7 +63,7 @@ public class EventServiceGiftExchangeTests
             RuleType = "exclusion"
         };
 
-        Assert.True(EventService.PairingRulesMatch(existingRule, requestedRule));
+        Assert.True(GiftExchangeService.PairingRulesMatch(existingRule, requestedRule));
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class EventServiceGiftExchangeTests
             RuleType = "Exclusion"
         };
 
-        Assert.False(EventService.PairingRulesMatch(existingRule, requestedRule));
+        Assert.False(GiftExchangeService.PairingRulesMatch(existingRule, requestedRule));
     }
 
     [Theory]
@@ -109,6 +109,6 @@ public class EventServiceGiftExchangeTests
 
         Assert.Equal(
             expected,
-            EventService.IsInvitationInState(invitation, expectedStatus, expectedAcceptance));
+            EventInvitationService.IsInvitationInState(invitation, expectedStatus, expectedAcceptance));
     }
 }

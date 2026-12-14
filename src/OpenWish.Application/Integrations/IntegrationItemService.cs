@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using OpenWish.Application.Services;
 using OpenWish.Data;
 using OpenWish.Data.Entities;
 using OpenWish.Shared.Integrations;
@@ -10,14 +11,12 @@ namespace OpenWish.Application.Integrations;
 
 public class IntegrationItemService(
     IDbContextFactory<ApplicationDbContext> contextFactory,
-    IWishlistService wishlistService,
     IActivityService activityService,
     ILogger<IntegrationItemService> logger,
     CurrencySettings? currencies = null,
     IProductService? productService = null) : IIntegrationItemService
 {
     private readonly IDbContextFactory<ApplicationDbContext> _contextFactory = contextFactory;
-    private readonly IWishlistService _wishlistService = wishlistService;
     private readonly IActivityService _activityService = activityService;
     private readonly ILogger<IntegrationItemService> _logger = logger;
 
@@ -325,7 +324,8 @@ public class IntegrationItemService(
     private async Task<bool> RemoveAsync(IntegrationCaller caller, WishlistItem item)
     {
         // Reuse the owner's removal so reservations, comments, and reactions are retired consistently.
-        var removed = await _wishlistService.RemoveItemFromWishlistAsync(item.WishlistId, item.Id);
+        var removed = await WishlistItemService.RemoveItemAsync(
+            _contextFactory, _activityService, item.WishlistId, item.Id, userId: null);
         if (removed)
         {
             _logger.LogInformation("Connected app {ClientId} removed an idea for user {UserId}.", caller.ClientId, caller.UserId);

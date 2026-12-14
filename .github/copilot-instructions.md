@@ -88,20 +88,18 @@ PostgreSQL resource and passes its `OpenWish` connection string to
 `OpenWish.Web`.
 
 `OpenWish.Web` is the production host. It owns ASP.NET Core Identity,
-authentication, Razor component rendering, API controllers, TLS/proxy setup,
-and startup migration execution. It registers application services for
-server-rendered components and maps the client assembly for interactive
-WebAssembly.
+authentication, Razor component rendering, TLS/proxy setup, startup migration
+execution, and the controllers for external contracts: the connected-app API
+and OAuth, guest event forms, language selection, and wishlist portability. It
+registers the application services and maps the `OpenWish.Web.UI` components.
 
-`OpenWish.Web.Client` contains the interactive UI and HTTP
-implementations of shared service interfaces. Interactive components live in
-`OpenWish.Web.Client` and use `@rendermode InteractiveServer`, which
-benchmarked fastest (see `.agents/skills/openwish-render-modes`). Keep one
-policy for every interactive root and rerun that benchmark before changing
-it. The client uses the named
-`OpenWish.API` `HttpClient`, whose base address is the hosting application.
+`OpenWish.Web.UI` is a Razor class library holding the interactive UI. Its
+components use `@rendermode InteractiveServer`, the only registered
+interactive render mode, and inject the `OpenWish.Shared` service interfaces,
+which resolve to the `OpenWish.Application` implementations in-process. It
+references only `OpenWish.Shared`.
 
-`OpenWish.Shared` is the server/client boundary: DTOs, request models, and
+`OpenWish.Shared` is the UI/application boundary: DTOs, request models, and
 service interfaces live here. `OpenWish.Application` contains the server-side
 implementations, business rules, entity converters, external product lookup,
 email, and activity logic. `OpenWish.Data` owns `ApplicationDbContext`, EF
@@ -110,11 +108,15 @@ service discovery, resilience, health, logging, and OpenTelemetry defaults.
 
 ## Cross-project conventions
 
-- Add a feature that must work after WebAssembly hydration as a vertical
-  slice: add shared models and an interface in `OpenWish.Shared`, the
-  application implementation and registration in `OpenWish.Application`, a
-  controller in `OpenWish.Web`, and an HTTP implementation plus registration
-  in `OpenWish.Web.Client`. Keep their method signatures and routes aligned.
+- Add a feature as a vertical slice: shared models and an interface in
+  `OpenWish.Shared`, the implementation and registration in
+  `OpenWish.Application`, and components in `OpenWish.Web.UI` that inject the
+  interface. Add a controller only for callers outside the Blazor UI, such as
+  form posts, file downloads, or the connected-app API.
+- Application services are the authorization boundary. Every method that reads
+  or changes user data takes the caller's user ID (components get it from
+  `IUserContextService`) and enforces access itself; components may hide
+  controls, but never rely on that for security.
 - Server application services use `IDbContextFactory<ApplicationDbContext>`;
   create and asynchronously dispose a context within each operation with
   `await using var context = await _contextFactory.CreateDbContextAsync()`.

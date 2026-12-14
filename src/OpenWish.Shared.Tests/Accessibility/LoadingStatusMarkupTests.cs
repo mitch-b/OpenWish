@@ -12,7 +12,7 @@ public partial class LoadingStatusMarkupTests
         var componentDirectories = new[]
         {
             Path.Combine(solutionDirectory, "OpenWish.Web"),
-            Path.Combine(solutionDirectory, "OpenWish.Web.Client")
+            Path.Combine(solutionDirectory, "OpenWish.Web.UI")
         };
         var violations = new List<string>();
 

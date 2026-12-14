@@ -4,6 +4,16 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.27.4] - 2026-12-13
+
+### Changed
+
+- OpenWish no longer ships the unused browser WebAssembly runtime or the
+  internal HTTP API behind it. Pages use the same server connection as before,
+  and every wishlist, event, and friend action is checked where its data is
+  saved. Calendar downloads, guest event links, public wishlist links, data
+  export and import, and the connected-app API keep their addresses.
+
 ## [0.27.3] - 2026-12-12
 
 ### Fixed

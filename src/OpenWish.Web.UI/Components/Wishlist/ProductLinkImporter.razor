@@ -1,0 +1,282 @@
+@using System.Net
+@using OpenWish.Shared.Products
+@using OpenWish.Web.UI.CustomEvents
+@implements IDisposable
+
+@inject IProductService ProductService
+@inject ILogger<ProductLinkImporter> Logger
+
+<div class="product-import" aria-busy="@(_isImporting ? "true" : "false")">
+    <label for="@InputId" class="form-label">@UiText.Get("Web.ProductURL")</label>
+    <div class="product-import-row">
+        <input id="@InputId"
+               class="form-control"
+               type="url"
+               inputmode="url"
+               autocomplete="url"
+               enterkeyhint="go"
+               spellcheck="false"
+               data-product-link-input
+               aria-describedby="@HelpId"
+               placeholder="@Placeholder"
+               value="@ImportUrl"
+               readonly="@_isImporting"
+               disabled="@Disabled"
+               @oninput="UpdateImportUrl"
+               @onkeydown="HandleImportKeyDown"
+               @onopenwishpaste="HandleUrlPaste"
+               @attributes="InputAttributes" />
+        <button class="btn btn-outline-secondary"
+                type="button"
+                @onclick="ImportFromInputAsync"
+                disabled="@(_isImporting || Disabled || string.IsNullOrWhiteSpace(ImportUrl))">
+            @if (_isImporting)
+            {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                <span>@UiText.Get("Web.Importing")</span>
+            }
+            else
+            {
+                <OpenWishIcon Name="download" />
+                <span>@UiText.Get("Web.Import")</span>
+            }
+        </button>
+    </div>
+    <div id="@HelpId" class="form-text">@HelpText</div>
+
+    @if (_isImporting)
+    {
+        <p class="product-import-message is-pending" role="status">
+            <OpenWishIcon Name="search" />
+            <span>@UiText.Get("Product.Lookup", _lookupStoreName)</span>
+        </p>
+    }
+    else if (!string.IsNullOrEmpty(_message))
+    {
+        <p class="product-import-message @MessageClass" role="@(_messageIsError ? "alert" : "status")">
+            <OpenWishIcon Name="@MessageIcon" />
+            <span>@_message</span>
+        </p>
+    }
+
+    @* Wait for interactivity so an image that fails to load is caught and Remove image works. *@
+    @if (RendererInfo.IsInteractive && !string.IsNullOrWhiteSpace(Model.Image) && !_imageFailed)
+    {
+        <div class="product-import-preview">
+            <img src="@Model.Image" alt="" width="64" height="64" loading="lazy" @onerror="HandleImageError" />
+            <div class="product-import-preview-text">
+                <span>@UiText.Get("Web.ProductImage")</span>
+                <button type="button" class="btn btn-link btn-sm" @onclick="RemoveImageAsync" disabled="@(_isImporting || Disabled)">
+                    <OpenWishIcon Name="x-lg" /> @UiText.Get("Web.RemoveImage")
+                </button>
+            </div>
+        </div>
+    }
+</div>
+
+@inject CurrencySettings CurrencyOptions
+
+@code {
+    private const int MaxSharedTextLength = 2000;
+    private static readonly TimeSpan ImportTimeout = TimeSpan.FromSeconds(25);
+
+    [Parameter, EditorRequired] public WishlistItemModel Model { get; set; } = new();
+    [Parameter] public string InputId { get; set; } = "product-url-import";
+    [Parameter] public string Placeholder { get; set; } = UiText.Get("Web.PasteAStoreLink");
+    [Parameter] public string HelpText { get; set; } =
+        UiText.Get("Web.ImportProductHint");
+    [Parameter] public bool Disabled { get; set; }
+
+    /// <summary>@UiText.Get("Web.Whether") <see cref="Model"/> is an idea that has already been saved.</summary>
+    [Parameter] public bool IsSavedItem { get; set; }
+    [Parameter] public bool IsImporting { get; set; }
+    [Parameter] public EventCallback<bool> IsImportingChanged { get; set; }
+    [Parameter] public EventCallback<ProductImportResult> OnImported { get; set; }
+
+    /// <summary>@UiText.Get("Web.ALinkOrTextContainingOneToImportAsSoonAsThe")</summary>
+    [Parameter] public string? InitialLink { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? InputAttributes { get; set; }
+
+    private readonly CancellationTokenSource _disposeCts = new();
+    private bool _isImporting;
+    private string ImportUrl { get; set; } = string.Empty;
+    private string _lookupStoreName = UiText.Get("Web.TheStore");
+    private string? _message;
+    private bool _messageIsError;
+    private bool _messageIsSuccess;
+    private bool _imageFailed;
+    private string? _importedImage;
+    private string HelpId => $"{InputId}-help";
+    private string MessageClass => _messageIsError
+        ? "is-error"
+        : _messageIsSuccess ? "is-success" : "is-info";
+    private string MessageIcon => _messageIsError
+        ? "exclamation-circle"
+        : _messageIsSuccess ? "check-circle" : "info-circle";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !string.IsNullOrWhiteSpace(InitialLink))
+        {
+            await ImportAsync(InitialLink);
+        }
+    }
+
+    /// <summary>@UiText.Get("Web.ImportsProductDetailsFromALinkOrSharedTextFillingOnlyEmpty")</summary>
+    public async Task ImportAsync(string text)
+    {
+        if (_isImporting || Disabled || Model is null || _disposeCts.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (!ProductLink.TryParse(text, out var sharedLink))
+        {
+            ImportUrl = text.Trim();
+            ShowMessage(UiText.Get("Web.EnterACompleteProductLinkThatStartsWithHttpOrHttps"), isError: true);
+            return;
+        }
+
+        var link = ProductLink.Clean(sharedLink.Url);
+        ImportUrl = link.AbsoluteUri;
+        _lookupStoreName = ProductLink.GetStoreName(link);
+        _message = null;
+        // Keep the link on the item before looking it up, so a slow store, timeout, or rate limit can't lose it.
+        var seed = ProductImport.SeedLink(Model, link);
+        await SetImportingAsync(true);
+
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_disposeCts.Token);
+            timeout.CancelAfter(ImportTimeout);
+
+            // Shared text keeps the title a shopping app included, which helps when the store blocks lookups.
+            var lookup = sharedLink.TitleHint is not null && text.Length <= MaxSharedTextLength
+                ? text.Trim()
+                : link.AbsoluteUri;
+            var product = await ProductService.TryScrapeProductFromUrl(lookup, timeout.Token);
+            var imageBefore = Model.Image;
+            var result = ProductImport.Apply(Model, link, product, seed, CurrencyOptions.DefaultCurrency);
+            if (!string.Equals(imageBefore, Model.Image, StringComparison.Ordinal))
+            {
+                _importedImage = Model.Image;
+                _imageFailed = false;
+            }
+
+            ShowMessage(result.Message, isError: false, isSuccess: result.FoundDetails);
+            if (OnImported.HasDelegate)
+            {
+                await OnImported.InvokeAsync(result);
+            }
+        }
+        catch (OperationCanceledException) when (_disposeCts.IsCancellationRequested)
+        {
+            return;
+        }
+        catch (OperationCanceledException ex)
+        {
+            Logger.LogWarning(ex, "Product import timed out for {ProductHost}", link.Host);
+            ShowMessage(UiText.Get("Web.ProductImportTimedOutTheLinkIsStillHereSoYouCan"), isError: true);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            ShowMessage(UiText.Get("Web.YouveLookedUpSeveralLinksQuicklyWaitAFewSecondsThenTry"), isError: true);
+        }
+        catch (HttpRequestException ex)
+        {
+            Logger.LogError(ex, "Failed to import product details from {ProductHost}", link.Host);
+            ShowMessage(UiText.Get("Web.WeCouldntImportProductDetailsTheLinkIsStillHereSoYou"), isError: true);
+        }
+        finally
+        {
+            if (!_disposeCts.IsCancellationRequested)
+            {
+                await SetImportingAsync(false);
+            }
+        }
+    }
+
+    private void UpdateImportUrl(ChangeEventArgs eventArgs)
+    {
+        if (_isImporting)
+        {
+            return;
+        }
+
+        ImportUrl = eventArgs.Value?.ToString() ?? string.Empty;
+    }
+
+    private Task ImportFromInputAsync() =>
+        string.IsNullOrWhiteSpace(ImportUrl) ? Task.CompletedTask : ImportAsync(ImportUrl);
+
+    private async Task HandleImportKeyDown(KeyboardEventArgs eventArgs)
+    {
+        if (eventArgs.Key == "Enter" && !eventArgs.IsComposing)
+        {
+            await ImportFromInputAsync();
+        }
+    }
+
+    private async Task HandleUrlPaste(OpenWishPasteEventArgs eventArgs)
+    {
+        // app.js stops the browser's own paste only when the text contains a link, so plain text pastes normally.
+        if (_isImporting || Disabled || !ProductLink.ContainsWebAddress(eventArgs.PastedData))
+        {
+            return;
+        }
+
+        await ImportAsync(eventArgs.PastedData!);
+    }
+
+    private async Task RemoveImageAsync()
+    {
+        Model.Image = null;
+        _importedImage = null;
+        _imageFailed = false;
+        await NotifyChangedAsync();
+    }
+
+    private async Task HandleImageError()
+    {
+        _imageFailed = true;
+        // A new item's image came from a capture or import, so drop it if the browser can't show it.
+        // A saved item keeps its image unless this importer just replaced it.
+        var isNewItem = !IsSavedItem;
+        var importedHere = _importedImage is not null && string.Equals(_importedImage, Model.Image, StringComparison.Ordinal);
+        if (isNewItem || importedHere)
+        {
+            Model.Image = null;
+            _importedImage = null;
+            _imageFailed = false;
+            await NotifyChangedAsync();
+        }
+    }
+
+    private void ShowMessage(string message, bool isError, bool isSuccess = false)
+    {
+        _message = message;
+        _messageIsError = isError;
+        _messageIsSuccess = isSuccess;
+    }
+
+    private async Task SetImportingAsync(bool isImporting)
+    {
+        _isImporting = isImporting;
+        StateHasChanged();
+        if (IsImportingChanged.HasDelegate)
+        {
+            await IsImportingChanged.InvokeAsync(isImporting);
+        }
+    }
+
+    private Task NotifyChangedAsync() =>
+        IsImportingChanged.HasDelegate ? IsImportingChanged.InvokeAsync(_isImporting) : Task.CompletedTask;
+
+    public void Dispose()
+    {
+        _disposeCts.Cancel();
+        _disposeCts.Dispose();
+    }
+}

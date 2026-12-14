@@ -14,7 +14,7 @@ public sealed record SharedProductLink(Uri Url, string? TitleHint);
 
 /// <summary>
 /// Pure helpers for turning whatever a person pasted or shared into a clean product link.
-/// These run on both the server and the WebAssembly client, so they never touch the network.
+/// They never touch the network.
 /// </summary>
 public static partial class ProductLink
 {

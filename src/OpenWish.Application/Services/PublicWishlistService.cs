@@ -103,7 +103,7 @@ public sealed class PublicWishlistService(IDbContextFactory<ApplicationDbContext
             .SingleOrDefaultAsync();
         var item = itemId is null
             ? null
-            : await WishlistService.GetWishlistItemForUpdateAsync(context, wishlist.Id, itemId.Value);
+            : await WishlistAccess.GetWishlistItemForUpdateAsync(context, wishlist.Id, itemId.Value);
         if (item is null || item.Deleted || item.IsPrivate || item.IsHiddenFromOwner ||
             item.ReceivedOn is not null || item.ArchivedOn is not null)
         {

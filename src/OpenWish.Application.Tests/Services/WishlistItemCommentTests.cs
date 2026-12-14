@@ -16,7 +16,7 @@ public class WishlistItemCommentTests
     {
         var factory = CreateFactory();
         string wishlistPublicId;
-        int itemId;
+        string itemId;
 
         await using (var context = factory.CreateDbContext())
         {
@@ -37,11 +37,11 @@ public class WishlistItemCommentTests
 
             await context.SaveChangesAsync();
             wishlistPublicId = wishlist.PublicId;
-            itemId = item.Id;
+            itemId = item.PublicId;
         }
 
         var service = CreateService(factory);
-        var comment = await service.AddCommentToItemByPublicIdAsync(
+        var comment = await service.Comments.AddCommentToItemByPublicIdAsync(
             wishlistPublicId,
             itemId,
             "commenter",
@@ -57,7 +57,7 @@ public class WishlistItemCommentTests
     {
         var factory = CreateFactory();
         string wishlistPublicId;
-        int itemId;
+        string itemId;
 
         await using (var context = factory.CreateDbContext())
         {
@@ -78,20 +78,20 @@ public class WishlistItemCommentTests
 
             await context.SaveChangesAsync();
             wishlistPublicId = wishlist.PublicId;
-            itemId = item.Id;
+            itemId = item.PublicId;
         }
 
         var service = CreateService(factory);
-        var comments = await service.GetItemCommentsByPublicIdAsync(wishlistPublicId, itemId, "owner");
+        var comments = await service.Comments.GetItemCommentsByPublicIdAsync(wishlistPublicId, itemId, "owner");
 
         Assert.Equal(2, comments.Count());
     }
 
     [Fact]
-    public async Task RemoveItemCommentAsync_SoftDeletesComment()
+    public async Task RemoveItemCommentByPublicIdAsync_SoftDeletesComment()
     {
         var factory = CreateFactory();
-        int commentId;
+        string commentId;
 
         await using (var context = factory.CreateDbContext())
         {
@@ -115,24 +115,24 @@ public class WishlistItemCommentTests
             context.ItemComments.Add(comment);
 
             await context.SaveChangesAsync();
-            commentId = comment.Id;
+            commentId = comment.PublicId;
         }
 
         var service = CreateService(factory);
-        var result = await service.RemoveItemCommentAsync(commentId, "commenter");
+        var result = await service.Comments.RemoveItemCommentByPublicIdAsync(commentId, "commenter");
 
         Assert.True(result);
 
         await using var verifyContext = factory.CreateDbContext();
-        var deleted = await verifyContext.ItemComments.IgnoreQueryFilters().FirstAsync(c => c.Id == commentId);
+        var deleted = await verifyContext.ItemComments.IgnoreQueryFilters().FirstAsync(c => c.PublicId == commentId);
         Assert.True(deleted.Deleted);
     }
 
     [Fact]
-    public async Task RemoveItemCommentAsync_RejectsAlreadyDeletedComment()
+    public async Task RemoveItemCommentByPublicIdAsync_RejectsAlreadyDeletedComment()
     {
         var factory = CreateFactory();
-        int commentId;
+        string commentId;
 
         await using (var context = factory.CreateDbContext())
         {
@@ -157,20 +157,20 @@ public class WishlistItemCommentTests
             context.ItemComments.Add(comment);
 
             await context.SaveChangesAsync();
-            commentId = comment.Id;
+            commentId = comment.PublicId;
         }
 
         var service = CreateService(factory);
-        var result = await service.RemoveItemCommentAsync(commentId, "commenter");
+        var result = await service.Comments.RemoveItemCommentByPublicIdAsync(commentId, "commenter");
 
         Assert.False(result);
     }
 
     [Fact]
-    public async Task RemoveItemCommentAsync_PermitsWishlistOwnerDeletion()
+    public async Task RemoveItemCommentByPublicIdAsync_PermitsWishlistOwnerDeletion()
     {
         var factory = CreateFactory();
-        int commentId;
+        string commentId;
 
         await using (var context = factory.CreateDbContext())
         {
@@ -194,16 +194,16 @@ public class WishlistItemCommentTests
             context.ItemComments.Add(comment);
 
             await context.SaveChangesAsync();
-            commentId = comment.Id;
+            commentId = comment.PublicId;
         }
 
         var service = CreateService(factory);
-        var result = await service.RemoveItemCommentAsync(commentId, "owner");
+        var result = await service.Comments.RemoveItemCommentByPublicIdAsync(commentId, "owner");
 
         Assert.True(result);
 
         await using var verifyContext = factory.CreateDbContext();
-        var deleted = await verifyContext.ItemComments.IgnoreQueryFilters().FirstAsync(c => c.Id == commentId);
+        var deleted = await verifyContext.ItemComments.IgnoreQueryFilters().FirstAsync(c => c.PublicId == commentId);
         Assert.True(deleted.Deleted);
     }
 
@@ -232,15 +232,15 @@ public class WishlistItemCommentTests
         }
 
         var service = CreateService(factory);
-        var added = await service.AddCommentToItemByPublicIdAsync(wishlistPublicId, itemPublicId, "commenter", "Great pick");
-        var comment = Assert.Single(await service.GetItemCommentsByPublicIdAsync(wishlistPublicId, itemPublicId, "commenter"));
+        var added = await service.Comments.AddCommentToItemByPublicIdAsync(wishlistPublicId, itemPublicId, "commenter", "Great pick");
+        var comment = Assert.Single(await service.Comments.GetItemCommentsByPublicIdAsync(wishlistPublicId, itemPublicId, "commenter"));
         Assert.Equal(added.PublicId, comment.PublicId);
 
-        Assert.False(await service.RemoveItemCommentByPublicIdAsync(comment.PublicId, "stranger"));
-        Assert.False(await service.RemoveItemCommentByPublicIdAsync("missing", "commenter"));
-        Assert.True(await service.RemoveItemCommentByPublicIdAsync(comment.PublicId, "commenter"));
-        Assert.Empty(await service.GetItemCommentsByPublicIdAsync(wishlistPublicId, itemPublicId, "commenter"));
-        Assert.False(await service.RemoveItemCommentByPublicIdAsync(comment.PublicId, "commenter"));
+        Assert.False(await service.Comments.RemoveItemCommentByPublicIdAsync(comment.PublicId, "stranger"));
+        Assert.False(await service.Comments.RemoveItemCommentByPublicIdAsync("missing", "commenter"));
+        Assert.True(await service.Comments.RemoveItemCommentByPublicIdAsync(comment.PublicId, "commenter"));
+        Assert.Empty(await service.Comments.GetItemCommentsByPublicIdAsync(wishlistPublicId, itemPublicId, "commenter"));
+        Assert.False(await service.Comments.RemoveItemCommentByPublicIdAsync(comment.PublicId, "commenter"));
     }
 
     [Fact]
@@ -273,28 +273,28 @@ public class WishlistItemCommentTests
 
         var service = CreateService(factory);
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            service.GetItemCommentsByPublicIdAsync(wishlistPublicId, privatePublicId, "shopper"));
+            service.Comments.GetItemCommentsByPublicIdAsync(wishlistPublicId, privatePublicId, "shopper"));
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            service.AddCommentToItemByPublicIdAsync(wishlistPublicId, privatePublicId, "shopper", "Hi"));
+            service.Comments.AddCommentToItemByPublicIdAsync(wishlistPublicId, privatePublicId, "shopper", "Hi"));
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            service.ReserveItemByPublicIdAsync(wishlistPublicId, privatePublicId, "shopper"));
+            service.Reservations.ReserveItemByPublicIdAsync(wishlistPublicId, privatePublicId, "shopper"));
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            service.GetItemReservationByPublicIdAsync(wishlistPublicId, privatePublicId, "shopper"));
+            service.Reservations.GetItemReservationByPublicIdAsync(wishlistPublicId, privatePublicId, "shopper"));
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            service.GetItemCommentsByPublicIdAsync(wishlistPublicId, surprisePublicId, "owner"));
+            service.Comments.GetItemCommentsByPublicIdAsync(wishlistPublicId, surprisePublicId, "owner"));
 
-        Assert.Empty(await service.GetItemCommentsByPublicIdAsync(wishlistPublicId, privatePublicId, "owner"));
-        Assert.True(await service.ReserveItemByPublicIdAsync(wishlistPublicId, surprisePublicId, "shopper"));
+        Assert.Empty(await service.Comments.GetItemCommentsByPublicIdAsync(wishlistPublicId, privatePublicId, "owner"));
+        Assert.True(await service.Reservations.ReserveItemByPublicIdAsync(wishlistPublicId, surprisePublicId, "shopper"));
 
         // A caller without list access (for example after access is revoked) can't reach any item.
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            service.GetItemCommentsByPublicIdAsync(wishlistPublicId, visiblePublicId, "stranger"));
+            service.Comments.GetItemCommentsByPublicIdAsync(wishlistPublicId, visiblePublicId, "stranger"));
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            service.AddCommentToItemByPublicIdAsync(wishlistPublicId, visiblePublicId, "stranger", "Hi"));
+            service.Comments.AddCommentToItemByPublicIdAsync(wishlistPublicId, visiblePublicId, "stranger", "Hi"));
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            service.ReserveItemByPublicIdAsync(wishlistPublicId, visiblePublicId, "stranger"));
+            service.Reservations.ReserveItemByPublicIdAsync(wishlistPublicId, visiblePublicId, "stranger"));
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            service.GetItemReservationByPublicIdAsync(wishlistPublicId, visiblePublicId, "stranger"));
+            service.Reservations.GetItemReservationByPublicIdAsync(wishlistPublicId, visiblePublicId, "stranger"));
     }
 
     private static TestDbContextFactory CreateFactory() =>
@@ -302,10 +302,8 @@ public class WishlistItemCommentTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static WishlistService CreateService(TestDbContextFactory factory) =>
-        new(factory,
-            new NoOpActivityService(),
-            NullLogger<WishlistService>.Instance);
+    private static WishlistTestServices CreateService(TestDbContextFactory factory) =>
+        new(factory, new NoOpActivityService());
 
     private sealed class TestDbContextFactory(DbContextOptions<ApplicationDbContext> options)
         : IDbContextFactory<ApplicationDbContext>

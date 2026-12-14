@@ -1,4 +1,4 @@
-const uiPath = /^src\/OpenWish\.Web(?:\.Client)?\/.+\.(?:razor(?:\.cs)?|cshtml(?:\.cs)?|css|scss|js|mjs|ts|tsx|resx|svg|png|jpe?g|webp|gif|woff2?)$/i;
+const uiPath = /^src\/OpenWish\.Web(?:\.UI)?\/.+\.(?:razor(?:\.cs)?|cshtml(?:\.cs)?|css|scss|js|mjs|ts|tsx|resx|svg|png|jpe?g|webp|gif|woff2?)$/i;
 const hostedImage = /!\[[^\]\r\n]+\]\(https:\/\/github\.com\/user-attachments\/assets\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\s+"[^"\r\n]*")?\)/i;
 
 function validateScreenshots(files, body) {

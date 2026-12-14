@@ -1,0 +1,1014 @@
+@attribute [Authorize]
+@page "/wishlists/{WishlistId}"
+
+@using OpenWish.Shared.Extensions
+@using OpenWish.Shared.Products
+@using OpenWish.Shared.RequestModels
+@using OpenWish.Shared.Services
+@using OpenWish.Web.UI.Components.Wishlist
+
+@inject IUserContextService UserContextService
+@inject IWishlistService WishlistService
+@inject IWishlistItemService WishlistItemService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+@inject CurrencySettings CurrencyOptions
+@inject ILogger<WishlistDetails> Logger
+
+@implements IAsyncDisposable
+@rendermode InteractiveServer
+
+<PageTitle>@(_wishlist?.Name ?? "Wishlist")</PageTitle>
+
+@if (_wishlist == null)
+{
+    <div class="loading-container">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">@UiText.Get("Web.LoadingWishlist")</span>
+        </div>
+        <p>@UiText.Get("Web.LoadingWishlist")</p>
+    </div>
+}
+else
+{
+    <div class="wishlist-hero">
+        <div class="hero-content">
+            <div class="hero-title">
+                @if (!string.IsNullOrEmpty(_wishlist.Icon))
+                {
+                    <span class="hero-icon">@_wishlist.Icon</span>
+                }
+                <div class="hero-heading">
+                    <h1>@_wishlist.Name</h1>
+                    @if (OwnerSubtitle is { } ownerName)
+                    {
+                        <p class="hero-owner" data-testid="wishlist-owner">
+                            <OpenWishIcon Name="person-circle" /> <span>@UiText.Get("Wishlist.OwnersList", ownerName)</span>
+                        </p>
+                    }
+                </div>
+            </div>
+            <div class="hero-context">
+                @if (_wishlist.IsCollaborative)
+                {
+                    <span class="badge badge-collaborative">
+                        <OpenWishIcon Name="people-fill" /> @UiText.Get("Web.Collaborative")
+                    </span>
+                }
+                @if (_wishlist is { IsPublicByLink: true, IsArchived: false })
+                {
+                    <span class="badge badge-private"><OpenWishIcon Name="globe" /> @UiText.Get("PublicWishlist.Visibility")</span>
+                }
+                else if (_wishlist.IsPrivate)
+                {
+                    <span class="badge badge-private"><OpenWishIcon Name="lock" /> @UiText.Get("Web.OnlyYouCanSeeThisList")</span>
+                }
+            </div>
+        </div>
+        <div class="hero-actions">
+            @if (_canEdit)
+            {
+                <button id="add-wishlist-item"
+                        class="fab"
+                        type="button"
+                        @onclick="ShowAddItemModal">
+                    <OpenWishIcon Name="plus-lg" />
+                    <span class="fab-label">@UiText.Get("Web.AddItem")</span>
+                </button>
+            }
+            <div class="hero-tools" role="group" aria-label="@UiText.Get("Web.ShareAndExport")">
+                <button id="copy-wishlist-link" class="btn btn-outline-secondary hero-tool" type="button" @onclick="ShareWishlist">
+                    <OpenWishIcon Name="@(_linkCopied ? "check-lg" : "share")" />
+                    <span class="btn-text">@(_linkCopied ? UiText.Get("Web.LinkCopied") : CanSharePublicLink ? UiText.Get("PublicWishlist.CopyLink") : UiText.Get("Web.CopyLink"))</span>
+                    <span class="btn-short" aria-hidden="true">@(_linkCopied ? UiText.Get("Wishlist.CopiedShort") : UiText.Get("Wishlist.LinkShort"))</span>
+                </button>
+                @if (_items is { Count: > 0 })
+                {
+                    <button id="copy-wishlist-text" class="btn btn-outline-secondary hero-tool" type="button" @onclick="CopyWishlistText">
+                        <OpenWishIcon Name="@(_textCopied ? "check-lg" : "clipboard")" />
+                        <span class="btn-text">@(_textCopied ? UiText.Get("Web.ListCopied") : UiText.Get("Web.CopyAsText"))</span>
+                        <span class="btn-short" aria-hidden="true">@(_textCopied ? UiText.Get("Wishlist.CopiedShort") : UiText.Get("Wishlist.TextShort"))</span>
+                    </button>
+                    <button id="print-wishlist" class="btn btn-outline-secondary hero-tool" type="button" @onclick="PrintWishlist">
+                        <OpenWishIcon Name="list-check" />
+                        <span class="btn-text">@UiText.Get("Web.Print")</span>
+                        <span class="btn-short" aria-hidden="true">@UiText.Get("Web.Print")</span>
+                    </button>
+                    <button id="download-wishlist-csv" class="btn btn-outline-secondary hero-tool" type="button"
+                            disabled="@(!RendererInfo.IsInteractive)" @onclick="DownloadWishlistCsv">
+                        <OpenWishIcon Name="download" />
+                        <span class="btn-text">@UiText.Get("Web.DownloadCSV")</span>
+                        <span class="btn-short" aria-hidden="true">CSV</span>
+                    </button>
+                }
+                @if (_isOwner)
+                {
+                    <a href="/wishlists/@WishlistId/manage" class="btn btn-outline-secondary hero-tool">
+                        <OpenWishIcon Name="gear" />
+                        <span class="btn-text">@UiText.Get("Web.ManageList")</span>
+                        <span class="btn-short" aria-hidden="true">@UiText.Get("Web.Manage")</span>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (_canEdit && _items.Count > 0)
+    {
+        <p class="paste-hint">
+            <OpenWishIcon Name="clipboard" />
+            <span>@UiText.Get("Web.HaveAProductLinkPasteItAnywhereOnThisPageToAdd")</span>
+        </p>
+    }
+
+    @if (_wishlist.Event != null)
+    {
+        <div class="event-indicator">
+            <a href="/events/@_wishlist.Event.PublicId" class="event-link" aria-label="@UiText.Get("Web.ViewNamedEvent", _wishlist.Event.Name)">
+                <span class="event-icon" aria-hidden="true"><OpenWishIcon Name="calendar-event" /></span>
+                <div class="event-info">
+                    <span class="event-label">@UiText.Get("Web.PartOfEvent")</span>
+                    <span class="event-name">@_wishlist.Event.Name</span>
+                </div>
+                <OpenWishIcon Name="chevron-right" Class="event-chevron" />
+            </a>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(FeedbackMessage))
+    {
+        <div class="alert @(_feedbackIsError ? "alert-danger" : "alert-success") alert-dismissible feedback-banner mt-2" role="alert">
+            @FeedbackMessage
+            @if (FeedbackMessage == _hiddenItemFeedback && HasActiveFilters)
+            {
+                <button type="button" class="btn btn-link alert-link p-0 ms-2 align-baseline" @onclick="ShowAllAfterHiddenItem">@UiText.Get("Web.ShowAllIdeas")</button>
+            }
+            <button type="button" class="btn-close" aria-label="@UiText.Get("Web.Close")" @onclick="DismissFeedback"></button>
+        </div>
+    }
+
+    @if (!_isOwner && _wishlist is not null && !string.IsNullOrEmpty(_currentUserId))
+    {
+        <GiftProfilePanel WishlistPublicId="@_wishlist.PublicId" ViewerId="@_currentUserId" />
+    }
+
+    @* Stats, search and view controls have nothing to act on until the list has an idea. *@
+    @if (_items.Count > 0)
+    {
+        <div class="stats-dashboard">
+            <div class="stat-card">
+                <div class="stat-icon"><OpenWishIcon Name="box-seam" /></div>
+                <div class="stat-content">
+                    <div class="stat-value">@_items.Count</div>
+                    <div class="stat-label">@UiText.Plural("Wishlist.ItemLabel", _items.Count)</div>
+                </div>
+            </div>
+            @if (!_isOwner)
+            {
+                <div class="stat-card">
+                    <div class="stat-icon"><OpenWishIcon Name="check-circle" /></div>
+                    <div class="stat-content">
+                        <div class="stat-value">@GetReservedCount()</div>
+                        <div class="stat-label">@UiText.Get("Web.Reserved")</div>
+                    </div>
+                </div>
+                <button class="stat-card stat-action"
+                        type="button"
+                        aria-label="@UiText.Get("Web.ShowItemsReservedByYou")"
+                        aria-pressed="@(_statusFilters.Contains("mine") ? "true" : "false")"
+                        @onclick='() => ToggleFilter(_statusFilters, "mine")'>
+                    <div class="stat-icon"><OpenWishIcon Name="gift" /></div>
+                    <div class="stat-content">
+                        <div class="stat-value">@GetMyReservedCount()</div>
+                        <div class="stat-label">@UiText.Get("Web.ReservedByYou")</div>
+                    </div>
+                </button>
+            }
+            <button class="stat-card stat-action"
+                    type="button"
+                    aria-label="@UiText.Get("Web.ShowItemsWithComments")"
+                    @onclick="FocusCommentsAsync">
+                <div class="stat-icon"><OpenWishIcon Name="chat" /></div>
+                <div class="stat-content">
+                    <div class="stat-value">@GetCommentCount()</div>
+                    <div class="stat-label">@UiText.Plural("Wishlist.CommentLabel", GetCommentCount())</div>
+                </div>
+            </button>
+        </div>
+
+        <div class="search-filter-bar">
+            <div class="search-container">
+                <OpenWishIcon Name="search" Class="search-icon" />
+                <label for="wishlist-item-search" class="visually-hidden">@UiText.Get("Web.SearchWishlistItems")</label>
+                <input id="wishlist-item-search"
+                       type="search"
+                       class="search-input"
+                       placeholder="@UiText.Get("Web.SearchIdeas")"
+                       aria-controls="wishlist-items"
+                       @bind="SearchQuery"
+                       @bind:event="oninput"
+                       @bind:after="ApplyFiltersAndSort"
+                       @onkeydown="HandleSearchKeyDown" />
+                @if (!string.IsNullOrEmpty(SearchQuery))
+                {
+                    <button class="search-clear"
+                            type="button"
+                            aria-label="@UiText.Get("Web.ClearWishlistItemSearch")"
+                            @onclick="ClearSearch">
+                        <OpenWishIcon Name="x-lg" />
+                    </button>
+                }
+            </div>
+
+            <button class="btn btn-filter @(_showFilters ? "active" : "")"
+                    type="button"
+                    aria-expanded="@(_showFilters ? "true" : "false")"
+                    aria-controls="wishlist-filters"
+                    @onclick="ToggleFilters">
+                <OpenWishIcon Name="funnel" />
+                <span class="btn-text">@UiText.Get("Web.Filters")</span>
+                @if (GetActiveFilterCount() > 0)
+                {
+                    <span class="filter-count">@GetActiveFilterCount()</span>
+                }
+            </button>
+
+            <div class="btn-group view-toggle" role="group" aria-label="@UiText.Get("Web.WishlistView")">
+                <button type="button"
+                        class="btn @(ViewMode == "grid" ? "active" : "")"
+                        aria-label="@UiText.Get("Web.GridView")"
+                        aria-pressed="@(ViewMode == "grid" ? "true" : "false")"
+                        aria-controls="wishlist-items"
+                        disabled="@(!RendererInfo.IsInteractive)"
+                        @onclick="@(() => SetViewMode("grid"))">
+                    <OpenWishIcon Name="grid-3x3-gap" />
+                </button>
+                <button type="button"
+                        class="btn @(ViewMode == "list" ? "active" : "")"
+                        aria-label="@UiText.Get("Web.ListView")"
+                        aria-pressed="@(ViewMode == "list" ? "true" : "false")"
+                        aria-controls="wishlist-items"
+                        disabled="@(!RendererInfo.IsInteractive)"
+                        @onclick="@(() => SetViewMode("list"))">
+                    <OpenWishIcon Name="list-ul" />
+                </button>
+            </div>
+        </div>
+    }
+    <p class="visually-hidden" role="status" aria-live="polite">@FilteredItemCountMessage</p>
+    @if (HasActiveFilters)
+    {
+        <section class="applied-filters" aria-labelledby="applied-filters-title">
+            <div class="applied-filters-heading">
+                <div>
+                    <h2 id="applied-filters-title" tabindex="-1" @ref="_appliedFiltersHeading">@UiText.Get("Web.ShowingAFilteredView")</h2>
+                    <p>@FilteredItemCountMessage</p>
+                </div>
+                <button class="btn btn-outline-secondary" type="button" @onclick="ClearAllFilters">
+                    <OpenWishIcon Name="x-circle" /> @UiText.Get("Web.ClearAll")
+                </button>
+            </div>
+            <div class="applied-filter-list" aria-label="@UiText.Get("Web.ActiveFilters")">
+                @if (!string.IsNullOrWhiteSpace(SearchQuery))
+                {
+                    <button class="applied-filter" type="button" @onclick="ClearSearch">
+                        @UiText.Get("Web.Search") @SearchQuery <OpenWishIcon Name="x-lg" />
+                        <span class="visually-hidden">@UiText.Get("Web.RemoveSearchFilter")</span>
+                    </button>
+                }
+                @foreach (var priority in _priorityFilters.Order())
+                {
+                    <button class="applied-filter" type="button" @onclick="@(() => ToggleFilter(_priorityFilters, priority))">
+                        @UiText.Get("Web.Priority") @GetPriorityText(int.Parse(priority)) <OpenWishIcon Name="x-lg" />
+                        <span class="visually-hidden">@UiText.Get("Web.RemovePriorityFilter")</span>
+                    </button>
+                }
+                @foreach (var status in _statusFilters.Order())
+                {
+                    <button class="applied-filter" type="button" @onclick="@(() => ToggleFilter(_statusFilters, status))">
+                        @GetStatusFilterLabel(status) <OpenWishIcon Name="x-lg" />
+                        <span class="visually-hidden">@UiText.Get("Web.RemoveStatusFilter")</span>
+                    </button>
+                }
+                @if (MinPrice > 0 || MaxPrice < PriceCeiling)
+                {
+                    <button class="applied-filter" type="button" @onclick="ClearPriceRange">
+                        @UiText.Get("Web.Price") @GetPriceRangeLabel() <OpenWishIcon Name="x-lg" />
+                        <span class="visually-hidden">@UiText.Get("Web.RemovePriceFilter")</span>
+                    </button>
+                }
+                @if (BudgetFilterActive)
+                {
+                    <button class="applied-filter" type="button" @onclick="ToggleBudgetFilter">
+                        @UiText.Get("Web.WithinBudget") <OpenWishIcon Name="x-lg" />
+                        <span class="visually-hidden">@UiText.Get("Web.RemoveBudgetFilter")</span>
+                    </button>
+                }
+            </div>
+        </section>
+    }
+    @if (_isOwner)
+    {
+        <p id="wishlist-ranking-help" class="ranking-help @(CanReorder ? "visually-hidden" : string.Empty)" role="status">
+            @if (CanReorder)
+            {
+                <span>@UiText.Get("Web.UseTheMostWantedAndMoveControlsToOrganizeYourIdeasPinned")</span>
+            }
+            else
+            {
+                <span>@UiText.Get("Web.ChooseOwnerOrderAndClearFiltersToRearrangeIdeas")</span>
+            }
+        </p>
+    }
+
+    @if (_isOwner && !string.IsNullOrEmpty(_currentUserId) && _items.Count > 0)
+    {
+        <WishlistOrganizePanel WishlistId="@WishlistId"
+                               CurrentUserId="@_currentUserId"
+                               Items="@(_items.Where(item => !item.IsHiddenFromOwner).ToList())"
+                               OnChanged="@HandleOrganizeChangedAsync" />
+    }
+
+    @if (HasBudget)
+    {
+        <section class="budget-guide" aria-labelledby="budget-guide-title">
+            <div>
+                <h2 id="budget-guide-title">@UiText.Get("Wishlist.ShoppingBudget", BudgetDisplay)</h2>
+                @if (PricedItemCount == 0)
+                {
+                    <p>@(_items.Any(item => item.Price.HasValue)
+                        ? UiText.Get("Money.NoPricesInBudgetCurrency", BudgetCurrency)
+                        : UiText.Get("Web.NoIdeasHaveAPriceYetAddPricesToCompareThemWith"))</p>
+                }
+                else
+                {
+                    <p>@UiText.Plural("Wishlist.IdeasInBudget", PricedItemCount, WithinBudgetItemCount, PricedItemCount)</p>
+                }
+            </div>
+            <button id="wishlist-budget-filter"
+                    class="btn @(BudgetFilterActive ? "btn-primary" : "btn-outline-primary")"
+                    type="button"
+                    disabled="@(PricedItemCount == 0)"
+                    aria-pressed="@(BudgetFilterActive ? "true" : "false")"
+                    aria-controls="wishlist-items"
+                    @onclick="ToggleBudgetFilter">
+                <OpenWishIcon Name="currency-dollar" />
+                <span>@(BudgetFilterActive ? UiText.Get("Web.ShowingWithinBudget") : UiText.Get("Web.ShowWithinBudget"))</span>
+            </button>
+        </section>
+    }
+
+    @if (_showFilters)
+    {
+        <div id="wishlist-filters" class="filter-panel">
+            <div class="filter-section" role="group" aria-labelledby="priority-filter-label">
+                <span id="priority-filter-label" class="filter-label">@UiText.Get("Web.Priority2")</span>
+                <div class="filter-chips">
+                    <button type="button"
+                            class="filter-chip @(_priorityFilters.Contains("1") ? "active" : "")"
+                            aria-pressed="@(_priorityFilters.Contains("1") ? "true" : "false")"
+                            @onclick='() => ToggleFilter(_priorityFilters, "1")'>
+                        <span class="priority-dot high" aria-hidden="true"></span> @UiText.Get("Web.High")
+                    </button>
+                    <button type="button"
+                            class="filter-chip @(_priorityFilters.Contains("2") ? "active" : "")"
+                            aria-pressed="@(_priorityFilters.Contains("2") ? "true" : "false")"
+                            @onclick='() => ToggleFilter(_priorityFilters, "2")'>
+                        <span class="priority-dot medium" aria-hidden="true"></span> @UiText.Get("Web.Medium")
+                    </button>
+                    <button type="button"
+                            class="filter-chip @(_priorityFilters.Contains("3") ? "active" : "")"
+                            aria-pressed="@(_priorityFilters.Contains("3") ? "true" : "false")"
+                            @onclick='() => ToggleFilter(_priorityFilters, "3")'>
+                        <span class="priority-dot low" aria-hidden="true"></span> @UiText.Get("Web.Low")
+                    </button>
+                </div>
+            </div>
+
+            <div class="filter-section" role="group" aria-labelledby="status-filter-label">
+                <span id="status-filter-label" class="filter-label">@UiText.Get("Web.Status")</span>
+                <div class="filter-chips">
+                    @if (!_isOwner)
+                    {
+                        <button type="button"
+                                class="filter-chip @(_statusFilters.Contains("reserved") ? "active" : "")"
+                                aria-pressed="@(_statusFilters.Contains("reserved") ? "true" : "false")"
+                                @onclick='() => ToggleFilter(_statusFilters, "reserved")'>
+                            <OpenWishIcon Name="check-circle" /> @UiText.Get("Web.Reserved")
+                        </button>
+                        <button type="button"
+                                class="filter-chip @(_statusFilters.Contains("unreserved") ? "active" : "")"
+                                aria-pressed="@(_statusFilters.Contains("unreserved") ? "true" : "false")"
+                                @onclick='() => ToggleFilter(_statusFilters, "unreserved")'>
+                            <OpenWishIcon Name="circle" /> @UiText.Get("Web.Available")
+                        </button>
+                        <button type="button"
+                                class="filter-chip @(_statusFilters.Contains("mine") ? "active" : "")"
+                                aria-pressed="@(_statusFilters.Contains("mine") ? "true" : "false")"
+                                @onclick='() => ToggleFilter(_statusFilters, "mine")'>
+                            <OpenWishIcon Name="gift" /> @UiText.Get("Web.ReservedByYou")
+                        </button>
+                    }
+                    <button type="button"
+                            class="filter-chip @(_statusFilters.Contains("commented") ? "active" : "")"
+                            aria-pressed="@(_statusFilters.Contains("commented") ? "true" : "false")"
+                            @onclick='() => ToggleFilter(_statusFilters, "commented")'>
+                        <OpenWishIcon Name="chat" /> @UiText.Get("Web.HasComments")
+                    </button>
+                </div>
+            </div>
+
+            <div class="filter-section">
+                <span class="filter-label">@UiText.Get("Web.PriceRange") @GetPriceRangeLabel()</span>
+                @if (PriceCurrencies.Count > 1)
+                {
+                    <select class="form-select form-select-sm" aria-label="@UiText.Get("Money.FilterCurrency")"
+                            @bind="PriceRangeCurrencySelection" @bind:after="ClearPriceRange">
+                        @foreach (var currencyCode in PriceCurrencies)
+                        {
+                            <option value="@currencyCode">@currencyCode</option>
+                        }
+                    </select>
+                }
+                <div class="price-range-slider">
+                    <input type="range"
+                           class="form-range"
+                           aria-label="@UiText.Get("Web.MinimumPrice")"
+                           min="0"
+                           max="@PriceCeiling"
+                           step="10"
+                           @bind="MinPrice"
+                           @bind:event="oninput"
+                           @bind:after="ApplyMinimumPrice" />
+                    <input type="range"
+                           class="form-range"
+                           aria-label="@UiText.Get("Web.MaximumPrice")"
+                           min="0"
+                           max="@PriceCeiling"
+                           step="10"
+                           @bind="MaxPrice"
+                           @bind:event="oninput"
+                           @bind:after="ApplyMaximumPrice" />
+                </div>
+            </div>
+
+            <div class="filter-section" role="group" aria-labelledby="wishlist-sort-label">
+                <span id="wishlist-sort-label" class="filter-label">@UiText.Get("Web.SortBy")</span>
+                <div class="sort-options">
+                    <button type="button"
+                            class="sort-option @(SortBy == "custom" ? "active" : "")"
+                            aria-pressed="@(SortBy == "custom" ? "true" : "false")"
+                            @onclick="@(() => SortItems("custom"))">
+                        <OpenWishIcon Name="list-ol" /> @UiText.Get("Web.OwnerOrder")
+                    </button>
+                    <button type="button"
+                            class="sort-option @(SortBy == "priority" ? "active" : "")"
+                            aria-pressed="@(SortBy == "priority" ? "true" : "false")"
+                            @onclick="@(() => SortItems("priority"))">
+                        <OpenWishIcon Name="star" /> @UiText.Get("Web.Priority2")
+                        @if (SortBy == "priority")
+                        {
+                            <i class="bi @(SortAscending ? "bi-arrow-up" : "bi-arrow-down")"></i>
+                        }
+                    </button>
+                    @if (HasBudget)
+                    {
+                        <button type="button"
+                                class="sort-option @(SortBy == "budget" ? "active" : "")"
+                                aria-pressed="@(SortBy == "budget" ? "true" : "false")"
+                                @onclick="@(() => SortItems("budget"))">
+                            <OpenWishIcon Name="currency-dollar" /> @UiText.Get("Web.BudgetFit")
+                            @if (SortBy == "budget")
+                            {
+                                <i class="bi @(SortAscending ? "bi-arrow-up" : "bi-arrow-down")"></i>
+                            }
+                        </button>
+                    }
+                    <button type="button"
+                            class="sort-option @(SortBy == "price" ? "active" : "")"
+                            aria-pressed="@(SortBy == "price" ? "true" : "false")"
+                            @onclick="@(() => SortItems("price"))">
+                        <OpenWishIcon Name="currency-dollar" /> @UiText.Get("Web.Price2")
+                        @if (SortBy == "price")
+                        {
+                            <i class="bi @(SortAscending ? "bi-arrow-up" : "bi-arrow-down")"></i>
+                        }
+                    </button>
+                    <button type="button"
+                            class="sort-option @(SortBy == "name" ? "active" : "")"
+                            aria-pressed="@(SortBy == "name" ? "true" : "false")"
+                            @onclick="@(() => SortItems("name"))">
+                        <OpenWishIcon Name="sort-alpha-down" /> @UiText.Get("Web.Name")
+                        @if (SortBy == "name")
+                        {
+                            <i class="bi @(SortAscending ? "bi-arrow-up" : "bi-arrow-down")"></i>
+                        }
+                    </button>
+                    <button type="button"
+                            class="sort-option @(SortBy == "date" ? "active" : "")"
+                            aria-pressed="@(SortBy == "date" ? "true" : "false")"
+                            @onclick="@(() => SortItems("date"))">
+                        <OpenWishIcon Name="calendar" /> @UiText.Get("Web.DateAdded")
+                        @if (SortBy == "date")
+                        {
+                            <i class="bi @(SortAscending ? "bi-arrow-up" : "bi-arrow-down")"></i>
+                        }
+                    </button>
+                </div>
+            </div>
+
+            <div class="filter-actions">
+                <button class="btn btn-link" type="button" @onclick="ClearAllFilters">@UiText.Get("Web.ClearAllFilters")</button>
+                <span class="filter-results">@UiText.Get("Wishlist.FilterResults", _filteredItems.Count, _items.Count)</span>
+            </div>
+        </div>
+    }
+
+    @if (_isOwner && StaleItems.Count > 0)
+    {
+        <section class="stale-panel" aria-labelledby="stale-title" data-testid="stale-ideas">
+            <h2 id="stale-title" class="h5">@UiText.Get("Web.StillWantThese")</h2>
+            <p class="stale-intro">
+                @UiText.Plural("Wishlist.StaleIdeas", StaleItems.Count)
+            </p>
+            <ul class="stale-list">
+                @foreach (var staleItem in StaleItems.Take(3))
+                {
+                    <li class="stale-row" data-stale-item="@staleItem.PublicId">
+                        <span class="stale-copy">
+                            <strong>@staleItem.Name</strong>
+                            <small>@UiText.Get("Web.LastUpdated") @staleItem.UpdatedOn.ToString(UiText.Get("Date.ShortDate"))</small>
+                        </span>
+                        <span class="stale-actions">
+                            <button type="button"
+                                    class="btn btn-outline-primary btn-sm"
+                                    disabled="@(_confirmingItemId is not null)"
+                                    aria-label="@UiText.Get("Web.KeepIdea", staleItem.Name)"
+                                    @onclick="() => ConfirmStillWantedAsync(staleItem)">
+                                @(_confirmingItemId == staleItem.PublicId ? "Keeping..." : UiText.Get("Web.StillWantIt"))
+                            </button>
+                            <button type="button"
+                                    class="btn btn-outline-secondary btn-sm"
+                                    data-testid="archive-idea"
+                                    disabled="@(_confirmingItemId is not null)"
+                                    aria-label="@UiText.Get("Web.ArchiveIdea", staleItem.Name)"
+                                    @onclick="() => ArchiveItemAsync(staleItem)">
+                                @(_confirmingItemId == staleItem.PublicId ? "Saving..." : "Archive")
+                            </button>
+                            <button type="button"
+                                    class="btn btn-outline-danger btn-sm"
+                                    disabled="@(_confirmingItemId is not null)"
+                                    aria-label="@UiText.Get("Web.RemoveIdea", staleItem.Name)"
+                                    @onclick="() => ShowItemDeleteDialogAsync(staleItem)">
+                                @UiText.Get("Web.Remove")
+                            </button>
+                        </span>
+                    </li>
+                }
+            </ul>
+            @if (StaleItems.Count > 3)
+            {
+                <p class="stale-more">@UiText.Get("Wishlist.MoreStale", StaleItems.Count - 3)</p>
+            }
+        </section>
+    }
+
+    @if (_receivedTarget is not null)
+    {
+        <section class="received-panel" aria-labelledby="received-form-title" data-testid="received-form">
+            <h2 id="received-form-title" class="h5">@UiText.Get("Wishlist.MarkReceivedTitle", _receivedTarget.Name)</h2>
+            <p class="received-hint">@UiText.Get("Web.ItMovesOffYourActiveListAndOutOfEveryoneElsesView")</p>
+            <label for="received-thank-you" class="form-label">@UiText.Get("Web.ThankYouNoteOptional")</label>
+            <textarea id="received-thank-you"
+                      @ref="_thankYouField"
+                      class="form-control"
+                      rows="3"
+                      maxlength="@SetWishlistItemReceivedRequest.MaxThankYouLength"
+                      aria-describedby="received-thank-you-help"
+                      data-testid="received-thank-you"
+                      @bind="_thankYouMessage"
+                      @bind:event="oninput"></textarea>
+            <small id="received-thank-you-help" class="form-text">
+                @UiText.Get("Web.SendAThankYouToWhoeverGotThisForYou") @_thankYouMessage.Length/@SetWishlistItemReceivedRequest.MaxThankYouLength
+            </small>
+            <div class="received-actions">
+                <button type="button"
+                        class="btn btn-primary btn-sm"
+                        data-testid="confirm-received"
+                        disabled="@_isSavingReceived"
+                        @onclick="ConfirmMarkReceivedAsync">
+                    @(_isSavingReceived ? "Saving..." : UiText.Get("Web.MarkAsReceived"))
+                </button>
+                <button type="button"
+                        class="btn btn-outline-secondary btn-sm"
+                        disabled="@_isSavingReceived"
+                        @onclick="() => _receivedTarget = null">
+                    @UiText.Get("Web.Cancel")
+                </button>
+            </div>
+        </section>
+    }
+
+    <div id="wishlist-items" class="wishlist-content @ViewMode-view">
+        @if (_items != null)
+        {
+            @if (_filteredItems.Count == 0)
+            {
+                <div class="empty-state">
+                    @if (_items.Count == 0)
+                    {
+                        <div class="empty-icon"><OpenWishIcon Name="gift" /></div>
+                        @if (_canEdit)
+                        {
+                            <h2>@UiText.Get("Web.NoIdeasInThisWishlistYet")</h2>
+                            <p>@UiText.Get("Web.Choose") <strong>@UiText.Get("Web.AddItem")</strong> @UiText.Get("Web.AboveOrPasteAProductLinkAnywhereOnThisPageAndWell")</p>
+                        }
+                        else
+                        {
+                            <h2>@UiText.Get("Web.NoIdeasSharedYet")</h2>
+                            <p>@UiText.Get("Web.CheckBackWhenTheOwnerAddsSomethingToThisList")</p>
+                        }
+                    }
+                    else
+                    {
+                        <div class="empty-icon"><OpenWishIcon Name="search" /></div>
+                        <h2>@UiText.Get("Web.NoMatchingIdeas")</h2>
+                        @if (!string.IsNullOrWhiteSpace(SearchQuery))
+                        {
+                            <p>@UiText.Get("Web.NoIdeasMatch", SearchQuery)</p>
+                        }
+                        else
+                        {
+                            <p>@UiText.Get("Web.TryRemovingAFilterToSeeMoreIdeas")</p>
+                        }
+                        <button class="btn btn-outline-primary" @onclick="ClearAllFilters">
+                            <OpenWishIcon Name="x-circle" /> @UiText.Get("Web.ShowAllIdeas")
+                        </button>
+                    }
+                </div>
+            }
+            else if (ViewMode == "grid")
+            {
+                <div class="items-grid">
+                    @foreach (var item in _filteredItems)
+                    {
+                        <div @key="item.PublicId" class="wishlist-item-card @(_gridCoordinationItemId == item.PublicId ? "is-coordinating" : string.Empty)">
+                            @if (!string.IsNullOrEmpty(item.Image))
+                            {
+                                <div class="item-image">
+                                    <img src="@item.Image" alt="@(string.IsNullOrWhiteSpace(item.Name) ? UiText.Get("Web.WishlistItemImage") : item.Name)" />
+                                    @if (!_isOwner && item.Reservations.Any())
+                                    {
+                                        <div class="item-badge reserved">
+                                            <OpenWishIcon Name="check-circle-fill" /> @(IsReservedByCurrentUser(item) ? UiText.Get("Web.ReservedByYou") : UiText.Get("Web.Reserved"))
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="item-image item-image-placeholder">
+                                    <OpenWishIcon Name="gift" />
+                                    @if (!_isOwner && item.Reservations.Any())
+                                    {
+                                        <div class="item-badge reserved">
+                                            <OpenWishIcon Name="check-circle-fill" /> @(IsReservedByCurrentUser(item) ? UiText.Get("Web.ReservedByYou") : UiText.Get("Web.Reserved"))
+                                        </div>
+                                    }
+                                </div>
+                            }
+
+                            <div class="item-content">
+                                <div class="item-header">
+                                    <h3 class="item-title">@item.Name</h3>
+                                    @if (item.IsPinned)
+                                    {
+                                        <span class="most-wanted"><OpenWishIcon Name="star" /> @UiText.Get("Web.MostWanted")</span>
+                                    }
+                                    @if (item.Priority.HasValue)
+                                    {
+                                        <span class="priority-indicator priority-@item.Priority.Value">
+                                            @GetPriorityText(item.Priority.Value)
+                                        </span>
+                                    }
+                                </div>
+
+                                @if (!string.IsNullOrWhiteSpace(item.SourceAppName))
+                                {
+                                    <div class="item-source-row">
+                                        <ItemSourceBadge AppName="@item.SourceAppName" />
+                                    </div>
+                                }
+
+                                @if (!string.IsNullOrEmpty(item.Description))
+                                {
+                                    <p class="item-description">@item.Description</p>
+                                }
+
+                                <div class="item-meta">
+                                    @if (item.Price.HasValue)
+                                    {
+                                        <span class="item-price">@UiText.Money(item.Price.Value, item.PriceCurrency)</span>
+                                        @if (HasBudget)
+                                        {
+                                            <span class="@GetBudgetStatusClass(item)">@GetBudgetStatusText(item)</span>
+                                        }
+                                    }
+                                    else if (HasBudget)
+                                    {
+                                        <span class="budget-status budget-status-unknown">@UiText.Get("Web.PriceNotSet")</span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(item.WhereToBuy))
+                                    {
+                                        <span class="item-store">
+                                            <OpenWishIcon Name="shop" /> @item.WhereToBuy
+                                        </span>
+                                    }
+                                </div>
+
+                                <div class="item-interactions">
+                                    @if (item.Comments.Any())
+                                    {
+                                        <span class="interaction-badge">
+                                            <OpenWishIcon Name="chat-fill" /> @item.Comments.Count
+                                        </span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(item.Url))
+                                    {
+                                        <a href="@item.Url"
+                                           target="_blank"
+                                           rel="noopener noreferrer"
+                                           class="interaction-badge"
+                                           aria-label="@UiText.Get("Web.ViewProductNewTab", item.Name)">
+                                           <OpenWishIcon Name="box-arrow-up-right" /> @UiText.Get("Web.ViewProduct")
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="item-actions @(!_isOwner ? "has-coordination" : "")">
+                                @if (!_isOwner)
+                                {
+                                    <button class="btn-icon coordination-action"
+                                            type="button"
+                                            disabled="@(!RendererInfo.IsInteractive)"
+                                            aria-expanded="@(_gridCoordinationItemId == item.PublicId ? "true" : "false")"
+                                            aria-controls="item-coordination-@item.PublicId"
+                                            @onclick="() => ToggleGridCoordination(item.PublicId)">
+                                        <OpenWishIcon Name="@(_gridCoordinationItemId == item.PublicId ? "x-lg" : "gift")" /> @(_gridCoordinationItemId == item.PublicId ? UiText.Get("Web.HideGiftDetails") : GetCoordinationLabel(item))
+                                    </button>
+                                }
+                                @if (_isOwner)
+                                {
+                                    <div class="rank-actions" role="group" aria-label="@UiText.Get("Web.ReorderIdea", item.Name)">
+                                        <button class="btn-icon @(item.IsPinned ? "is-pinned" : "")"
+                                                type="button"
+                                                disabled="@(_isRanking || !RendererInfo.IsInteractive)"
+                                                aria-pressed="@item.IsPinned"
+                                                aria-label="@(item.IsPinned ? UiText.Get("Web.RemoveFromMostWanted", item.Name) : UiText.Get("Web.MarkAsMostWanted", item.Name))"
+                                                title="@(item.IsPinned ? UiText.Get("Web.RemoveFromMostWanted2") : UiText.Get("Web.MarkAsMostWanted2"))"
+                                                @onclick="() => ToggleItemPinAsync(item)">
+                                            <OpenWishIcon Name="star" />
+                                        </button>
+                                        <button class="btn-icon"
+                                                type="button"
+                                                disabled="@(!CanMoveItem(item, -1) || !RendererInfo.IsInteractive)"
+                                                aria-describedby="wishlist-ranking-help"
+                                                aria-label="@UiText.Get("Web.MoveIdeaUp", item.Name)"
+                                                title="@UiText.Get("Web.MoveUp")"
+                                                @onclick="() => MoveItemAsync(item, -1)">
+                                            <OpenWishIcon Name="chevron-right" Class="icon-up" />
+                                        </button>
+                                        <button class="btn-icon"
+                                                type="button"
+                                                disabled="@(!CanMoveItem(item, 1) || !RendererInfo.IsInteractive)"
+                                                aria-describedby="wishlist-ranking-help"
+                                                aria-label="@UiText.Get("Web.MoveIdeaDown", item.Name)"
+                                                title="@UiText.Get("Web.MoveDown")"
+                                                @onclick="() => MoveItemAsync(item, 1)">
+                                            <OpenWishIcon Name="chevron-right" Class="icon-down" />
+                                        </button>
+                                        @if (CanMarkReceived)
+                                        {
+                                            <button class="btn-icon"
+                                                    type="button"
+                                                    data-testid="mark-received"
+                                                    disabled="@(!RendererInfo.IsInteractive)"
+                                                    aria-label="@UiText.Get("Web.MarkIdeaReceived", item.Name)"
+                                                    title="@UiText.Get("Web.MarkAsReceived")"
+                                                    @onclick="() => BeginMarkReceived(item)">
+                                                <OpenWishIcon Name="check-circle" />
+                                            </button>
+                                        }
+                                    </div>
+                                }
+                                <div class="card-tools">
+                                    @if (_canEdit)
+                                    {
+                                        <button class="btn-icon"
+                                                type="button"
+                                                disabled="@(!RendererInfo.IsInteractive)"
+                                                aria-label="@UiText.Get("Web.EditNamedIdea", item.Name)"
+                                                title="@UiText.Get("Web.Edit")"
+                                                @onclick="() => HandleItemEditClick(item)">
+                                            <OpenWishIcon Name="pencil" />
+                                        </button>
+                                        <button class="btn-icon btn-danger"
+                                                id="delete-wishlist-item-@item.PublicId"
+                                                type="button"
+                                                disabled="@(!RendererInfo.IsInteractive)"
+                                                aria-label="@UiText.Get("Web.DeleteNamedIdea", item.Name)"
+                                                title="@UiText.Get("Web.Delete")"
+                                                @onclick="() => ShowItemDeleteDialogAsync(item)">
+                                            <OpenWishIcon Name="trash" />
+                                        </button>
+                                    }
+                                    <button class="btn-icon"
+                                            type="button"
+                                            disabled="@(!RendererInfo.IsInteractive)"
+                                            aria-label="@(_expandedItemId == item.PublicId ? UiText.Get("Web.HideDetailsFor", item.Name) : UiText.Get("Web.ShowDetailsFor", item.Name))"
+                                            aria-expanded="@(_expandedItemId == item.PublicId)"
+                                            aria-controls="item-details-@item.PublicId"
+                                            title="@UiText.Get("Web.Details")"
+                                            @onclick="() => ToggleItemDetails(item.PublicId)">
+                                        <OpenWishIcon Name="three-dots" />
+                                    </button>
+                                </div>
+                            </div>
+
+                            @if (!_isOwner && _gridCoordinationItemId == item.PublicId)
+                            {
+                                <div id="item-coordination-@item.PublicId"
+                                     class="item-coordination"
+                                     role="region"
+                                     aria-label="@UiText.Get("Web.IdeaReservationComments", item.Name)">
+                                    <ItemReservation WishlistId="@WishlistId"
+                                                     ItemPublicId="@item.PublicId"
+                                                     OwnerId="@(_wishlist?.OwnerId ?? string.Empty)"
+                                                     ReservationVersion="@(item.Reservations.FirstOrDefault()?.PublicId ?? string.Empty)"
+                                                     OnReservationChanged="@RefreshReservationsAsync" />
+                                    <ItemComments WishlistId="@WishlistId" ItemPublicId="@item.PublicId" IsWishlistOwner="false" OnCommentsChanged="@HandleCommentsChanged" />
+                                </div>
+                            }
+
+                            @if (_expandedItemId == item.PublicId)
+                            {
+                                <div id="item-details-@item.PublicId" class="item-details-expanded">
+                                    <div class="details-section">
+                                        <h4><OpenWishIcon Name="info-circle" /> @UiText.Get("Web.Details")</h4>
+                                        <div class="details-grid">
+                                            <div class="detail-item">
+                                                <span class="detail-label">@UiText.Get("Web.Added")</span>
+                                                <span class="detail-value">@item.CreatedOn.ToString(UiText.Get("Date.ShortDate"))</span>
+                                            </div>
+                                            @if (item.Priority.HasValue)
+                                            {
+                                                <div class="detail-item">
+                                                    <span class="detail-label">@UiText.Get("Web.Priority2")</span>
+                                                    <span class="detail-value">@GetPriorityText(item.Priority.Value)</span>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                    @if (item.Reservations.Any() || item.Comments.Any())
+                                    {
+                                        <div class="details-section">
+                                            <h4><OpenWishIcon Name="people" /> @UiText.Get("Web.Social")</h4>
+                                            @if (!_isOwner && item.Reservations.Any())
+                                            {
+                                                <p class="detail-info"><OpenWishIcon Name="check-circle" /> @(IsReservedByCurrentUser(item) ? UiText.Get("Web.ReservedByCurrentUser") : UiText.Get("Web.ItemAlreadyReserved"))</p>
+                                            }
+                                            @if (item.Comments.Any())
+                                            {
+                                                <p class="detail-info"><OpenWishIcon Name="chat" /> @UiText.Plural("Count.Comments", item.Comments.Count)</p>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                @if (_canEdit)
+                {
+                    <WishlistItemList Items="@_filteredItems"
+                                    OnEdit="@HandleItemEditClick"
+                                    OnDelete="@ShowItemDeleteDialogAsync"
+                                    OnTogglePin="@ToggleItemPinAsync"
+                                    CanMarkReceived="@CanMarkReceived"
+                                    OnMarkReceived="@BeginMarkReceived"
+                                    OnMoveUp="@(item => MoveItemAsync(item, -1))"
+                                    OnMoveDown="@(item => MoveItemAsync(item, 1))"
+                                    CanReorder="@CanReorder"
+                                    IsRanking="@_isRanking"
+                                    ShowInteractions="true"
+                                    WishlistId="@WishlistId"
+                                    OwnerId="@(_wishlist?.OwnerId ?? "")"
+                                    IsOwner="@_isOwner"
+                                    Budget="ValidBudget"
+                                    BudgetCurrency="@BudgetCurrency"
+                                    CurrentUserId="@_currentUserId"
+                                    OnReservationChanged="@RefreshReservationsAsync"
+                                    OnCommentsChanged="@HandleCommentsChanged"
+                                    @ref="_itemListRef" />
+                }
+                else
+                {
+                    <WishlistItemList Items="@_filteredItems"
+                                    CanReorder="false"
+                                    IsRanking="false"
+                                    ShowInteractions="true"
+                                    WishlistId="@WishlistId"
+                                    OwnerId="@(_wishlist?.OwnerId ?? "")"
+                                    IsOwner="@_isOwner"
+                                    Budget="ValidBudget"
+                                    BudgetCurrency="@BudgetCurrency"
+                                    CurrentUserId="@_currentUserId"
+                                    OnReservationChanged="@RefreshReservationsAsync"
+                                    OnCommentsChanged="@HandleCommentsChanged"
+                                    @ref="_itemListRef" />
+                }
+            }
+        }
+        else
+        {
+            <div class="loading-container">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">@UiText.Get("Web.LoadingWishlistItems")</span>
+                </div>
+                <p>@UiText.Get("Web.LoadingItems")</p>
+            </div>
+        }
+    </div>
+
+    @if (_isOwner && _wishlist.ArchivedItems.Count > 0)
+    {
+        <details class="received-section" data-testid="archived-section">
+            <summary>@UiText.Get("Web.Archived")@_wishlist.ArchivedItems.Count)</summary>
+            <p class="received-hint">@UiText.Get("Web.ArchivedIdeasAreHiddenFromYourListAndFromEveryoneYouShare")</p>
+            <ul class="received-list">
+                @foreach (var archived in _wishlist.ArchivedItems)
+                {
+                    <li class="received-row" data-archived-item="@archived.PublicId">
+                        <span class="received-copy">
+                            <strong>@archived.Name</strong>
+                            @if (archived.ArchivedOn is { } archivedOn)
+                            {
+                                <small>@UiText.Get("Web.Archived2") @archivedOn.ToString(UiText.Get("Date.ShortDate"))</small>
+                            }
+                        </span>
+                        <button type="button"
+                                class="btn btn-outline-secondary btn-sm"
+                                data-testid="restore-archived-idea"
+                                disabled="@(_restoringItemId is not null)"
+                                aria-label="@UiText.Get("Web.RestoreIdea", archived.Name)"
+                                @onclick="() => RestoreArchivedAsync(archived)">
+                            @(_restoringItemId == archived.PublicId ? "Restoring..." : "Restore")
+                        </button>
+                    </li>
+                }
+            </ul>
+        </details>
+    }
+
+    @if (_isOwner && _wishlist.ReceivedItems.Count > 0)
+    {
+        <details class="received-section" data-testid="received-section">
+            <summary>@UiText.Get("Web.Received")@_wishlist.ReceivedItems.Count)</summary>
+            <ul class="received-list">
+                @foreach (var received in _wishlist.ReceivedItems)
+                {
+                    <li class="received-row" data-received-item="@received.PublicId">
+                        <span class="received-copy">
+                            <strong>@received.Name</strong>
+                            @if (received.ReceivedOn is { } receivedOn)
+                            {
+                                <small>@UiText.Get("Web.Received2") @receivedOn.ToString(UiText.Get("Date.ShortDate"))</small>
+                            }
+                        </span>
+                        <button type="button"
+                                class="btn btn-outline-secondary btn-sm"
+                                data-testid="move-back-to-wishlist"
+                                disabled="@(_restoringItemId is not null)"
+                                aria-label="@UiText.Get("Web.ReturnIdea", received.Name)"
+                                @onclick="() => MoveBackToWishlistAsync(received)">
+                            @(_restoringItemId == received.PublicId ? "Moving..." : UiText.Get("Web.MoveBackToWishlist"))
+                        </button>
+                    </li>
+                }
+            </ul>
+        </details>
+    }
+}
+
+<WishlistItemModal @ref="_itemModal" Model="@_modalItem" ExistingItems="@_items" OnSubmit="@HandleModalSubmit" OnCancel="@HandleModalCancel" />
+<WishlistDeleteDialog @ref="_deleteDialog"
+                      OnConfirm="@ConfirmItemDeleteAsync"
+                      IsBusy="@_isDeletingItem"
+                      ErrorMessage="@_deleteItemError"
+                      CancelLabel="@UiText.Get("Web.KeepItem")"
+                      ConfirmLabel="@UiText.Get("Web.DeleteItem")"
+                      CloseOnConfirm="false" />

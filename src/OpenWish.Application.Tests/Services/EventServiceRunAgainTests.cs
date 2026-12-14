@@ -20,9 +20,9 @@ public class EventServiceRunAgainTests
     [Fact]
     public async Task RunAgain_CopiesDetailsAndLinksTheSource()
     {
-        var (service, database, _) = await CreateServiceAsync();
+        var (events, _, database, _) = await CreateServiceAsync();
 
-        var result = await service.RunEventAgainByPublicIdAsync("source", Request, "host");
+        var result = await events.RunEventAgainByPublicIdAsync("source", Request, "host");
 
         Assert.NotEqual("source", result.PublicId);
         Assert.Equal("Exchange 2027", result.Name);
@@ -47,13 +47,13 @@ public class EventServiceRunAgainTests
     [InlineData(false)]
     public async Task RunAgain_AvoidsTheSourceMatchesOnlyWhenRequested(bool avoid)
     {
-        var (service, _, _) = await CreateServiceAsync();
+        var (events, _, _, _) = await CreateServiceAsync();
         var request = Request;
         request.AvoidPreviousPairings = avoid;
 
-        var result = await service.RunEventAgainByPublicIdAsync("source", request, "host");
+        var result = await events.RunEventAgainByPublicIdAsync("source", request, "host");
 
-        var copy = await service.GetEventByPublicIdAsync(result.PublicId, "host");
+        var copy = await events.GetEventByPublicIdAsync(result.PublicId, "host");
         Assert.Equal(avoid, copy.AvoidsPreviousPairings);
         Assert.Equal(avoid ? "source" : null, copy.AvoidPairingsFromEventPublicId);
     }
@@ -61,9 +61,9 @@ public class EventServiceRunAgainTests
     [Fact]
     public async Task RunAgain_CopiesPeopleAsPendingInvitationsWithoutTheOrganizerOrRejectedOrDeleted()
     {
-        var (service, database, invites) = await CreateServiceAsync();
+        var (events, _, database, invites) = await CreateServiceAsync();
 
-        var result = await service.RunEventAgainByPublicIdAsync("source", Request, "host");
+        var result = await events.RunEventAgainByPublicIdAsync("source", Request, "host");
 
         await using var verify = Open(database);
         var copied = await verify.EventUsers.Where(eu => eu.Event!.PublicId == result.PublicId).ToListAsync();
@@ -84,9 +84,9 @@ public class EventServiceRunAgainTests
     [Fact]
     public async Task RunAgain_CopiesOnlyRulesBetweenKeptParticipants()
     {
-        var (service, database, _) = await CreateServiceAsync();
+        var (events, _, database, _) = await CreateServiceAsync();
 
-        var result = await service.RunEventAgainByPublicIdAsync("source", Request, "host");
+        var result = await events.RunEventAgainByPublicIdAsync("source", Request, "host");
 
         await using var verify = Open(database);
         var rules = await verify.CustomPairingRules.Where(r => r.Event!.PublicId == result.PublicId).ToListAsync();
@@ -99,9 +99,9 @@ public class EventServiceRunAgainTests
     [Fact]
     public async Task RunAgain_LeavesTheSourceUntouched()
     {
-        var (service, database, _) = await CreateServiceAsync();
+        var (events, _, database, _) = await CreateServiceAsync();
 
-        await service.RunEventAgainByPublicIdAsync("source", Request, "host");
+        await events.RunEventAgainByPublicIdAsync("source", Request, "host");
 
         await using var verify = Open(database);
         var source = await verify.Events
@@ -121,10 +121,10 @@ public class EventServiceRunAgainTests
     [Fact]
     public async Task RunAgain_RequiresTheOrganizer()
     {
-        var (service, database, _) = await CreateServiceAsync();
+        var (events, _, database, _) = await CreateServiceAsync();
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
-            service.RunEventAgainByPublicIdAsync("source", Request, "member"));
+            events.RunEventAgainByPublicIdAsync("source", Request, "member"));
 
         await using var verify = Open(database);
         Assert.Equal(1, await verify.Events.CountAsync());
@@ -133,32 +133,32 @@ public class EventServiceRunAgainTests
     [Fact]
     public async Task RunAgain_HidesTheEventFromNonMembers()
     {
-        var (service, _, _) = await CreateServiceAsync();
+        var (events, _, _, _) = await CreateServiceAsync();
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            service.RunEventAgainByPublicIdAsync("source", Request, "outsider"));
+            events.RunEventAgainByPublicIdAsync("source", Request, "outsider"));
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            service.RunEventAgainByPublicIdAsync("missing", Request, "host"));
+            events.RunEventAgainByPublicIdAsync("missing", Request, "host"));
     }
 
     [Fact]
     public async Task RunAgain_RequiresAName()
     {
-        var (service, _, _) = await CreateServiceAsync();
+        var (events, _, _, _) = await CreateServiceAsync();
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.RunEventAgainByPublicIdAsync("source", new RunEventAgainRequest { Name = "  ", Date = DateTimeOffset.UtcNow }, "host"));
+            events.RunEventAgainByPublicIdAsync("source", new RunEventAgainRequest { Name = "  ", Date = DateTimeOffset.UtcNow }, "host"));
     }
 
     [Fact]
     public async Task CopiedFromLink_IsOnlyVisibleToTheOrganizer()
     {
-        var (service, _, _) = await CreateServiceAsync();
-        var copy = await service.RunEventAgainByPublicIdAsync("source", Request, "host");
-        await service.AcceptEventInvitationAsync(
-            (await service.GetEventInvitationsAsync(copy.Id)).First(i => i.UserId == "member").Id, "member");
+        var (events, invitations, _, _) = await CreateServiceAsync();
+        var copy = await events.RunEventAgainByPublicIdAsync("source", Request, "host");
+        await invitations.AcceptEventInvitationByPublicIdAsync(
+            (await invitations.GetEventInvitationsByPublicIdAsync(copy.PublicId, "host")).First(i => i.UserId == "member").PublicId, "member");
 
-        var asMember = await service.GetEventByPublicIdAsync(copy.PublicId, "member");
+        var asMember = await events.GetEventByPublicIdAsync(copy.PublicId, "member");
 
         Assert.Null(asMember.CopiedFromEventPublicId);
         Assert.Null(asMember.CopiedFromEventName);
@@ -167,7 +167,7 @@ public class EventServiceRunAgainTests
     private static ApplicationDbContext Open(string database) =>
         new(new DbContextOptionsBuilder<ApplicationDbContext>().UseInMemoryDatabase(database).Options);
 
-    private static async Task<(EventService Service, string Database, InviteRecorder Invites)> CreateServiceAsync()
+    private static async Task<(EventService Events, EventInvitationService Invitations, string Database, InviteRecorder Invites)> CreateServiceAsync()
     {
         var databaseName = Guid.NewGuid().ToString();
         var services = new ServiceCollection();
@@ -205,13 +205,19 @@ public class EventServiceRunAgainTests
         }
 
         var invites = new InviteRecorder();
-        var service = new EventService(
+        var events = new EventService(
             provider.GetRequiredService<IServiceScopeFactory>(),
             Recorder<INotificationService>.Create(invites),
             Recorder<IAppEmailSender>.Create(invites),
             Options.Create(new OpenWishSettings { BaseUri = "https://openwish.local" }),
             NullLogger<EventService>.Instance);
-        return (service, databaseName, invites);
+        var invitations = new EventInvitationService(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            Recorder<INotificationService>.Create(invites),
+            Recorder<IAppEmailSender>.Create(invites),
+            Options.Create(new OpenWishSettings { BaseUri = "https://openwish.local" }),
+            NullLogger<EventInvitationService>.Instance);
+        return (events, invitations, databaseName, invites);
     }
 
     private sealed class InviteRecorder

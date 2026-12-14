@@ -4,8 +4,8 @@ namespace OpenWish.Shared.Tests.Ux;
 
 public class WishlistFormMarkupTests
 {
-    private static readonly string[] _wishlistComponents = ["OpenWish.Web.Client", "Components", "Wishlist"];
-    private static readonly string[] _wishlistPages = ["OpenWish.Web.Client", "Components", "Pages", "Wishlists"];
+    private static readonly string[] _wishlistComponents = ["OpenWish.Web.UI", "Components", "Wishlist"];
+    private static readonly string[] _wishlistPages = ["OpenWish.Web.UI", "Components", "Pages", "Wishlists"];
 
     [Fact]
     public void WishlistFormRejectsBlankNamesInlineWithoutADuplicateSummary()
@@ -63,7 +63,7 @@ public class WishlistFormMarkupTests
         Assert.Contains("CloseOnConfirm=\"false\"", page);
         Assert.Contains("IsBusy=\"@_isDeleting\"", page);
         Assert.Contains("ErrorMessage=\"@_deleteErrorMessage\"", page);
-        Assert.Contains("return deleteDialog.ShowAsync(", page);
+        Assert.Contains("return _deleteDialog.ShowAsync(", page);
         Assert.Contains("\"Delete wishlist\",", page);
         Assert.Contains("\"manage-wishlist-delete\"", page);
         Assert.Contains("We couldn't delete this wishlist. Check your connection and try again.", page);

@@ -1,0 +1,718 @@
+﻿@page "/"
+@attribute [StreamRendering]
+
+@using OpenWish.Shared.Dashboard
+@using OpenWish.Web.UI.Components.Wishlist
+@using OpenWish.Web.UI.Components.Event
+
+@inject IWishlistService WishlistService
+@inject IEventService EventService
+@inject IEventInvitationService EventInvitationService
+@inject IUserContextService UserContextService
+@inject IFriendService FriendService
+@inject IDashboardService DashboardService
+@inject IGiftPlanService GiftPlanService
+@inject IBirthdayService BirthdayService
+@inject ILogger<Home> Logger
+@inject NavigationManager NavigationManager
+
+@rendermode InteractiveServer
+
+<PageTitle>OpenWish</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        @if (Welcome is null)
+        {
+            <section class="dashboard-hero dashboard-welcome dashboard-welcome-loading">
+                <h1 class="visually-hidden">@UiText.Get("Web.YourDashboard")</h1>
+                <span class="welcome-mark" aria-hidden="true"><OpenWishIcon Name="gift" /></span>
+                <div class="dashboard-welcome-copy" aria-hidden="true">
+                    <span class="welcome-placeholder welcome-placeholder-title"></span>
+                    <span class="welcome-placeholder"></span>
+                </div>
+            </section>
+        }
+        else if (Welcome.IsFirstRun)
+        {
+            <section class="dashboard-hero" data-welcome="@Welcome.Kind">
+                <div class="dashboard-hero-copy">
+                    <p class="welcome-note"><OpenWishIcon Name="stars" /> @UiText.Get("Web.WelcomeToOpenWish")</p>
+                    <h1>@Welcome.Headline</h1>
+                    <p>@Welcome.Message</p>
+                    <div class="hero-actions">
+                        @if (Welcome.PrimaryAction is { } primaryAction)
+                        {
+                            <a href="@primaryAction.Href" class="btn btn-primary btn-lg">
+                                <OpenWishIcon Name="@primaryAction.Icon" /> @primaryAction.Text
+                            </a>
+                        }
+                        @if (Welcome.SecondaryAction is { } secondaryAction)
+                        {
+                            <a href="@secondaryAction.Href" class="btn btn-quiet btn-lg">
+                                <OpenWishIcon Name="@secondaryAction.Icon" /> @secondaryAction.Text
+                            </a>
+                        }
+                    </div>
+                </div>
+                <div class="hero-mark" aria-hidden="true">
+                    <OpenWishIcon Name="gift" />
+                    <span class="hero-spark hero-spark-one"></span>
+                    <span class="hero-spark hero-spark-two"></span>
+                </div>
+            </section>
+        }
+        else
+        {
+            <section class="dashboard-hero dashboard-welcome" data-welcome="@Welcome.Kind">
+                <span class="welcome-mark" aria-hidden="true"><OpenWishIcon Name="@Welcome.Icon" /></span>
+                <div class="dashboard-welcome-copy">
+                    <h1>@Welcome.Headline</h1>
+                    <p>@Welcome.Message</p>
+                </div>
+                @if (Welcome.PrimaryAction is { } action)
+                {
+                    <a href="@action.Href" class="btn btn-light dashboard-welcome-action">
+                        @action.Text <OpenWishIcon Name="arrow-right" />
+                    </a>
+                }
+            </section>
+        }
+
+        <div class="dashboard-content" aria-busy="@(_isLoading ? "true" : "false")">
+        @if (_isLoading)
+        {
+            <div class="d-flex align-items-center gap-2" role="status">
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                <span>@UiText.Get("Web.LoadingYourDashboard")</span>
+            </div>
+        }
+        else
+        {
+        @if (_loadError is not null)
+        {
+            <div class="alert alert-warning" role="alert">@_loadError</div>
+        }
+
+        @if (_userId != null)
+        {
+            <aside class="attention-panel" aria-labelledby="attention-title">
+                <h2 id="attention-title">@UiText.Get("Web.NeedsAttention")</h2>
+                @if (PendingEventInvitationCount > 0 ||
+                     PendingFriendRequestCount > 0 ||
+                     GiftsToBuyCount > 0 ||
+                     Reminders is { Count: > 0 })
+                {
+                    <div class="attention-list">
+                        @if (PendingEventInvitationCount > 0)
+                        {
+                            <a href="/events" class="attention-item">
+                                <span class="attention-icon attention-warm" aria-hidden="true"><OpenWishIcon Name="envelope" /></span>
+                                <span class="attention-copy">
+                                    <strong>@UiText.Get("Web.EventInvitations")</strong>
+                                    <small>@UiText.Get("Dashboard.WaitingForYou", PendingEventInvitationCount)</small>
+                                </span>
+                                <span class="count-pill" aria-hidden="true">@PendingEventInvitationCount</span>
+                            </a>
+                        }
+                        @if (PendingFriendRequestCount > 0)
+                        {
+                            <a href="/friends?section=requests" class="attention-item">
+                                <span class="attention-icon attention-warm" aria-hidden="true"><OpenWishIcon Name="person-plus" /></span>
+                                <span class="attention-copy">
+                                    <strong>@UiText.Get("Web.FriendRequests")</strong>
+                                    <small>@UiText.Get("Dashboard.WaitingForYou", PendingFriendRequestCount)</small>
+                                </span>
+                                <span class="count-pill" aria-hidden="true">@PendingFriendRequestCount</span>
+                            </a>
+                        }
+                        @foreach (var reminder in Reminders ?? [])
+                        {
+                            <a href="@reminder.Href" class="attention-item" data-testid="occasion-reminder">
+                                <span class="attention-icon attention-warm" aria-hidden="true"><OpenWishIcon Name="@reminder.Icon" /></span>
+                                <span class="attention-copy">
+                                    <strong>@reminder.Title</strong>
+                                    <small>@reminder.Detail</small>
+                                </span>
+                                <OpenWishIcon Name="chevron-right" Class="attention-arrow" />
+                            </a>
+                        }
+                        @if (GiftsToBuyCount is int giftsToBuyCount && giftsToBuyCount > 0)
+                        {
+                            <a href="/gift-plan" class="attention-item" data-testid="attention-gifts-to-buy">
+                                <span class="attention-icon attention-cool" aria-hidden="true"><OpenWishIcon Name="card-checklist" /></span>
+                                <span class="attention-copy">
+                                    <strong>@UiText.Get("Web.GiftsStillToBuy")</strong>
+                                    <small>@UiText.Plural("GiftPlan.GiftsOnPlan", giftsToBuyCount)</small>
+                                </span>
+                                <span class="count-pill" aria-hidden="true">@giftsToBuyCount</span>
+                            </a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="attention-empty">
+                        <OpenWishIcon Name="check-circle" />
+                        <span>@UiText.Get("Web.YoureAllCaughtUpNoInvitationsRequestsOrGiftsAreWaitingOn")</span>
+                    </p>
+                }
+            </aside>
+
+            @if (Checklist is { IsVisible: true } checklist)
+            {
+                <section class="checklist-panel" aria-labelledby="checklist-title" data-testid="first-run-checklist">
+                    <div class="checklist-header">
+                        <div>
+                            <h2 id="checklist-title">@UiText.Get("Web.GetStarted")</h2>
+                            <p>@UiText.Get("Dashboard.ChecklistProgress", checklist.CompletedCount, checklist.Steps.Count)</p>
+                        </div>
+                        <button type="button"
+                                class="btn btn-quiet btn-sm"
+                                disabled="@(_isDismissingChecklist || !RendererInfo.IsInteractive)"
+                                aria-label="@UiText.Get("Web.DismissTheGetStartedChecklist")"
+                                @onclick="DismissChecklist">
+                            @(_isDismissingChecklist ? "Dismissing..." : "Dismiss")
+                        </button>
+                    </div>
+                    <ol class="checklist-steps">
+                        @foreach (var step in checklist.Steps)
+                        {
+                            <li class="checklist-step @(step.IsDone ? "checklist-step-done" : string.Empty)" data-step="@step.Key" data-done="@(step.IsDone ? "true" : "false")">
+                                <span class="checklist-check" aria-hidden="true"><OpenWishIcon Name="@(step.IsDone ? "check-circle" : "gift")" /></span>
+                                <span class="checklist-copy">
+                                    <strong>@step.Title</strong>
+                                    <small>@(step.IsDone ? UiText.Get("Web.ChecklistDone") : step.Description)</small>
+                                </span>
+                                @if (!step.IsDone)
+                                {
+                                    <a href="@step.Href" class="btn btn-outline-secondary btn-sm">@step.ActionText</a>
+                                }
+                            </li>
+                        }
+                    </ol>
+                </section>
+            }
+
+            <div class="dashboard-tools @(HasBirthdayPanel ? "dashboard-tools-split" : string.Empty)">
+                <form class="quick-add-panel" method="get" action="/add" @onsubmit="SubmitQuickAdd" @onsubmit:preventDefault="true">
+                    <label for="dashboard-quick-add" class="quick-add-label">
+                        <span class="quick-add-icon" aria-hidden="true"><OpenWishIcon Name="plus-lg" /></span>
+                        @UiText.Get("Web.QuickAddAnIdea")
+                    </label>
+                    <div class="quick-add-row">
+                        <input id="dashboard-quick-add"
+                               name="text"
+                               class="form-control"
+                               type="text"
+                               inputmode="url"
+                               autocomplete="off"
+                               enterkeyhint="go"
+                               spellcheck="false"
+                               aria-describedby="dashboard-quick-add-help"
+                               placeholder="@UiText.Get("Web.PasteALinkOrTypeAnIdea")"
+                               @bind="_quickAddText"
+                               @bind:event="oninput" />
+                        <button type="submit" class="btn btn-primary">@UiText.Get("Web.Add")</button>
+                    </div>
+                    <p id="dashboard-quick-add-help" class="quick-add-help">
+                        @UiText.Get("Web.ThenChooseAWishlist") <a href="/add">@UiText.Get("Web.MoreWaysToAdd")</a>
+                    </p>
+                </form>
+
+                @if (UpcomingBirthdays is { Count: 0 } && BirthdayCalendarCount > 0)
+                {
+                    <section class="birthday-panel" aria-labelledby="birthday-calendar-title" data-testid="birthday-calendar-panel">
+                        <h2 id="birthday-calendar-title">@UiText.Get("Web.FriendsBirthdays")</h2>
+                        <p class="birthday-none">@UiText.Get("Web.NoneInTheNext30Days")</p>
+                        <a class="birthday-calendar-link" href="/api/birthdays/calendar.ics" download="openwish-birthdays.ics" data-testid="birthday-calendar-download">
+                            <OpenWishIcon Name="calendar-event" /> @UiText.Get("Web.AddFriendsBirthdaysToYourCalendar")
+                        </a>
+                    </section>
+                }
+
+                @if (UpcomingBirthdays is { Count: > 0 })
+                {
+                    <section class="birthday-panel" aria-labelledby="birthday-title" data-testid="upcoming-birthdays">
+                        <h2 id="birthday-title">@UiText.Get("Web.BirthdaysComingUp")</h2>
+                        <ul class="birthday-list">
+                            @foreach (var birthday in UpcomingBirthdays)
+                            {
+                                <li data-testid="upcoming-birthday">
+                                    <span class="birthday-copy">
+                                        <strong>@birthday.UserName</strong>
+                                        <small>@BirthdayCalendar.Format(birthday.Month, birthday.Day) &middot; @BirthdayCountdown(birthday.DaysUntil)</small>
+                                        @if (BirthdayGiftsToBuy is not null && BirthdayGiftsToBuy.TryGetValue(birthday.FriendKey, out var toBuy))
+                                        {
+                                            <small class="birthday-gift-nudge" data-testid="birthday-gift-nudge">
+                                                <a href="/gift-plan">@BirthdayGiftNudge.Describe(toBuy)</a>
+                                            </small>
+                                        }
+                                    </span>
+                                    @if (birthday.WishlistPublicId is not null)
+                                    {
+                                        <a class="btn btn-outline-secondary btn-sm" href="/wishlists/@birthday.WishlistPublicId">
+                                            @UiText.Get("Web.ViewList")<span class="visually-hidden"> @UiText.Get("Web.For") @birthday.UserName</span>
+                                        </a>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                        <a class="birthday-calendar-link" href="/api/birthdays/calendar.ics" download="openwish-birthdays.ics" data-testid="birthday-calendar-download">
+                            <OpenWishIcon Name="calendar-event" /> @UiText.Get("Web.AddFriendsBirthdaysToYourCalendar")
+                        </a>
+                    </section>
+                }
+            </div>
+        }
+
+        @if (FeaturedWishlists != null || Events != null)
+        {
+            <div class="collection-grid">
+                <section class="collection-section collection-events" aria-labelledby="coming-up-title">
+                    <div class="section-intro section-intro-row">
+                        <div>
+                            <h2 id="coming-up-title">@(ShowsOnlyPastEvents ? UiText.Get("Web.RecentEvents") : UiText.Get("Web.ComingUp"))</h2>
+                            <p>@ComingUpSummary</p>
+                        </div>
+                        <a href="/events">@UiText.Get("Web.AllEvents") <OpenWishIcon Name="arrow-right" /></a>
+                    </div>
+                    @if (Events?.Any() == true)
+                    {
+                        <div class="collection-list">
+                            @foreach (var evt in Events.Take(3))
+                            {
+                                <EventCard Event="@evt.ToEventModel()"
+                                           ParticipantCount="@evt.AcceptedParticipantCount"
+                                           InvitationCount="@evt.PendingInvitationCount"
+                                           OnDelete="@HandleEventDeleted" />
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="empty-state compact">
+                            <OpenWishIcon Name="calendar-event" />
+                            <h3>@UiText.Get("Web.NoEventsYet")</h3>
+                            <p>@UiText.Get("Web.ExchangesAndOccasionsYouJoinOrPlanShowUpHere")</p>
+                            @if (!IsChecklistVisible)
+                            {
+                                <a href="/events/new" class="btn btn-outline-secondary">@UiText.Get("Web.CreateAnEvent")</a>
+                            }
+                        </div>
+                    }
+                </section>
+
+                <section class="collection-section collection-wishlists" aria-labelledby="recent-wishlists-title">
+                    <div class="section-intro section-intro-row">
+                        <div>
+                            <h2 id="recent-wishlists-title">@UiText.Get("Web.RecentlyUpdated")</h2>
+                            <p>@UiText.Get("Web.WishlistsWithNewIdeasOrActivity")</p>
+                        </div>
+                        <a href="/wishlists">@UiText.Get("Web.AllWishlists") <OpenWishIcon Name="arrow-right" /></a>
+                    </div>
+                    @if (FeaturedWishlists?.Any() == true)
+                    {
+                        <div class="collection-list">
+                            @foreach (var wishlist in FeaturedWishlists.Take(3))
+                            {
+                                <WishlistCard Wishlist="@wishlist.ToWishlistModel()" ItemCount="@wishlist.ItemCount" OnDelete="@HandleWishlistDeleted" />
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="empty-state compact">
+                            <OpenWishIcon Name="gift" />
+                            <h3>@UiText.Get("Web.NoWishlistsYet")</h3>
+                            <p>@UiText.Get("Web.SaveAFewIdeasSoYourPeopleKnowWhatYoudLove")</p>
+                            @if (!IsChecklistVisible)
+                            {
+                                <a href="/wishlists/new" class="btn btn-outline-secondary">@UiText.Get("Web.CreateAWishlist")</a>
+                            }
+                        </div>
+                    }
+                </section>
+            </div>
+        }
+
+        @if (_userId != null)
+        {
+            <nav class="action-panel" aria-labelledby="shortcuts-title">
+                <h2 id="shortcuts-title">@UiText.Get("Web.Shortcuts")</h2>
+                <div class="action-grid">
+                    <a href="/wishlists/new" class="action-tile @(IsFirstWishlist ? "action-tile-primary" : string.Empty)">
+                        <span class="action-icon" aria-hidden="true"><OpenWishIcon Name="plus-lg" /></span>
+                        <span><strong>@(IsFirstWishlist ? UiText.Get("Web.CreateYourFirstWishlist") : UiText.Get("Web.NewWishlist"))</strong><small>@UiText.Get("Web.CaptureGiftIdeas")</small></span>
+                        <OpenWishIcon Name="arrow-right" Class="action-arrow" />
+                    </a>
+                    <a href="/events/new" class="action-tile @(IsFirstWishlist ? string.Empty : "action-tile-primary")">
+                        <span class="action-icon" aria-hidden="true"><OpenWishIcon Name="gift" /></span>
+                        <span><strong>@UiText.Get("Web.GiftExchange")</strong><small>@UiText.Get("Web.SetUpPrivateAssignments")</small></span>
+                        <OpenWishIcon Name="arrow-right" Class="action-arrow" />
+                    </a>
+                    <a href="/friends" class="action-tile">
+                        <span class="action-icon" aria-hidden="true"><OpenWishIcon Name="people" /></span>
+                        <span><strong>@UiText.Get("Web.Friends")</strong><small>@UiText.Get("Web.ManageYourCircle")</small></span>
+                        <OpenWishIcon Name="arrow-right" Class="action-arrow" />
+                    </a>
+                    <a href="/gift-plan" class="action-tile">
+                        <span class="action-icon" aria-hidden="true"><OpenWishIcon Name="card-checklist" /></span>
+                        <span><strong>@UiText.Get("Web.GiftPlan")</strong><small>@UiText.Get("Web.TrackWhatYoureBuying")</small></span>
+                        <OpenWishIcon Name="arrow-right" Class="action-arrow" />
+                    </a>
+                </div>
+            </nav>
+        }
+        }
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <section class="dashboard-hero marketing-hero">
+            <div class="dashboard-hero-copy">
+                <p class="welcome-note"><OpenWishIcon Name="stars" /> @UiText.Get("Web.PrivatePlanningForThoughtfulGifts")</p>
+                <h1>@UiText.Get("Web.KeepGivingPersonal")</h1>
+                <p>@UiText.Get("Web.ShareIdeasPlanAnExchangeAndKeepEverySurpriseInYourGroup")</p>
+                <div class="hero-actions">
+                    <a href="/Account/Register" class="btn btn-primary btn-lg">@UiText.Get("Web.CreateYourAccount")</a>
+                    <a href="/Account/Login" class="btn btn-quiet btn-lg">@UiText.Get("Web.SignIn")</a>
+                </div>
+            </div>
+            <div class="hero-mark" aria-hidden="true"><OpenWishIcon Name="gift" /></div>
+        </section>
+
+        <section class="marketing-features">
+            <article>
+                <span class="feature-icon"><OpenWishIcon Name="heart" /></span>
+                <h2>@UiText.Get("Web.WishlistsPeopleActuallyUse")</h2>
+                <p>@UiText.Get("Web.SaveLinksDetailsAndPrioritiesShareWithEveryoneOrOnlyThePeople")</p>
+            </article>
+            <article>
+                <span class="feature-icon"><OpenWishIcon Name="gift" /></span>
+                <h2>@UiText.Get("Web.GiftExchangesWithoutTheAdmin")</h2>
+                <p>@UiText.Get("Web.InviteYourGroupConfirmReadinessAndMakePrivateMatchesFromOneGuided")</p>
+            </article>
+            <article>
+                <span class="feature-icon"><OpenWishIcon Name="shield-check" /></span>
+                <h2>@UiText.Get("Web.PrivateByDesign")</h2>
+                <p>@UiText.Get("Web.ReservationsStayHiddenAssignmentsRemainSecretAndSelfHostersKeepControlOf")</p>
+            </article>
+        </section>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    // Carried from prerendering so the welcome doesn't collapse to a placeholder while the circuit reloads data.
+    [PersistentState]
+    public DashboardWelcome? Welcome { get; set; }
+
+    // Each section keeps its prerendered data while the interactive circuit connects.
+    [PersistentState]
+    public List<DashboardWishlistCard>? FeaturedWishlists { get; set; }
+
+    [PersistentState]
+    public List<DashboardEventCard>? Events { get; set; }
+
+    [PersistentState]
+    public FirstRunChecklist? Checklist { get; set; }
+
+    [PersistentState]
+    public int? UpcomingEventCount { get; set; }
+
+    [PersistentState]
+    public List<DashboardReminder>? Reminders { get; set; }
+
+    [PersistentState]
+    public int? PendingFriendRequestCount { get; set; }
+
+    [PersistentState]
+    public int? PendingEventInvitationCount { get; set; }
+
+    [PersistentState]
+    public int? GiftsToBuyCount { get; set; }
+
+    [PersistentState]
+    public List<UpcomingBirthdayModel>? UpcomingBirthdays { get; set; }
+
+    [PersistentState]
+    public int? BirthdayCalendarCount { get; set; }
+
+    [PersistentState]
+    public Dictionary<string, int>? BirthdayGiftsToBuy { get; set; }
+
+    private GiftPlanModel? _giftPlan;
+
+    private List<FriendRequestModel>? _pendingFriendRequests;
+    private List<EventUserModel>? _pendingEventInvitations;
+    private List<WishlistModel>? _featuredWishlistsForWelcome;
+    private List<EventModel>? _eventsForWelcome;
+    private string? _userId;
+    private string? _loadError;
+    private bool _isLoading = true;
+    private string _quickAddText = string.Empty;
+    private bool _isDismissingChecklist;
+
+    private bool HasLoadedDashboard =>
+        FeaturedWishlists is not null &&
+        Checklist is not null &&
+        Events is not null &&
+        Reminders is not null &&
+        UpcomingEventCount is not null &&
+        PendingFriendRequestCount is not null &&
+        PendingEventInvitationCount is not null &&
+        GiftsToBuyCount is not null &&
+        UpcomingBirthdays is not null &&
+        BirthdayCalendarCount is not null;
+
+    private bool IsFirstWishlist => FeaturedWishlists?.Count == 0;
+
+    private bool HasBirthdayPanel =>
+        UpcomingBirthdays is { Count: > 0 } ||
+        (UpcomingBirthdays is { Count: 0 } && BirthdayCalendarCount > 0);
+
+    private bool IsChecklistVisible => Checklist is { IsVisible: true };
+
+    private bool ShowsOnlyPastEvents => Events is { Count: > 0 } && Events.All(evt => DashboardWelcome.GetDaysUntil(evt.Date, DateTimeOffset.UtcNow) < 0);
+
+    private string ComingUpSummary => DashboardEventOrder.DescribeUpcoming(UpcomingEventCount ?? 0);
+
+    private void SubmitQuickAdd()
+    {
+        var text = _quickAddText.Trim();
+        NavigationManager.NavigateTo(text.Length == 0 ? "/add" : $"/add?text={Uri.EscapeDataString(text)}");
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _userId = await UserContextService.GetUserIdAsync();
+        if (_userId != null)
+        {
+            if (HasLoadedDashboard)
+            {
+                _isLoading = false;
+                return;
+            }
+
+            try
+            {
+                await LoadFeaturedWishlists();
+                await LoadEvents();
+                await LoadFriendRequests();
+                await LoadPendingEventInvitations();
+                await LoadChecklist();
+                await LoadGiftsToBuy();
+                await LoadUpcomingBirthdays();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Unable to load the home dashboard for user {UserId}.", _userId);
+                _loadError = UiText.Get("Web.SomeDashboardInformationCouldNotBeLoadedRefreshThePageToTry");
+            }
+            finally
+            {
+                UpdateWelcome();
+                _isLoading = false;
+            }
+        }
+        else
+        {
+            Welcome = DashboardWelcome.Unavailable;
+            _isLoading = false;
+        }
+    }
+
+    private static string BirthdayCountdown(int daysUntil) => daysUntil switch
+    {
+        0 => "today",
+        1 => "tomorrow",
+        _ => UiText.Get("Web.InDays", daysUntil)
+    };
+
+    private async Task LoadUpcomingBirthdays()
+    {
+        try
+        {
+            List<UpcomingBirthdayModel> yearAhead = _userId is null ? [] : (await BirthdayService.GetUpcomingBirthdaysAsync(_userId, 366)).ToList();
+            BirthdayCalendarCount = yearAhead.Count;
+            UpcomingBirthdays = yearAhead.Where(birthday => birthday.DaysUntil <= 30).Take(3).ToList();
+            BirthdayGiftsToBuy = _giftPlan is null ? [] : BirthdayGiftNudge.CountToBuy(_giftPlan, UpcomingBirthdays);
+        }
+        catch (Exception ex)
+        {
+            // Birthdays are optional; a failure must not block the dashboard.
+            Logger.LogWarning(ex, "Unable to load upcoming birthdays for user {UserId}.", _userId);
+            UpcomingBirthdays = [];
+            BirthdayCalendarCount = 0;
+        }
+    }
+
+    private async Task LoadGiftsToBuy()
+    {
+        try
+        {
+            _giftPlan = _userId is null ? null : await GiftPlanService.GetGiftPlanAsync(_userId);
+            GiftsToBuyCount = _giftPlan?.ToBuyCount ?? 0;
+        }
+        catch (Exception ex)
+        {
+            // The reminder is optional; a failure must not block the dashboard.
+            Logger.LogWarning(ex, "Unable to load the gift plan for user {UserId}.", _userId);
+            GiftsToBuyCount = 0;
+        }
+    }
+
+    private async Task LoadChecklist()
+    {
+        try
+        {
+            Checklist = _userId is null ? null : await DashboardService.GetFirstRunChecklistAsync(_userId);
+        }
+        catch (Exception ex)
+        {
+            // The checklist is optional; a failure must not block the dashboard.
+            Logger.LogWarning(ex, "Unable to load the first-run checklist for user {UserId}.", _userId);
+            Checklist = FirstRunChecklist.Hidden;
+        }
+    }
+
+    private async Task DismissChecklist()
+    {
+        if (_userId is null || _isDismissingChecklist)
+        {
+            return;
+        }
+
+        _isDismissingChecklist = true;
+        try
+        {
+            await DashboardService.DismissFirstRunChecklistAsync(_userId);
+            Checklist = FirstRunChecklist.Hidden;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Unable to dismiss the first-run checklist for user {UserId}.", _userId);
+            _loadError = UiText.Get("Web.TheChecklistCouldNotBeDismissedTryAgain");
+        }
+        finally
+        {
+            _isDismissingChecklist = false;
+        }
+    }
+
+    private async Task LoadFeaturedWishlists()
+    {
+        if (_userId is not null)
+        {
+            _featuredWishlistsForWelcome = (await WishlistService.GetUserWishlistsAsync(_userId))
+                .OrderByDescending(GetWishlistActivityTimestamp)
+                .ToList();
+            FeaturedWishlists = _featuredWishlistsForWelcome.Take(3).Select(DashboardWishlistCard.From).ToList();
+        }
+    }
+
+    private async Task LoadEvents()
+    {
+        if (_userId is not null)
+        {
+            var allEvents = (await EventService.GetUserEventsAsync(_userId)).ToList();
+            _eventsForWelcome = allEvents
+                .OrderByDescending(GetEventActivityTimestamp)
+                .ToList();
+            Events = DashboardEventOrder.ForDashboard(allEvents, DateTimeOffset.UtcNow)
+                .Take(3)
+                .Select(DashboardEventCard.From)
+                .ToList();
+
+            UpcomingEventCount = DashboardWelcome.GetUpcomingEvents(allEvents, DateTimeOffset.UtcNow).Count();
+            Reminders = DashboardReminders.For(allEvents, _userId, DateTimeOffset.UtcNow).ToList();
+        }
+    }
+
+    private async Task LoadFriendRequests()
+    {
+        if (_userId is not null)
+        {
+            _pendingFriendRequests = (await FriendService.GetReceivedFriendRequestsAsync(_userId)).ToList();
+            PendingFriendRequestCount = _pendingFriendRequests.Count;
+        }
+    }
+
+    private async Task LoadPendingEventInvitations()
+    {
+        if (_userId is not null)
+        {
+            _pendingEventInvitations = (await EventInvitationService.GetPendingInvitationsForUserAsync(_userId)).ToList();
+            PendingEventInvitationCount = _pendingEventInvitations.Count;
+        }
+    }
+
+    private void UpdateWelcome() =>
+        Welcome = DashboardWelcome.Create(
+            _userId,
+            _featuredWishlistsForWelcome,
+            _eventsForWelcome,
+            _pendingEventInvitations,
+            _pendingFriendRequests,
+            DateTimeOffset.UtcNow);
+
+    private async Task HandleWishlistDeleted(WishlistModel wishlist)
+    {
+        await LoadFeaturedWishlists();
+        UpdateWelcome();
+    }
+
+    private async Task HandleEventDeleted(EventModel evt)
+    {
+        await LoadEvents();
+        UpdateWelcome();
+    }
+
+    private static DateTimeOffset GetWishlistActivityTimestamp(WishlistModel wishlist)
+    {
+        if (wishlist is null)
+        {
+            return DateTimeOffset.MinValue;
+        }
+
+        var latest = GetLaterTimestamp(wishlist.CreatedOn, wishlist.UpdatedOn);
+
+        if (wishlist.Items?.Any() == true)
+        {
+            var itemsLatest = wishlist.Items
+                .Select(item => GetLaterTimestamp(item.CreatedOn, item.UpdatedOn))
+                .DefaultIfEmpty(DateTimeOffset.MinValue)
+                .Max();
+
+            latest = itemsLatest > latest ? itemsLatest : latest;
+        }
+
+        return latest;
+    }
+
+    private static DateTimeOffset GetEventActivityTimestamp(EventModel evt)
+    {
+        if (evt is null)
+        {
+            return DateTimeOffset.MinValue;
+        }
+
+        var latest = GetLaterTimestamp(evt.CreatedOn, evt.UpdatedOn);
+
+        if (evt.EventWishlists?.Any() == true)
+        {
+            var wishlistLatest = evt.EventWishlists
+                .Select(GetWishlistActivityTimestamp)
+                .DefaultIfEmpty(DateTimeOffset.MinValue)
+                .Max();
+
+            latest = wishlistLatest > latest ? wishlistLatest : latest;
+        }
+
+        return latest;
+    }
+
+    private static DateTimeOffset GetLaterTimestamp(DateTimeOffset first, DateTimeOffset second) =>
+        first > second ? first : second;
+
+
+}

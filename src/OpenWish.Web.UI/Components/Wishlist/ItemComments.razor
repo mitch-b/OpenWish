@@ -1,0 +1,413 @@
+@using OpenWish.Shared.Models
+@using OpenWish.Shared.Services
+
+@inject IWishlistItemCommentService ItemCommentService
+@inject IUserContextService UserContextService
+@inject ILogger<ItemComments> Logger
+@inject IJSRuntime JSRuntime
+
+<div class="item-comments" aria-busy="@(_loading || _isAdding || _deletingCommentId is not null)">
+    <div class="item-comments-header">
+        <h6 class="item-comments-title" id="comments-title-@ItemPublicId">
+            <OpenWishIcon Name="chat" /> @UiText.Get("Web.Comments")
+            @if (_hasLoaded && _comments.Count > 0)
+            {
+                <span class="item-comments-count">@_comments.Count</span>
+            }
+        </h6>
+        <p class="item-comments-privacy" data-testid="comments-visibility-note">
+            <OpenWishIcon Name="eye" />
+            @(IsWishlistOwner
+                ? UiText.Get("Web.EveryoneWhoCanViewThisListCanReadThese")
+                : UiText.Get("Web.EveryoneWhoCanViewThisListCanReadTheseIncludingTheList"))
+        </p>
+    </div>
+
+    @if (_loading && !_hasLoaded)
+    {
+        <div class="item-comments-loading" role="status">
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <span>@UiText.Get("Web.LoadingComments")</span>
+        </div>
+    }
+    else if (!string.IsNullOrWhiteSpace(_loadErrorMessage))
+    {
+        <div class="alert alert-danger item-comments-alert" role="alert">
+            <p class="mb-2">@_loadErrorMessage</p>
+            <button class="btn btn-outline-danger btn-sm"
+                    type="button"
+                    disabled="@(_loading || !RendererInfo.IsInteractive)"
+                    @onclick="RetryLoadComments">
+                <OpenWishIcon Name="arrow-clockwise" /> @UiText.Get("Web.TryAgain")
+            </button>
+        </div>
+    }
+    else
+    {
+        @if (!_comments.Any())
+        {
+            <p class="item-comments-empty">@UiText.Get("Web.NoCommentsYetAskAQuestionOrShareASizeColorOr")</p>
+        }
+        else
+        {
+            <ul class="comment-list" aria-labelledby="comments-title-@ItemPublicId">
+                @foreach (var comment in _comments)
+                {
+                    var isSelf = comment.UserId == _currentUserId;
+                    <li @key="comment.PublicId">
+                        <article class="comment-item @(isSelf ? "comment-item-self" : string.Empty)">
+                            <div class="comment-meta">
+                                <div class="comment-byline">
+                                    <span class="comment-author">
+                                        <OpenWishIcon Name="person-circle" />
+                                        <span class="comment-author-name">@(comment.User?.UserName ?? UiText.Get("Web.UnknownUser"))</span>
+                                        @if (isSelf)
+                                        {
+                                            <span class="comment-author-you">@UiText.Get("Web.You")</span>
+                                        }
+                                    </span>
+                                    <time class="comment-time" datetime="@comment.CreatedOn.ToString("o")">
+                                        @comment.CreatedOn.ToLocalTime().ToString(UiText.Get("Date.ShortDateAndTime"))
+                                    </time>
+                                </div>
+                                @if (isSelf || _isWishlistOwner)
+                                {
+                                    <button class="btn btn-sm comment-delete"
+                                            id="delete-comment-@comment.PublicId"
+                                            type="button"
+                                            disabled="@(_loading || _pendingDeleteComment is not null || _deletingCommentId is not null || !RendererInfo.IsInteractive)"
+                                            aria-label="@UiText.Get("Web.DeleteAuthorComment", GetCommentAuthor(comment))"
+                                            title="@UiText.Get("Web.DeleteComment")"
+                                            @onclick="() => ShowDeleteConfirmation(comment)">
+                                        <OpenWishIcon Name="trash" />
+                                    </button>
+                                }
+                            </div>
+                            <p class="comment-text">@comment.Text</p>
+                        </article>
+                        @if (_pendingDeleteComment?.PublicId == comment.PublicId)
+                        {
+                            <div class="alert alert-warning comment-confirm"
+                                 role="alertdialog"
+                                 aria-labelledby="delete-comment-title-@comment.PublicId"
+                                 aria-describedby="delete-comment-description-@comment.PublicId">
+                                <div id="delete-comment-title-@comment.PublicId" class="fw-semibold">@UiText.Get("Web.DeleteThisComment")</div>
+                                <p id="delete-comment-description-@comment.PublicId" class="mb-2">
+                                    @UiText.Get("Comment.DeleteConfirm", GetCommentAuthor(comment))
+                                </p>
+                                <div class="comment-confirm-actions">
+                                    <button @ref="_keepCommentButton"
+                                            type="button"
+                                            class="btn btn-sm btn-secondary"
+                                            disabled="@(_loading || _deletingCommentId is not null || !RendererInfo.IsInteractive)"
+                                            @onclick="CancelDelete">
+                                        @UiText.Get("Web.KeepComment")
+                                    </button>
+                                    <button type="button"
+                                            class="btn btn-sm btn-danger"
+                                            disabled="@(_loading || _deletingCommentId is not null || !RendererInfo.IsInteractive)"
+                                            @onclick="ConfirmDeleteComment">
+                                        @(_deletingCommentId == comment.PublicId ? "Deleting…" : UiText.Get("Web.DeleteComment"))
+                                    </button>
+                                </div>
+                            </div>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="comment-form">
+            <label class="form-label comment-label" for="commentText-@ItemPublicId">@UiText.Get("Web.AddAComment")</label>
+            <textarea class="form-control comment-composer"
+                      placeholder="@UiText.Get("Web.AskAQuestionOrShareATip")"
+                      id="commentText-@ItemPublicId"
+                      rows="3"
+                      @ref="_commentComposer"
+                      disabled="@(_loading || _isAdding || _deletingCommentId is not null || !RendererInfo.IsInteractive)"
+                      aria-describedby="commentHint-@ItemPublicId"
+                      @bind="commentText"
+                      @bind:event="oninput"
+                      @onkeydown="HandleComposerKeyDown"></textarea>
+            <div class="comment-form-footer">
+                <div id="commentHint-@ItemPublicId" class="comment-hint">@UiText.Get("Web.PressCtrlEnterToSend")</div>
+                <button class="btn btn-primary comment-submit"
+                        type="button"
+                        aria-busy="@_isAdding"
+                        @onclick="AddComment"
+                        disabled="@(string.IsNullOrWhiteSpace(commentText) || _loading || _isAdding || _deletingCommentId is not null || !RendererInfo.IsInteractive)">
+                    <OpenWishIcon Name="send" /> @(_isAdding ? UiText.Get("Web.AddingComment") : UiText.Get("Web.AddComment"))
+                </button>
+            </div>
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <p class="item-comments-feedback" role="status" aria-live="polite">
+            <OpenWishIcon Name="check-circle" /> @_statusMessage
+        </p>
+    }
+
+    @if (_error)
+    {
+        <div @ref="_errorAlert" class="alert alert-danger item-comments-alert" role="alert" tabindex="-1">
+            @_errorMessage
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string WishlistId { get; set; } = string.Empty;
+
+    [Parameter]
+    public string ItemPublicId { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool IsWishlistOwner { get; set; }
+
+    [Parameter]
+    public EventCallback<CommentsChange> OnCommentsChanged { get; set; }
+
+    public sealed record CommentsChange(string ItemPublicId, IReadOnlyList<ItemCommentModel> Comments);
+
+    private List<ItemCommentModel> _comments = [];
+    private string commentText = "";
+    private bool _loading = true;
+    private bool _hasLoaded;
+    private bool _error = false;
+    private string _errorMessage = UiText.Get("Web.AnErrorOccurredPleaseTryAgain");
+    private string? _loadErrorMessage;
+    private string? _statusMessage;
+    private string? _currentUserId;
+    private bool _isWishlistOwner => IsWishlistOwner;
+    private bool _isAdding;
+    private string? _deletingCommentId;
+    private ItemCommentModel? _pendingDeleteComment;
+    private ElementReference _keepCommentButton;
+    private ElementReference _commentComposer;
+    private ElementReference _errorAlert;
+    private bool _focusDeleteConfirmation;
+    private bool _focusCommentComposer;
+    private bool _focusErrorAlert;
+    private string? _restoreDeleteButtonId;
+
+    private string? _loadedKey;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // The list re-renders after reservations change; keep the thread, composer, and focus in place.
+        var key = $"{WishlistId}/{ItemPublicId}";
+        if (key == _loadedKey)
+        {
+            return;
+        }
+
+        _loadedKey = key;
+        _hasLoaded = false;
+        _comments = [];
+        await LoadComments();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusDeleteConfirmation)
+        {
+            _focusDeleteConfirmation = false;
+            await _keepCommentButton.FocusAsync();
+        }
+
+        if (_restoreDeleteButtonId is not null)
+        {
+            var elementId = _restoreDeleteButtonId;
+            _restoreDeleteButtonId = null;
+            await JSRuntime.InvokeVoidAsync("openWishFocusElement", elementId);
+        }
+
+        if (_focusCommentComposer)
+        {
+            _focusCommentComposer = false;
+            await _commentComposer.FocusAsync();
+        }
+
+        if (_focusErrorAlert)
+        {
+            _focusErrorAlert = false;
+            await _errorAlert.FocusAsync();
+        }
+
+        if (firstRender && _loadErrorMessage is not null && _currentUserId == null)
+        {
+            // If we had an error during SSR and no user ID, try again after first render
+            await LoadComments();
+        }
+    }
+
+    private async Task<bool> LoadComments()
+    {
+        try
+        {
+            _loading = true;
+            _error = false;
+            _loadErrorMessage = null;
+            _currentUserId ??= await UserContextService.GetUserIdAsync();
+
+            var comments = _currentUserId is null
+                ? []
+                : await ItemCommentService.GetItemCommentsByPublicIdAsync(WishlistId, ItemPublicId, _currentUserId);
+            _comments = comments.ToList();
+            _hasLoaded = true;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _loadErrorMessage = UiText.Get("Web.CommentsCouldNotBeLoadedTryAgain");
+            Logger.LogError(ex, "Failed to load comments for wishlist {WishlistPublicId}, item {WishlistItemId}", WishlistId, ItemPublicId);
+            return false;
+        }
+        finally
+        {
+            _loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private Task NotifyCommentsChangedAsync() =>
+        OnCommentsChanged.HasDelegate
+            ? OnCommentsChanged.InvokeAsync(new CommentsChange(ItemPublicId, _comments.ToList()))
+            : Task.CompletedTask;
+
+    private async Task RetryLoadComments()
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        if (await LoadComments())
+        {
+            await NotifyCommentsChangedAsync();
+        }
+    }
+
+    private async Task HandleComposerKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" && (args.CtrlKey || args.MetaKey))
+        {
+            await AddComment();
+        }
+    }
+
+    private async Task AddComment()
+    {
+        if (string.IsNullOrWhiteSpace(commentText) || _loading || _isAdding || _deletingCommentId is not null)
+            return;
+
+        try
+        {
+            _isAdding = true;
+            _error = false;
+            _statusMessage = null;
+            _currentUserId ??= await UserContextService.GetUserIdAsync();
+
+            if (_currentUserId != null)
+            {
+                await ItemCommentService.AddCommentToItemByPublicIdAsync(WishlistId, ItemPublicId, _currentUserId, commentText.Trim());
+                commentText = "";
+                if (await LoadComments())
+                {
+                    await NotifyCommentsChangedAsync();
+                    _statusMessage = UiText.Get("Web.CommentAdded");
+                    _focusCommentComposer = true;
+                }
+            }
+            else
+            {
+                _error = true;
+                _errorMessage = UiText.Get("Web.PleaseLogInToAddComments");
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = true;
+            _errorMessage = UiText.Get("Web.FailedToAddCommentPleaseTryAgain");
+            Logger.LogError(ex, "Failed to add comment to wishlist {WishlistPublicId}, item {WishlistItemId}", WishlistId, ItemPublicId);
+        }
+        finally
+        {
+            _isAdding = false;
+        }
+    }
+
+    private void ShowDeleteConfirmation(ItemCommentModel comment)
+    {
+        _pendingDeleteComment = comment;
+        _statusMessage = null;
+        _error = false;
+        _focusDeleteConfirmation = true;
+    }
+
+    private void CancelDelete()
+    {
+        _restoreDeleteButtonId = $"delete-comment-{_pendingDeleteComment?.PublicId}";
+        _pendingDeleteComment = null;
+    }
+
+    private async Task ConfirmDeleteComment()
+    {
+        if (_pendingDeleteComment is null || _loading)
+        {
+            return;
+        }
+
+        var commentId = _pendingDeleteComment.PublicId;
+        try
+        {
+            _deletingCommentId = commentId;
+            _error = false;
+            _statusMessage = null;
+            _currentUserId ??= await UserContextService.GetUserIdAsync();
+
+            if (_currentUserId != null)
+            {
+                var removed = await ItemCommentService.RemoveItemCommentByPublicIdAsync(commentId, _currentUserId);
+                _pendingDeleteComment = null;
+                var refreshed = await LoadComments();
+                if (refreshed)
+                {
+                    await NotifyCommentsChangedAsync();
+                }
+                if (removed && refreshed)
+                {
+                    _statusMessage = UiText.Get("Web.CommentDeleted");
+                    _focusCommentComposer = true;
+                }
+                else if (!removed)
+                {
+                    _error = true;
+                    _errorMessage = UiText.Get("Web.TheCommentCouldNotBeDeletedItMayHaveAlreadyBeenRemoved");
+                    _focusErrorAlert = true;
+                }
+            }
+            else
+            {
+                _error = true;
+                _errorMessage = UiText.Get("Web.PleaseLogInToDeleteComments");
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = true;
+            _errorMessage = UiText.Get("Web.FailedToDeleteCommentPleaseTryAgain");
+            Logger.LogError(ex, "Failed to delete comment {CommentId}", commentId);
+        }
+        finally
+        {
+            _deletingCommentId = null;
+        }
+    }
+
+    private static string GetCommentAuthor(ItemCommentModel comment) =>
+        comment.User?.UserName ?? UiText.Get("Web.AnOpenWishMember");
+}

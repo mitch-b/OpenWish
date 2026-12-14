@@ -4,7 +4,7 @@ namespace OpenWish.Shared.Tests.Ux;
 
 public class ItemFormMarkupTests
 {
-    private static readonly string[] _wishlistComponents = ["OpenWish.Web.Client", "Components", "Wishlist"];
+    private static readonly string[] _wishlistComponents = ["OpenWish.Web.UI", "Components", "Wishlist"];
 
     [Fact]
     public void IdeaFieldsValidatorExplainsBlankNamesAndNegativePrices()
@@ -95,7 +95,7 @@ public class ItemFormMarkupTests
     [Fact]
     public void AddItemPageShowsSaveErrorsBesideTheActions()
     {
-        var page = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "AddItem.razor");
+        var page = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "AddItem.razor");
 
         Assert.True(
             page.IndexOf("role=\"alert\">@_errorMessage", StringComparison.Ordinal)

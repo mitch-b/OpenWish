@@ -550,7 +550,7 @@ public sealed class ExternalLoginLinkingTests(OpenWishAppFactory factory)
     private static string ProviderKey(string email) => "key-" + email;
 
     private static OpenWishBrowser CreateBrowser(WebApplicationFactory<Program> host) =>
-        new(host.CreateClient(new() { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost/") }));
+        new(host.CreateClient(new() { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost/") }), host.Services);
 
     private static async Task<ApplicationUser> FindUserAsync(WebApplicationFactory<Program> host, string email)
     {

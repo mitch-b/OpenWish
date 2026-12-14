@@ -1,0 +1,84 @@
+@attribute [Authorize]
+@page "/wishlists/new"
+
+@using OpenWish.Web.UI.Components.Wishlist
+
+@inject IWishlistService WishlistService
+@inject NavigationManager NavigationManager
+@inject IUserContextService UserContextService
+@inject ILogger<NewWishlist> Logger
+
+@rendermode InteractiveServer
+
+<PageTitle>@UiText.Get("Web.CreateAWishlist")</PageTitle>
+
+<div class="container page-shell">
+    <PageHeader Title="@UiText.Get("Web.CreateAWishlist")"
+                Description="@UiText.Get("Web.NameYourListKeepItPrivateToStartThenAddYourFirst")">
+        <Actions>
+            <a href="/wishlists" class="btn btn-outline-secondary page-header-back">
+                <OpenWishIcon Name="arrow-left" /> @UiText.Get("Web.BackToWishlists")
+            </a>
+        </Actions>
+    </PageHeader>
+    <div class="new-wishlist-form">
+        @if (!string.IsNullOrWhiteSpace(_errorMessage))
+        {
+            <div class="alert alert-danger" role="alert">@_errorMessage</div>
+        }
+        <WishlistForm Model="@_wishlist"
+                      OnSubmit="@HandleSubmit"
+                      OnCancel="@HandleCancel"
+                      AutoFocusName="true"
+                      IsSubmitting="@_isSubmitting" />
+    </div>
+</div>
+
+
+@code {
+    private readonly WishlistModel? _wishlist = new() { Name = "", IsPrivate = true };
+    private bool _isSubmitting;
+    private string? _errorMessage;
+
+    private async Task HandleSubmit(WishlistModel submittedWishlist)
+    {
+        if (_isSubmitting)
+        {
+            return;
+        }
+
+        _isSubmitting = true;
+        _errorMessage = null;
+        StateHasChanged();
+        await Task.Yield();
+
+        try
+        {
+            var userId = await UserContextService.GetUserIdAsync();
+            if (userId is null)
+            {
+                Logger.LogError("Could not determine UserId from new Wishlist page.");
+                _errorMessage = UiText.Get("Web.WeCouldntConfirmYourAccountPleaseSignInAgain");
+                return;
+            }
+
+            submittedWishlist.Name = submittedWishlist.Name.Trim();
+            var createdWishlist = await WishlistService.CreateWishlistAsync(submittedWishlist, userId);
+            NavigationManager.NavigateTo($"/wishlists/{createdWishlist.PublicId}/items/new?firstIdea=true");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to create wishlist");
+            _errorMessage = UiText.Get("Web.WeCouldntCreateTheWishlistReviewTheDetailsAndTryAgain");
+        }
+        finally
+        {
+            _isSubmitting = false;
+        }
+    }
+
+    private void HandleCancel()
+    {
+        NavigationManager.NavigateTo("/wishlists");
+    }
+}

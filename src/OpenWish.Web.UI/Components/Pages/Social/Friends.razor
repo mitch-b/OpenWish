@@ -1,0 +1,62 @@
+@page "/friends"
+@using OpenWish.Web.UI.Components.Social
+@using OpenWish.Web.UI.Components.Shared
+@attribute [Authorize]
+
+@rendermode InteractiveServer
+
+<PageTitle>@UiText.Get("Web.Friends")</PageTitle>
+
+<div class="container page-shell">
+    <PageHeader Title="@UiText.Get("Web.Friends")"
+                Description="@UiText.Get("Web.ConnectWithFriendsAndChooseWhoYouShareWishlistsWith")" />
+
+    <PageSections Label="@UiText.Get("Web.FriendsSections")" Items="Sections" Active="@ActiveSection">
+        <div class="page-section-panel" hidden="@(ActiveSection != "friends")">
+            <FriendList @ref="_friendList" OnFriendRemoved="HandleFriendRemoved" />
+        </div>
+        <div class="page-section-panel" hidden="@(ActiveSection != "requests")" data-testid="friend-requests-panel">
+            <FriendRequestList @ref="_requestList" OnFriendshipsChanged="HandleFriendshipsChanged" />
+        </div>
+        <div class="page-section-panel" hidden="@(ActiveSection != "invite")">
+            <FriendSearch OnInvitesSent="HandleRequestSent" />
+            <FriendSuggestions OnRequestSent="HandleRequestSent" />
+        </div>
+        <div class="page-section-panel" hidden="@(ActiveSection != "in-person")">
+            <ConnectInPerson />
+        </div>
+        <div class="page-section-panel" hidden="@(ActiveSection != "circles")">
+            <CirclesPanel @ref="_circlesPanel" OnCirclesChanged="HandleCirclesChanged" />
+        </div>
+    </PageSections>
+</div>
+
+@code {
+    private static PageSection[] Sections =>
+    [
+        new("friends", UiText.Get("Web.MyFriends"), "people"),
+        new("requests", UiText.Get("Web.Requests"), "envelope"),
+        new("invite", UiText.Get("Web.InviteFriends"), "person-plus"),
+        new("in-person", UiText.Get("Web.ConnectInPerson"), "people"),
+        new("circles", UiText.Get("Web.Circles"), "people"),
+    ];
+
+    [SupplyParameterFromQuery(Name = "section")] public string? Section { get; set; }
+    private string ActiveSection => Sections.FirstOrDefault(item => item.Id == Section)?.Id ?? "friends";
+
+    private FriendList? _friendList;
+    private FriendRequestList? _requestList;
+    private CirclesPanel? _circlesPanel;
+
+    private Task HandleRequestSent() => _requestList?.ReloadAsync() ?? Task.CompletedTask;
+
+    private async Task HandleFriendshipsChanged()
+    {
+        await (_friendList?.ReloadAsync() ?? Task.CompletedTask);
+        await (_circlesPanel?.ReloadAsync() ?? Task.CompletedTask);
+    }
+
+    private Task HandleFriendRemoved() => _circlesPanel?.ReloadAsync() ?? Task.CompletedTask;
+
+    private Task HandleCirclesChanged() => _friendList?.ReloadAsync() ?? Task.CompletedTask;
+}

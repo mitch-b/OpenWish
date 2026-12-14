@@ -149,7 +149,7 @@ Run a jank sweep like this:
 When there are no bugs, there is still jank. Look for:
 
 - **Loading flashes and layout shift** - prerendered content that disappears
-  into a spinner and renders again after WebAssembly starts; spinners shown
+  into a spinner and renders again once the page becomes interactive; spinners shown
   for fast responses; skeletons that do not match the final layout; content
   that moves under the pointer.
 - **Dead or slow interactions** - buttons that do nothing until the page is

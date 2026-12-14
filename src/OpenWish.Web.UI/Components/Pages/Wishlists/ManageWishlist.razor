@@ -1,0 +1,502 @@
+@attribute [Authorize]
+@page "/wishlists/{WishlistId}/manage"
+@using OpenWish.Web.UI.Components.Wishlist
+@using OpenWish.Shared.Models
+@using System.Collections.Generic
+@using System.Linq
+@using System.Net.Http
+
+@inject IWishlistService WishlistService
+@inject IWishlistSharingService WishlistSharingService
+@inject IFriendService FriendService
+@inject ICircleService CircleService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+@inject IUserContextService UserContextService
+@inject ILogger<ManageWishlist> Logger
+@inject IEventService EventService
+
+@rendermode InteractiveServer
+
+<PageTitle>@(_wishlist is null ? UiText.Get("Web.ManageWishlist") : UiText.Get("Web.ManageNamedWishlist", _wishlist.Name))</PageTitle>
+
+<div class="container page-shell">
+<PageHeader Title="@UiText.Get("Web.ManageWishlist")" Description="@_wishlist?.Name">
+    <Actions>
+        <a href="/wishlists/@WishlistId" class="btn btn-outline-secondary page-header-back">
+            <OpenWishIcon Name="arrow-left" /> @UiText.Get("Web.BackToWishlist")
+        </a>
+    </Actions>
+</PageHeader>
+
+@if (_loadingWishlist)
+{
+    <div class="loading-state" role="status">
+        <span class="spinner-border text-primary" aria-hidden="true"></span>
+        <span>@UiText.Get("Web.LoadingWishlistSettings")</span>
+    </div>
+}
+else if (_loadErrorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">
+        <p class="mb-2">@_loadErrorMessage</p>
+        <button class="btn btn-outline-danger" type="button" disabled="@(!RendererInfo.IsInteractive)" @onclick="LoadWishlistAsync">
+            @UiText.Get("Web.TryAgain")
+        </button>
+    </div>
+}
+else if (_wishlist is null)
+{
+    <div class="alert alert-danger" role="alert">
+        @UiText.Get("Web.ThisWishlistIsUnavailableReturnToYourWishlistsAndTryAgain")
+    </div>
+}
+else if (!_isOwner)
+{
+    <div class="alert alert-danger" role="alert">
+        @UiText.Get("Web.YouDontHavePermissionToManageThisWishlist")
+    </div>
+}
+else
+{
+    <PageSections Label="@UiText.Get("Web.WishlistSettingsSections")" Items="Sections" Active="@ActiveSection">
+        <div class="page-section-panel manage-wishlist-details" hidden="@(ActiveSection != "details")">
+            <h2 class="h4">@UiText.Get("Web.WishlistDetails")</h2>
+            <p class="manage-wishlist-intro">@UiText.Get("Web.RenameTheListPickAnIconAndChooseWhoCanSeeIt")</p>
+            <WishlistForm Model="_wishlist" OnSubmit="HandleSubmit" IsSubmitting="@_savingDetails">
+                <StatusContent>
+                    @if (!string.IsNullOrEmpty(_detailsStatusMessage))
+                    {
+                        <div class="alert alert-success manage-wishlist-feedback" role="status" aria-live="polite">
+                            <OpenWishIcon Name="check-circle" /> <span>@_detailsStatusMessage</span>
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(_detailsErrorMessage))
+                    {
+                        <div class="alert alert-danger manage-wishlist-feedback" role="alert">
+                            <OpenWishIcon Name="exclamation-circle" /> <span>@_detailsErrorMessage</span>
+                        </div>
+                    }
+                </StatusContent>
+            </WishlistForm>
+        </div>
+
+        <div class="page-section-panel friends-access-card" hidden="@(ActiveSection != "sharing")"
+             aria-busy="@(_loadingFriendsWithAccess || _loadingAvailableFriends || _sharingBusy ? "true" : "false")">
+            <h2 class="h4">@UiText.Get("Web.WhoCanSeeThis")</h2>
+
+            <div class="visibility-status">
+                @if (_wishlist.IsPublicByLink)
+                {
+                    <span class="status-badge status-all"><OpenWishIcon Name="globe" /> @UiText.Get("PublicWishlist.Visibility")</span>
+                }
+                else if (_wishlist.IsPrivate)
+                {
+                    <span class="status-badge status-private"><OpenWishIcon Name="lock" /> @UiText.Get("Web.Private")</span>
+                }
+                else if (_wishlist.IsFriendsOnly)
+                {
+                    <span class="status-badge status-specific"><OpenWishIcon Name="person-check" /> @UiText.Get("Web.SpecificFriends")</span>
+                }
+                else
+                {
+                    <span class="status-badge status-all"><OpenWishIcon Name="people" /> @UiText.Get("Web.AllFriends")</span>
+                }
+                @if (!_loadingFriendsWithAccess && _friendsLoadErrorMessage is null && _friendsWithAccess.Count > 0)
+                {
+                    <span class="friend-count">@UiText.Plural("Wishlists.VisibleToFriends", _friendsWithAccess.Count)</span>
+                }
+            </div>
+            <p class="manage-wishlist-intro" data-testid="sharing-summary">
+                @SharingSummary
+                <a href="@DetailsSectionHref" class="manage-wishlist-change-link"
+                   data-enhance-nav="@(RendererInfo.IsInteractive ? null : "false")">@UiText.Get("Web.ChangeVisibility")</a>
+            </p>
+
+            @if (_publicLink is not null)
+            {
+                <div class="mb-4">
+                    <label for="public-wishlist-link" class="form-label fw-semibold">@UiText.Get("PublicWishlist.Link")</label>
+                    <input id="public-wishlist-link" class="form-control mb-2" value="@_publicLink" readonly />
+                    <div class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-primary" type="button" disabled="@(!RendererInfo.IsInteractive || _publicLinkBusy)"
+                                data-copy-text="@_publicLink" @onclick="CopyPublicLinkAsync">@UiText.Get("PublicWishlist.CopyLink")</button>
+                        <a class="btn btn-outline-secondary" href="@_publicLink" target="_blank" rel="noopener">@UiText.Get("PublicWishlist.PreviewLink")</a>
+                        <button class="btn btn-outline-secondary" type="button" disabled="@(!RendererInfo.IsInteractive || _publicLinkBusy)"
+                                @onclick="() => _confirmReplaceLink = true">@UiText.Get("PublicWishlist.ReplaceLink")</button>
+                    </div>
+                    @if (_confirmReplaceLink)
+                    {
+                        <div class="mt-2">
+                            <p>@UiText.Get("PublicWishlist.ReplaceWarning")</p>
+                            <button class="btn btn-outline-danger" type="button" disabled="@_publicLinkBusy"
+                                    @onclick="() => RefreshPublicLinkAsync(replace: true)">@UiText.Get("PublicWishlist.ConfirmReplace")</button>
+                            <button class="btn btn-link" type="button" disabled="@_publicLinkBusy"
+                                    @onclick="() => _confirmReplaceLink = false">@UiText.Get("Web.Cancel")</button>
+                        </div>
+                    }
+                </div>
+            }
+            @if (_publicLinkFeedback is not null)
+            {
+                <p role="status">@_publicLinkFeedback</p>
+            }
+            @if (_publicLink is null && _publicLinkFeedback is not null && _wishlist.IsPublicByLink && !_wishlist.IsArchived)
+            {
+                <button class="btn btn-outline-secondary mb-3" type="button" disabled="@(!RendererInfo.IsInteractive || _publicLinkBusy)"
+                        @onclick="() => RefreshPublicLinkAsync()">@UiText.Get("Web.TryAgain")</button>
+            }
+
+            @if (_loadingFriendsWithAccess)
+            {
+                <div class="loading-state" role="status">
+                    <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+                    <span>@UiText.Get("Web.LoadingWhoCanSeeThisList")</span>
+                </div>
+            }
+            else if (_friendsLoadErrorMessage is not null)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <p class="mb-2">@_friendsLoadErrorMessage</p>
+                    <button class="btn btn-outline-danger" type="button"
+                            disabled="@(!RendererInfo.IsInteractive)"
+                            @onclick="RefreshFriendsWithAccessAsync">
+                        @UiText.Get("Web.TryAgain")
+                    </button>
+                </div>
+            }
+            else if (_friendsWithAccess.Count == 0)
+            {
+                @if (_wishlist.IsFriendsOnly)
+                {
+                    <div class="empty-state-card">
+                        <div class="empty-icon"><OpenWishIcon Name="person-check" /></div>
+                        <div>
+                            <h3 class="h6">@UiText.Get("Web.NoOneHasAccessYet")</h3>
+                            <p>@UiText.Get("Web.ChooseFriendsOrACircleBelowWhenYoureReadyToShare")</p>
+                        </div>
+                    </div>
+                }
+                else if (!_wishlist.IsPrivate)
+                {
+                    <div class="empty-state-card">
+                        <div class="empty-icon"><OpenWishIcon Name="people" /></div>
+                        <div>
+                            <h3 class="h6">@UiText.Get("Web.AddFriendsToShareThisList")</h3>
+                            <p>@UiText.Get("Web.OnceYouAddFriendsTheyllBeAbleToSeeThisWishlist")</p>
+                            <a href="/friends?section=invite" class="btn btn-primary">
+                                <OpenWishIcon Name="person-plus" /> @UiText.Get("Web.FindFriends")
+                            </a>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <ul class="friends-grid" aria-label="@UiText.Get("Web.FriendsWhoCanSeeThisList")">
+                    @foreach (var friend in _friendsWithAccess)
+                    {
+                        <li class="friend-chip">
+                            <span class="friend-avatar" aria-hidden="true">
+                                @((friend.UserName ?? friend.Email ?? "?")[0].ToString().ToUpper())
+                            </span>
+                            <span class="friend-chip-text">
+                                <span class="friend-name">@(friend.UserName ?? friend.Email ?? UiText.Get("Web.UnknownFriend"))</span>
+                                @if (CircleNamesFor(friend) is { Count: > 0 } viaCircles)
+                                {
+                                    <span class="badge circle-badge" data-testid="friend-via-circle">@UiText.Get("Web.Via") @CircleRules.JoinNames(viaCircles)</span>
+                                }
+                            </span>
+                            @if (_wishlist.IsFriendsOnly || _wishlist.IsPrivate)
+                            {
+                                var friendName = GetFriendName(friend);
+                                <button class="remove-btn"
+                                        type="button"
+                                        @onclick="() => RemoveFriendAccess(friend.Id!)"
+                                        disabled="@(_sharingBusy || !RendererInfo.IsInteractive)"
+                                        aria-label="@UiText.Get("Web.RemoveFriendAccess", friendName)"
+                                        title="@UiText.Get("Web.RemoveAccess")">
+                                    <OpenWishIcon Name="x-lg" />
+                                </button>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+
+            @if (_friendsLoadErrorMessage is null && _wishlist.IsFriendsOnly && _loadingAvailableFriends)
+            {
+                <div class="loading-state" role="status">
+                    <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+                    <span>@UiText.Get("Web.LoadingFriendsToShareWith")</span>
+                </div>
+            }
+            else if (_friendsLoadErrorMessage is null &&
+                     _wishlist.IsFriendsOnly &&
+                     _availableFriendsLoadErrorMessage is not null)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <p class="mb-2">@_availableFriendsLoadErrorMessage</p>
+                    <button class="btn btn-outline-danger" type="button"
+                            disabled="@(!RendererInfo.IsInteractive)"
+                            @onclick="RefreshAvailableFriendsAsync">
+                        @UiText.Get("Web.TryAgain")
+                    </button>
+                </div>
+            }
+            else if (_friendsLoadErrorMessage is null &&
+                     _wishlist.IsFriendsOnly &&
+                     _availableFriendsToShare.Count > 0)
+            {
+                <div class="add-friend-section">
+                    <h3 class="add-friend-header">
+                        <OpenWishIcon Name="person-plus" />
+                        <span>@UiText.Get("Web.AddAFriend")</span>
+                    </h3>
+                    <div class="add-friend-form">
+                        <label class="form-label" for="friend-access-select">@UiText.Get("Web.FriendToShareWith")</label>
+                        <select id="friend-access-select"
+                                class="form-select friend-select"
+                                @bind="_selectedFriendToShareId"
+                                disabled="@_sharingBusy">
+                            <option value="">@UiText.Get("Web.ChooseAFriend")</option>
+                            @foreach (var friend in _availableFriendsToShare)
+                            {
+                                <option value="@friend.Id">@(friend.UserName ?? friend.Email ?? UiText.Get("Web.UnknownFriend"))</option>
+                            }
+                        </select>
+                        <button class="btn btn-primary btn-add"
+                                type="button"
+                                disabled="@(string.IsNullOrEmpty(_selectedFriendToShareId) || _sharingBusy || !RendererInfo.IsInteractive)"
+                                @onclick="AddFriendAccess">
+                            @if (_sharingBusy)
+                            {
+                                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                <span>@UiText.Get("Web.Sharing")</span>
+                            }
+                            else
+                            {
+                                <OpenWishIcon Name="share" />
+                                <span>@UiText.Get("Web.Share")</span>
+                            }
+                        </button>
+                    </div>
+                </div>
+            }
+
+            @if (_friendsLoadErrorMessage is null && _wishlist.IsFriendsOnly)
+            {
+                <div class="add-friend-section circle-share-section" data-testid="circle-share">
+                    <h3 class="add-friend-header">
+                        <OpenWishIcon Name="people-fill" />
+                        <span>@UiText.Get("Web.ShareWithACircle")</span>
+                    </h3>
+                    @if (_circles.Count == 0)
+                    {
+                        <p class="text-muted mb-0">@UiText.Get("Web.GroupFriendsIntoACircleLikeFamilyToShareThisListWith")
+                            <a href="/friends?section=circles">@UiText.Get("Web.CreateACircle")</a></p>
+                    }
+                    else
+                    {
+                        @if (SharingCircles.Count > 0)
+                        {
+                            <ul class="list-unstyled circle-share-list">
+                                @foreach (var circle in SharingCircles)
+                                {
+                                    <li>
+                                        <span>@UiText.Get("Wishlist.CircleCanSee", circle.Name, circle.Members.Count)</span>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                disabled="@(_circleBusy || !RendererInfo.IsInteractive)"
+                                                aria-label="@UiText.Get("Web.StopSharingWithCircle", circle.Name)"
+                                                @onclick="() => UnshareWithCircleAsync(circle)">@UiText.Get("Web.StopSharing")</button>
+                                    </li>
+                                }
+                            </ul>
+                        }
+
+                        @if (AvailableCircles.Count > 0)
+                        {
+                            <div class="add-friend-form">
+                                <label class="form-label" for="circle-share-select">@UiText.Get("Web.CircleToShareWith")</label>
+                                <select id="circle-share-select" class="form-select friend-select"
+                                        @bind="_selectedCircleId" disabled="@_circleBusy">
+                                    <option value="">@UiText.Get("Web.ChooseACircle")</option>
+                                    @foreach (var circle in AvailableCircles)
+                                    {
+                                        <option value="@circle.PublicId">@circle.Name (@circle.Members.Count)</option>
+                                    }
+                                </select>
+                                <button class="btn btn-primary btn-add" type="button"
+                                        disabled="@(string.IsNullOrEmpty(_selectedCircleId) || _circleBusy || !RendererInfo.IsInteractive)"
+                                        @onclick="ShareWithCircleAsync">
+                                    @if (_circleBusy)
+                                    {
+                                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                        <span>@UiText.Get("Web.Sharing")</span>
+                                    }
+                                    else
+                                    {
+                                        <OpenWishIcon Name="share" />
+                                        <span>@UiText.Get("Web.ShareWithCircle")</span>
+                                    }
+                                </button>
+                            </div>
+                        }
+                    }
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(_sharingStatusMessage))
+            {
+                <div class="alert alert-success success-toast mt-3" role="status" aria-live="polite">
+                    <OpenWishIcon Name="check-circle" /> @_sharingStatusMessage
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(_sharingErrorMessage))
+            {
+                <div class="alert alert-danger error-toast mt-3" role="alert">
+                    <OpenWishIcon Name="exclamation-circle" /> @_sharingErrorMessage
+                </div>
+            }
+        </div>
+
+        <div class="page-section-panel" hidden="@(ActiveSection != "event")" aria-busy="@(_loadingEvents || _eventBusy ? "true" : "false")">
+            <h2 class="h4">@UiText.Get("Web.EventConnection")</h2>
+            <p class="manage-wishlist-intro">@UiText.Get("Web.ConnectThisListToAGiftExchangeOrCelebrationSoItAppears")</p>
+
+            @if (!string.IsNullOrEmpty(_eventStatusMessage))
+            {
+                <div class="alert alert-success" role="status" aria-live="polite">@_eventStatusMessage</div>
+            }
+
+            @if (!string.IsNullOrEmpty(_eventErrorMessage))
+            {
+                <div class="alert alert-danger" role="alert">@_eventErrorMessage</div>
+            }
+
+            @if (_eventLoadErrorMessage is not null)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <p class="mb-2">@_eventLoadErrorMessage</p>
+                    <button class="btn btn-outline-danger" type="button"
+                            disabled="@(!RendererInfo.IsInteractive)"
+                            @onclick="RefreshEventsAsync">@UiText.Get("Web.TryAgain")</button>
+                </div>
+            }
+
+            @if (_loadingEvents)
+            {
+                <div class="loading-state" role="status">
+                    <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+                    <span>@UiText.Get("Web.LoadingEventConnections")</span>
+                </div>
+            }
+            else if (_attachedEvent is not null)
+            {
+                <div class="manage-wishlist-event">
+                    <span class="manage-wishlist-event-icon" aria-hidden="true"><OpenWishIcon Name="calendar-event" /></span>
+                    <div class="manage-wishlist-event-info">
+                        <div class="manage-wishlist-event-name">@_attachedEvent.Name</div>
+                        <div class="manage-wishlist-event-meta">
+                            <span>@_attachedEvent.Date.ToString(UiText.Get("Date.LongDate"))</span>
+                            @if (_attachedEvent.Budget.HasValue)
+                            {
+                                <span>@UiText.Get("Web.Budget2") @UiText.Money(_attachedEvent.Budget.Value, _attachedEvent.BudgetCurrency)</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="manage-wishlist-event-actions">
+                        <a href="/events/@_attachedEvent.PublicId" class="btn btn-outline-primary">@UiText.Get("Web.ViewEvent")</a>
+                        <button class="btn btn-outline-secondary"
+                                type="button"
+                                disabled="@(_eventBusy || !RendererInfo.IsInteractive)"
+                                aria-label="@UiText.Get("Web.RemoveWishlistFromEvent", _attachedEvent.Name)"
+                                @onclick="DetachFromEventAsync">
+                            @(_eventBusy ? "Removing..." : "Remove")
+                        </button>
+                    </div>
+                </div>
+                @if (_wishlist.IsPrivate)
+                {
+                    <p class="manage-wishlist-note" data-testid="private-event-note">
+                        <OpenWishIcon Name="lock" /> @UiText.Get("Web.ThisListIsPrivateSoEventParticipantsCantSeeIt")
+                        <a href="@DetailsSectionHref" data-enhance-nav="@(RendererInfo.IsInteractive ? null : "false")">@UiText.Get("Web.ChangeVisibility")</a>
+                    </p>
+                }
+            }
+            else if (_eventLoadErrorMessage is null && _wishlist.IsPrivate)
+            {
+                <p class="manage-wishlist-note" data-testid="private-event-note">
+                    <OpenWishIcon Name="lock" /> @UiText.Get("Web.PrivateListsCantBeConnectedToAnEventShareThisListWith")
+                    <a href="@DetailsSectionHref" data-enhance-nav="@(RendererInfo.IsInteractive ? null : "false")">@UiText.Get("Web.ChangeVisibility")</a>
+                </p>
+            }
+            else if (_eventLoadErrorMessage is null && _availableEvents.Any())
+            {
+                <div class="manage-wishlist-event-attach">
+                    <label class="form-label" for="event-connection-select">@UiText.Get("Web.AttachToAnEvent")</label>
+                    <div class="manage-wishlist-event-attach-row">
+                        <select id="event-connection-select"
+                                class="form-select"
+                                @bind="_selectedEventId"
+                                disabled="@_eventBusy">
+                            <option value="">@UiText.Get("Web.ChooseAnEvent")</option>
+                            @foreach (var evt in _availableEvents)
+                            {
+                                <option value="@evt.PublicId">@GetEventOptionLabel(evt)</option>
+                            }
+                        </select>
+                        <button class="btn btn-primary"
+                                type="button"
+                                disabled="@(string.IsNullOrEmpty(_selectedEventId) || _eventBusy || !RendererInfo.IsInteractive)"
+                                @onclick="AttachToSelectedEventAsync">
+                            @(_eventBusy ? "Attaching..." : "Attach")
+                        </button>
+                    </div>
+                </div>
+            }
+            else if (_eventLoadErrorMessage is null)
+            {
+                <div class="empty-state-card">
+                    <div class="empty-icon"><OpenWishIcon Name="calendar-event" /></div>
+                    <div>
+                        <h3 class="h6">@UiText.Get("Web.NoEventsToConnectYet")</h3>
+                        <p>@UiText.Get("Web.CreateOrJoinAnEventThenComeBackToConnectThisList")</p>
+                        <a href="/events/new" class="btn btn-outline-secondary">
+                            <OpenWishIcon Name="plus-lg" /> @UiText.Get("Web.CreateAnEvent")
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="page-section-panel" hidden="@(ActiveSection != "delete")">
+            <h2 class="h4">@UiText.Get("Web.DeleteWishlist")</h2>
+            <div class="manage-wishlist-danger-zone">
+                <p>@UiText.Get("Wishlist.DeleteConfirmDetail", _wishlist.Name)</p>
+                <button id="manage-wishlist-delete"
+                        class="btn btn-outline-danger"
+                        type="button"
+                        disabled="@(!RendererInfo.IsInteractive)"
+                        @onclick="ShowDeleteDialog">
+                    <OpenWishIcon Name="trash" /> @UiText.Get("Web.DeleteWishlist")
+                </button>
+            </div>
+        </div>
+    </PageSections>
+}
+</div>
+
+<WishlistDeleteDialog @ref="_deleteDialog"
+                      OnConfirm="HandleDeleteWishlist"
+                      IsBusy="@_isDeleting"
+                      ErrorMessage="@_deleteErrorMessage"
+                      CloseOnConfirm="false"
+                      ConfirmLabel="@UiText.Get("Web.DeleteWishlist")">
+    <Preview>
+        @if (_wishlist is not null)
+        {
+            <DeleteGiftPreview Wishlists="@((WishlistModel[])[_wishlist])" Heading="@UiText.Get("Web.GiftIdeasThatWillBeDeleted")" IncludeOwnerHistory="true" />
+        }
+    </Preview>
+</WishlistDeleteDialog>

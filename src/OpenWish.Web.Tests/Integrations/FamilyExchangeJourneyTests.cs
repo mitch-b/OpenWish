@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
@@ -107,20 +106,12 @@ public sealed partial class FamilyExchangeJourneyTests(OpenWishAppFactory factor
         await organizer.SignInAsync("owner");
         using var guest = factory.CreateBrowser();
         await guest.SignInAsync("guest");
-        var created = await organizer.Client.PostAsJsonAsync("api/events",
+        var eventModel = await CreateEventAsync(organizer,
             new EventModel { Name = $"Family {Guid.NewGuid():N}", Date = DateTimeOffset.UtcNow.AddDays(30), IsGiftExchange = true, EventUsers = [] });
-        Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
-        var eventModel = (await created.Content.ReadFromJsonAsync<EventModel>())!;
-        var invited = await organizer.Client.PostAsJsonAsync($"api/events/{eventModel.PublicId}/invitations/email",
-            new { Email = " PLAYWRIGHT-GUEST@OPENWISH.LOCAL " });
-        invited.EnsureSuccessStatusCode();
-        var invitation = (await invited.Content.ReadFromJsonAsync<EventUserModel>())!;
-        Assert.NotNull(invitation.UserId);
-        var currentUser = (await guest.Client.GetFromJsonAsync<ApplicationUserModel>("api/account/user"))!;
-        Assert.Equal(currentUser.Email, invitation.User?.Email);
-        var repeated = await organizer.Client.PostAsJsonAsync($"api/events/{eventModel.PublicId}/invitations/email",
-            new { Email = "playwright-guest@openwish.local" });
-        Assert.Equal(HttpStatusCode.BadRequest, repeated.StatusCode);
+        var invitation = await InviteAsync(organizer, eventModel, " PLAYWRIGHT-GUEST@OPENWISH.LOCAL ");
+        Assert.Equal(guest.UserId, invitation.UserId);
+        Assert.Equal("playwright-guest@openwish.local", invitation.User?.Email);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => InviteAsync(organizer, eventModel, "playwright-guest@openwish.local"));
     }
 
     [Theory]
@@ -131,14 +122,10 @@ public sealed partial class FamilyExchangeJourneyTests(OpenWishAppFactory factor
     {
         using var organizer = factory.CreateBrowser();
         await organizer.SignInAsync("owner");
-        var created = await organizer.Client.PostAsJsonAsync("api/events",
+        var eventModel = await CreateEventAsync(organizer,
             new EventModel { Name = $"Blank email {Guid.NewGuid():N}", Date = DateTimeOffset.UtcNow.AddDays(30), EventUsers = [] });
-        created.EnsureSuccessStatusCode();
-        var eventModel = (await created.Content.ReadFromJsonAsync<EventModel>())!;
 
-        var invitation = await organizer.Client.PostAsJsonAsync($"api/events/{eventModel.PublicId}/invitations/email", new { Email = email });
-
-        Assert.Equal(HttpStatusCode.BadRequest, invitation.StatusCode);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => InviteAsync(organizer, eventModel, email));
     }
 
     [Fact]
@@ -146,9 +133,7 @@ public sealed partial class FamilyExchangeJourneyTests(OpenWishAppFactory factor
     {
         using var browser = factory.CreateBrowser();
         await browser.SignInAsync("guest");
-        var claim = await browser.Client.PostAsJsonAsync("api/events/missing-family-event/invitations/claim",
-            new { Email = "playwright-guest@openwish.local" });
-        Assert.Equal(HttpStatusCode.NotFound, claim.StatusCode);
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => ClaimAsync(browser, "missing-family-event"));
         var invitation = await browser.GetPageAsync("/events/missing-family-event/accept-invite?email=playwright-guest%40openwish.local");
         Assert.Contains("This event is no longer available", invitation);
         Assert.Contains("Back to events", invitation);
@@ -184,17 +169,11 @@ public sealed partial class FamilyExchangeJourneyTests(OpenWishAppFactory factor
         await organizer.SignInAsync("owner");
         using var guest = factory.CreateBrowser();
         await guest.SignInAsync("guest");
-        var created = await organizer.Client.PostAsJsonAsync("api/events",
+        var eventModel = await CreateEventAsync(organizer,
             new EventModel { Name = $"No invitation {Guid.NewGuid():N}", Date = DateTimeOffset.UtcNow.AddDays(30), EventUsers = [] });
-        created.EnsureSuccessStatusCode();
-        var eventModel = (await created.Content.ReadFromJsonAsync<EventModel>())!;
 
-        var noInvitation = await guest.Client.PostAsJsonAsync($"api/events/{eventModel.PublicId}/invitations/claim",
-            new { Email = "playwright-guest@openwish.local" });
-        Assert.Equal(HttpStatusCode.NoContent, noInvitation.StatusCode);
-        var noEvent = await guest.Client.PostAsJsonAsync("api/events/missing-family-event/invitations/claim",
-            new { Email = "playwright-guest@openwish.local" });
-        Assert.Equal(HttpStatusCode.NotFound, noEvent.StatusCode);
+        Assert.Null(await ClaimAsync(guest, eventModel.PublicId));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => ClaimAsync(guest, "missing-family-event"));
     }
 
     [Fact]
@@ -205,21 +184,20 @@ public sealed partial class FamilyExchangeJourneyTests(OpenWishAppFactory factor
         var host = await CreateFamilyUserAsync(userManager, "host");
         var participant = await CreateFamilyUserAsync(userManager, "participant");
         var outsideFriend = await CreateFamilyUserAsync(userManager, "outside");
-        var service = scope.ServiceProvider.GetRequiredService<IEventService>();
-        var eventModel = await service.CreateEventAsync(new()
+        var events = scope.ServiceProvider.GetRequiredService<IEventService>();
+        var invitations = scope.ServiceProvider.GetRequiredService<IEventInvitationService>();
+        var eventModel = await events.CreateEventAsync(new()
         {
             Name = $"Family privacy {Guid.NewGuid():N}",
             Date = DateTimeOffset.UtcNow.AddDays(30),
             IsGiftExchange = true
         }, host.Id);
-        var invitation = await service.InviteByEmailToEventByPublicIdAsync(eventModel.PublicId, host.Id, participant.Email!);
-        Assert.True(await service.AcceptEventInvitationByPublicIdAsync(invitation.PublicId, participant.Id));
+        var invitation = await invitations.InviteByEmailToEventByPublicIdAsync(eventModel.PublicId, host.Id, participant.Email!);
+        Assert.True(await invitations.AcceptEventInvitationByPublicIdAsync(invitation.PublicId, participant.Id));
         using var participantBrowser = factory.CreateBrowser();
         await SignInWithPasswordAsync(participantBrowser, participant.Email!);
-        var created = await participantBrowser.Client.PostAsJsonAsync($"api/events/{eventModel.PublicId}/wishlists",
-            new WishlistModel { Name = "My gift ideas", IsFriendsOnly = true });
-        created.EnsureSuccessStatusCode();
-        var wishlist = (await created.Content.ReadFromJsonAsync<WishlistModel>())!;
+        var wishlist = await events.CreateEventWishlistByPublicIdAsync(eventModel.PublicId,
+            new WishlistModel { Name = "My gift ideas", IsFriendsOnly = true }, participant.Id);
         Assert.Empty(wishlist.Permissions);
 
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -235,15 +213,10 @@ public sealed partial class FamilyExchangeJourneyTests(OpenWishAppFactory factor
         drawnEvent.NamesDrawnOn = DateTimeOffset.UtcNow;
         await context.SaveChangesAsync();
 
-        using var outsiderBrowser = factory.CreateBrowser();
-        await SignInWithPasswordAsync(outsiderBrowser, outsideFriend.Email!);
-        var denied = await outsiderBrowser.Client.GetAsync($"api/wishlists/{wishlist.PublicId}");
-        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
-        var ownerView = (await participantBrowser.Client.GetFromJsonAsync<WishlistModel>($"api/wishlists/{wishlist.PublicId}"))!;
-        Assert.Empty(ownerView.Items);
-        using var hostBrowser = factory.CreateBrowser();
-        await SignInWithPasswordAsync(hostBrowser, host.Email!);
-        var giverView = (await hostBrowser.Client.GetFromJsonAsync<WishlistModel>($"api/wishlists/{wishlist.PublicId}"))!;
+        var wishlists = scope.ServiceProvider.GetRequiredService<IWishlistService>();
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => wishlists.GetWishlistByPublicIdAsync(wishlist.PublicId, outsideFriend.Id));
+        Assert.Empty((await wishlists.GetWishlistByPublicIdAsync(wishlist.PublicId, participant.Id)).Items);
+        var giverView = await wishlists.GetWishlistByPublicIdAsync(wishlist.PublicId, host.Id);
         Assert.Contains(giverView.Items, item => item.Name == "A secret gift idea");
         var eventPage = await participantBrowser.GetPageAsync($"/events/{eventModel.PublicId}");
         Assert.Contains("Help your gift giver choose something", eventPage);
@@ -264,19 +237,30 @@ public sealed partial class FamilyExchangeJourneyTests(OpenWishAppFactory factor
         Assert.True((await userManager.CreateAsync(user, "Family-Test-2026!")).Succeeded);
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var owner = await context.Users.SingleAsync(user => user.Email == "playwright-owner@openwish.local");
-        var service = scope.ServiceProvider.GetRequiredService<IEventService>();
-        var eventModel = await service.CreateEventAsync(new()
+        var events = scope.ServiceProvider.GetRequiredService<IEventService>();
+        var invitations = scope.ServiceProvider.GetRequiredService<IEventInvitationService>();
+        var eventModel = await events.CreateEventAsync(new()
         {
             Name = $"Literal emails {suffix}",
             Date = DateTimeOffset.UtcNow.AddDays(30),
             IsGiftExchange = true
         }, owner.Id);
-        await service.InviteByEmailToEventByPublicIdAsync(eventModel.PublicId, owner.Id, $"familyXone-{suffix}@example.test");
-        Assert.Null(await service.ClaimEventInvitationByEmailAsync(eventModel.PublicId, user.Id, email));
+        await invitations.InviteByEmailToEventByPublicIdAsync(eventModel.PublicId, owner.Id, $"familyXone-{suffix}@example.test");
+        Assert.Null(await invitations.ClaimEventInvitationByEmailAsync(eventModel.PublicId, user.Id, email));
     }
 
     [GeneratedRegex("href=\"([^\"]+)\"[^>]*>Sign in and continue</a>")]
     private static partial Regex ContinueLinkPattern();
+
+    private static Task<EventModel> CreateEventAsync(OpenWishBrowser organizer, EventModel evt) =>
+        organizer.UseAsync<IEventService, EventModel>((events, userId) => events.CreateEventAsync(evt, userId));
+
+    private static Task<EventUserModel> InviteAsync(OpenWishBrowser organizer, EventModel evt, string email) =>
+        organizer.UseAsync<IEventInvitationService, EventUserModel>((invitations, userId) => invitations.InviteByEmailToEventByPublicIdAsync(evt.PublicId, userId, email));
+
+    private static Task<EventUserModel?> ClaimAsync(OpenWishBrowser browser, string eventPublicId) =>
+        browser.UseAsync<IEventInvitationService, EventUserModel?>((invitations, userId) =>
+            invitations.ClaimEventInvitationByEmailAsync(eventPublicId, userId, "playwright-guest@openwish.local"));
 
     private static async Task<ApplicationUser> CreateFamilyUserAsync(UserManager<ApplicationUser> manager, string role, bool confirmed = true)
     {

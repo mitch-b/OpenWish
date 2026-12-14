@@ -1,0 +1,182 @@
+@using OpenWish.Shared.Models
+@using OpenWish.Shared.Services
+
+@inject IGiftExchangeService GiftExchangeService
+@inject ILogger<ExchangeReveal> Logger
+
+@if (RevealedOn.HasValue || IsOwner)
+{
+    <section class="exchange-reveal" aria-labelledby="exchange-reveal-title" aria-busy="@(_busy || _loading ? "true" : "false")" data-testid="exchange-reveal">
+        <h2 id="exchange-reveal-title" class="exchange-reveal-title">
+            <OpenWishIcon Name="gift" />
+            <span>@UiText.Get("Web.WhoDrewWhom")</span>
+        </h2>
+
+        @if (RevealedOn.HasValue)
+        {
+            <p class="exchange-reveal-lead">@UiText.Get("Web.TheOrganizerRevealedEveryMatchOn") @RevealedOn.Value.ToLocalTime().ToString(UiText.Get("Date.LongDate")).</p>
+            @if (_loading)
+            {
+                <div class="exchange-reveal-status" role="status"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> <span>@UiText.Get("Web.LoadingWhoDrewWhom")</span></div>
+            }
+            else if (_errorMessage is not null)
+            {
+                <div class="alert alert-danger mb-0" role="alert">
+                    <p class="mb-2">@_errorMessage</p>
+                    <button type="button" class="btn btn-outline-danger" disabled="@(!RendererInfo.IsInteractive)" @onclick="LoadPairings">@UiText.Get("Web.TryAgain")</button>
+                </div>
+            }
+            else if (_pairings.Count == 0)
+            {
+                <p class="exchange-reveal-lead mb-0">@UiText.Get("Web.NoMatchesToShowForThisExchange")</p>
+            }
+            else
+            {
+                <ul class="reveal-list">
+                    @foreach (var pairing in _pairings)
+                    {
+                        <li>
+                            <span class="reveal-giver">@pairing.GiverName</span>
+                            <span class="reveal-arrow" aria-hidden="true"><OpenWishIcon Name="arrow-right" /></span>
+                            <span class="visually-hidden">@UiText.Get("Web.Drew")</span>
+                            <span class="reveal-receiver">@pairing.ReceiverName</span>
+                        </li>
+                    }
+                </ul>
+            }
+        }
+        else if (!IsPast)
+        {
+            <p class="exchange-reveal-lead mb-0">@UiText.Get("Event.RevealAfter", EventDate.ToString(UiText.Get("Date.ShortDate")))</p>
+        }
+        else
+        {
+            <p class="exchange-reveal-lead">@UiText.Get("Web.TheEventHasPassedRevealWhoDrewWhomSoEveryoneCanSee")</p>
+            @if (_errorMessage is not null)
+            {
+                <div class="alert alert-danger" role="alert">@_errorMessage</div>
+            }
+            @if (_confirming)
+            {
+                <div class="exchange-reveal-confirm" role="group" aria-labelledby="exchange-reveal-confirm-title">
+                    <p id="exchange-reveal-confirm-title" class="exchange-reveal-confirm-title">@UiText.Get("Web.ShowEveryMatchToTheWholeGroup")</p>
+                    <p class="exchange-reveal-confirm-copy">@UiText.Get("Web.EveryoneInTheExchangeWillSeeWhoDrewWhomThisCantBe")</p>
+                    <div class="exchange-reveal-actions">
+                        <button type="button" class="btn btn-outline-secondary" id="exchange-reveal-cancel" disabled="@(_busy || !RendererInfo.IsInteractive)" @onclick="CancelReveal">@UiText.Get("Web.KeepPrivate")</button>
+                        <button type="button" class="btn btn-primary" disabled="@(_busy || !RendererInfo.IsInteractive)" @onclick="Reveal">
+                            @if (_busy)
+                            {
+                                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                <span>@UiText.Get("Web.Revealing")</span>
+                            }
+                            else
+                            {
+                                <OpenWishIcon Name="eye" />
+                                <span>@UiText.Get("Web.RevealToEveryone")</span>
+                            }
+                        </button>
+                    </div>
+                    <FocusOnFirstRender ElementId="exchange-reveal-cancel" />
+                </div>
+            }
+            else
+            {
+                <button type="button" class="btn btn-primary exchange-reveal-start" id="exchange-reveal-start" disabled="@(!RendererInfo.IsInteractive)" @onclick="StartReveal">
+                    <OpenWishIcon Name="eye" />
+                    <span>@UiText.Get("Web.RevealAssignments")</span>
+                </button>
+                <p class="exchange-reveal-note">@UiText.Get("Web.YoullConfirmBeforeAnythingIsShared")</p>
+                <FocusOnFirstRender ElementId="exchange-reveal-start" Enabled="@_returnFocus" />
+            }
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public string EventId { get; set; } = string.Empty;
+    [Parameter] public DateTimeOffset EventDate { get; set; }
+    [Parameter] public bool IsOwner { get; set; }
+    [Parameter] public DateTimeOffset? RevealedOn { get; set; }
+    [Parameter] public string CurrentUserId { get; set; } = string.Empty;
+    [Parameter] public EventCallback OnRevealed { get; set; }
+
+    private List<RevealedPairingModel> _pairings = [];
+    private bool _loading;
+    private bool _busy;
+    private bool _confirming;
+    private bool _returnFocus;
+    private string? _errorMessage;
+    private bool? _loadedForRevealed;
+
+    private bool IsPast => EventDate <= DateTimeOffset.UtcNow;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var revealed = RevealedOn.HasValue;
+        if (revealed && _loadedForRevealed != true)
+        {
+            _loadedForRevealed = true;
+            await LoadPairings();
+        }
+        else if (!revealed)
+        {
+            _loadedForRevealed = false;
+        }
+    }
+
+    private async Task LoadPairings()
+    {
+        _loading = true;
+        _errorMessage = null;
+        try
+        {
+            _pairings = (await GiftExchangeService.GetRevealedPairingsByPublicIdAsync(EventId, CurrentUserId)).ToList();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to load revealed pairings for event {EventPublicId}", EventId);
+            _errorMessage = UiText.Get("Web.WeCouldntLoadTheAssignmentsTryAgain");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void StartReveal()
+    {
+        _errorMessage = null;
+        _confirming = true;
+    }
+
+    private void CancelReveal()
+    {
+        _confirming = false;
+        _returnFocus = true;
+    }
+
+    private async Task Reveal()
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _errorMessage = null;
+        try
+        {
+            await GiftExchangeService.RevealGiftExchangeByPublicIdAsync(EventId, CurrentUserId);
+            await OnRevealed.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Failed to reveal the gift exchange for event {EventPublicId}", EventId);
+            _errorMessage = UiText.Get("Web.WeCouldntRevealTheAssignmentsTryAgain");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

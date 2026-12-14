@@ -30,8 +30,3 @@ public record FriendJoinPreviewModel
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? FriendUserName { get; set; }
 }
-
-public record FriendJoinRequestModel
-{
-    public string Code { get; set; } = string.Empty;
-}

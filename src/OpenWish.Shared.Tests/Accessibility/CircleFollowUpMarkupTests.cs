@@ -11,17 +11,8 @@ public class CircleFollowUpMarkupTests
 
         Assert.Contains("data-testid=\"friend-via-circle\"", markup, StringComparison.Ordinal);
         Assert.Contains("CircleRules.GetSharingCircleNames(_circles, WishlistId, friend.Id)", markup, StringComparison.Ordinal);
-        Assert.Contains("var removed = await WishlistService.RemoveWishlistPermissionByPublicIdAsync", markup, StringComparison.Ordinal);
+        Assert.Contains("var removed = await WishlistSharingService.RemoveWishlistPermissionByPublicIdAsync", markup, StringComparison.Ordinal);
         Assert.Contains("sees this list through", markup, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void HttpClient_ReportsWhetherADirectGrantWasActuallyRemoved()
-    {
-        var source = Read("Services", "WishlistHttpClientService.cs");
-
-        Assert.Contains("response.EnsureSuccessStatusCode();", source, StringComparison.Ordinal);
-        Assert.Contains("await response.Content.ReadFromJsonAsync<bool>()", source, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -72,6 +63,6 @@ public class CircleFollowUpMarkupTests
         var root = directory?.FullName
             ?? throw new DirectoryNotFoundException("Could not locate OpenWish.slnx.");
         var relative = segments[0] is "Services" ? segments : ["Components", .. segments];
-        return MarkupSource.Read(Path.Combine([root, "OpenWish.Web.Client", .. relative]));
+        return MarkupSource.Read(Path.Combine([root, "OpenWish.Web.UI", .. relative]));
     }
 }

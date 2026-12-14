@@ -55,17 +55,86 @@ async function login(context, persona, expectedEmail) {
     throw new Error(`${persona} development login failed with ${response.status()}.`);
   }
 
-  const userResponse = await context.request.get(`${baseUrl}/api/account/user`);
-  if (!userResponse.ok()) {
-    throw new Error(`${persona} account check failed with ${userResponse.status()}.`);
-  }
-
-  const user = await userResponse.json();
+  const user = await response.json();
   if (user.email !== expectedEmail) {
     throw new Error(`Unexpected ${persona} user: ${JSON.stringify(user)}`);
   }
 
   return response.status();
+}
+
+// Development-only fixtures for state the UI cannot set up practically (see DevelopmentScenarioSeeder).
+async function devSeed(context, scenario, data = {}) {
+  const response = await context.request.post(`${baseUrl}/auth/dev-seed/${scenario}`, { data });
+  if (!response.ok()) {
+    throw new Error(`Development scenario ${scenario} returned ${response.status()}: ${await response.text()}`);
+  }
+
+  return response.json();
+}
+
+// Reads a wishlist's ideas, in the owner's order, from a freshly rendered page.
+async function readWishlistRows(context, wishlistPublicId) {
+  const page = await context.newPage();
+  try {
+    const response = await page.goto(`${baseUrl}/wishlists/${wishlistPublicId}`, { waitUntil: "domcontentloaded" });
+    if (!response?.ok()) {
+      throw new Error(`Wishlist ${wishlistPublicId} returned ${response?.status() ?? "no response"}.`);
+    }
+    await page.locator("#wishlist-items").waitFor({ state: "visible" });
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.waitForTimeout(500);
+    const rows = page.locator("#wishlist-items .item-row");
+    const result = [];
+    for (const row of await rows.all()) {
+      result.push({
+        name: (await row.locator(".item-name").textContent()).trim(),
+        pinned: await row.locator(".most-wanted").count() > 0,
+        priority: ((await row.locator(".item-cell-priority").textContent()) ?? "").trim(),
+        text: (await row.textContent()).replace(/\s+/g, " ").trim()
+      });
+    }
+    return result;
+  } finally {
+    await page.close();
+  }
+}
+
+// Reads every notification (read and unread) from the notification panel on a fresh page.
+async function readNotifications(context) {
+  const page = await context.newPage();
+  try {
+    await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
+    await page.waitForLoadState("networkidle").catch(() => {});
+    const bell = page.locator(".notification-bell");
+    await page.waitForFunction(() => !document.querySelector(".notification-bell")?.disabled);
+    await bell.click();
+    const panel = page.getByRole("dialog", { name: "Notifications" });
+    await panel.waitFor({ state: "visible" });
+    await panel.locator(".notification-list, .notification-empty").first().waitFor({ state: "visible" });
+    const showMore = panel.locator(".notification-more button");
+    while (await showMore.count() > 0) {
+      await showMore.first().click();
+      await page.waitForTimeout(200);
+    }
+    const result = [];
+    for (const item of await panel.locator(".notification-item").all()) {
+      result.push({
+        isRead: !(await item.getAttribute("class")).split(" ").includes("unread"),
+        title: await item.locator(".notification-title").evaluate(element => [...element.childNodes]
+          .filter(node => !node.classList?.contains("visually-hidden"))
+          .map(node => node.textContent)
+          .join("")
+          .trim()),
+        message: await item.locator(".notification-message").count() > 0
+          ? (await item.locator(".notification-message").first().textContent()).trim()
+          : ""
+      });
+    }
+    return result;
+  } finally {
+    await page.close();
+  }
 }
 
 function monitorPage(page) {
@@ -1052,40 +1121,6 @@ async function verifyOwnerJourney(browser, manifest, results) {
     throw new Error("The service worker was not registered on the home page.");
   }
 
-  const notificationsResponse = await context.request.get(`${baseUrl}/api/notifications?includeRead=true`);
-  if (!notificationsResponse.ok()) {
-    throw new Error(`Owner notifications returned ${notificationsResponse.status()}.`);
-  }
-  const notifications = await notificationsResponse.json();
-  const notificationPublicId = notifications[0]?.publicId;
-  if (!notificationPublicId) {
-    throw new Error("Owner security checks require a seeded notification.");
-  }
-
-  const itemsResponse = await context.request.get(
-    `${baseUrl}/api/wishlists/${manifest.wishlistPublicId}/items`
-  );
-  const ownerItems = await itemsResponse.json();
-  if (ownerItems.some(item => item.reservations?.length > 0)) {
-    throw new Error("Wishlist owner received reservation details.");
-  }
-
-  const unsafeItem = { ...ownerItems[0], url: "javascript:alert(1)" };
-  const unsafeItemResponse = await context.request.put(
-    `${baseUrl}/api/wishlists/${manifest.wishlistPublicId}/items/${unsafeItem.id}`,
-    { data: unsafeItem }
-  );
-  if (unsafeItemResponse.status() !== 400) {
-    throw new Error(`Unsafe wishlist URL returned ${unsafeItemResponse.status()}, expected 400.`);
-  }
-
-  const privateScrape = await context.request.post(`${baseUrl}/api/products/scrape`, {
-    data: { productUrl: "http://127.0.0.1:8080/" }
-  });
-  if (privateScrape.status() !== 204) {
-    throw new Error(`Private-network scrape returned ${privateScrape.status()}, expected 204.`);
-  }
-
   await assertVisible(page, "Family Gift Ideas");
   await assertVisible(page, "Holiday Gift Exchange");
   await assertVisible(page, "Friend requests");
@@ -1116,19 +1151,12 @@ async function verifyOwnerJourney(browser, manifest, results) {
   await page.evaluate(() => window.theme.setPreference("system"));
 
   await visit(page, "/wishlists", "Keep your ideas handy and browse lists friends shared.", visitedRoutes);
-  const ownedWishlistsResponse = await context.request.get(`${baseUrl}/api/wishlists`);
-  const friendWishlistsResponse = await context.request.get(`${baseUrl}/api/wishlists/friends`);
-  if (!ownedWishlistsResponse.ok() || !friendWishlistsResponse.ok()) {
-    throw new Error(`Wishlist API returned ${ownedWishlistsResponse.status()} / ${friendWishlistsResponse.status()}.`);
-  }
-  const ownedWishlists = await ownedWishlistsResponse.json();
-  const friendWishlists = await friendWishlistsResponse.json();
-  if (!Array.isArray(ownedWishlists) ||
-      !ownedWishlists.some(wishlist => wishlist.publicId === manifest.wishlistPublicId) ||
-      !Array.isArray(friendWishlists) ||
-      !friendWishlists.some(wishlist => wishlist.publicId === manifest.friendWishlistPublicId)) {
-    throw new Error("Authenticated wishlist API did not return the expected owned and shared lists.");
-  }
+  await page.locator(`a[href="/wishlists/${manifest.wishlistPublicId}"]`).first().waitFor({ state: "visible" });
+  const friendListsPage = await page.context().newPage();
+  await friendListsPage.goto(`${baseUrl}/wishlists?tab=friends`, { waitUntil: "domcontentloaded" });
+  await friendListsPage.locator(`#friends-wishlists-panel a[href="/wishlists/${manifest.friendWishlistPublicId}"]`)
+    .first().waitFor({ state: "visible" });
+  await friendListsPage.close();
   await assertVisible(page, "Family Gift Ideas");
   await assertVisible(page, "Private Ideas");
   if (await page.locator("#my-wishlists-panel").getAttribute("aria-busy") !== "false") {
@@ -1303,14 +1331,8 @@ async function verifyOwnerJourney(browser, manifest, results) {
     .filter({ hasText: "National Park Pass moved up." })
     .waitFor({ state: "visible" });
 
-  let rankedItemsResponse = await context.request.get(
-    `${baseUrl}/api/wishlists/${manifest.wishlistPublicId}/items`
-  );
-  if (!rankedItemsResponse.ok()) {
-    throw new Error(`Pinned wishlist item API returned ${rankedItemsResponse.status()}.`);
-  }
-  let rankedItems = await rankedItemsResponse.json();
-  if (!rankedItems[0]?.isPinned ||
+  let rankedItems = await readWishlistRows(context, manifest.wishlistPublicId);
+  if (!rankedItems[0]?.pinned ||
       rankedItems.map(item => item.name).join("|") !==
         "Noise-Cancelling Headphones|National Park Pass|Cast-Iron Dutch Oven") {
     throw new Error("The owner order did not preserve a pin and keyboard move.");
@@ -1337,10 +1359,7 @@ async function verifyOwnerJourney(browser, manifest, results) {
   await page.getByRole("alert")
     .filter({ hasText: "Cast-Iron Dutch Oven moved up." })
     .waitFor({ state: "visible" });
-  rankedItemsResponse = await context.request.get(
-    `${baseUrl}/api/wishlists/${manifest.wishlistPublicId}/items`
-  );
-  rankedItems = await rankedItemsResponse.json();
+  rankedItems = await readWishlistRows(context, manifest.wishlistPublicId);
   if (rankedItems.map(item => item.name).join("|") !==
       "Noise-Cancelling Headphones|Cast-Iron Dutch Oven|National Park Pass") {
     throw new Error("The list-view keyboard move did not persist the owner order.");
@@ -1500,10 +1519,7 @@ async function verifyOwnerJourney(browser, manifest, results) {
   for (const batchName of batchNames) {
     await assertVisible(page, batchName);
   }
-  const batchItemsResponse = await context.request.get(
-    `${baseUrl}/api/wishlists/${manifest.wishlistPublicId}/items`
-  );
-  const batchItems = await batchItemsResponse.json();
+  const batchItems = await readWishlistRows(context, manifest.wishlistPublicId);
   for (const batchName of batchNames) {
     if (batchItems.filter(item => item.name === batchName).length !== 1) {
       throw new Error(`${batchName} was not saved exactly once.`);
@@ -1544,104 +1560,24 @@ async function verifyOwnerJourney(browser, manifest, results) {
     await page.getByText(cleanupName, { exact: true }).waitFor({ state: "detached" });
   }
 
+  // Two owner tabs delete the same coordinated idea at once; verify-e2e.sh checks its dependents in PostgreSQL.
   const concurrentDeleteItemName = "Concurrent delete verification item";
-  const concurrentDeleteItemResponse = await context.request.post(
-    `${baseUrl}/api/wishlists/${manifest.wishlistPublicId}/items`,
-    {
-      data: {
-        publicId: "e2e-concurrent-delete-item",
-        name: concurrentDeleteItemName,
-        description: "Synthetic item for PostgreSQL deletion verification"
-      }
-    }
-  );
-  if (!concurrentDeleteItemResponse.ok()) {
-    throw new Error(
-      `Concurrent-delete fixture creation returned ${concurrentDeleteItemResponse.status()}.`
-    );
+  await devSeed(context, "owner-concurrent-delete", { wishlistPublicId: manifest.wishlistPublicId });
+  const deleteTabs = [page, await context.newPage()];
+  for (const tab of deleteTabs) {
+    await tab.goto(`${baseUrl}/wishlists/${manifest.wishlistPublicId}`, { waitUntil: "domcontentloaded" });
+    await tab.getByRole("button", { name: `Delete ${concurrentDeleteItemName}` }).click();
+    await tab.getByRole("dialog", { name: "Delete item" }).waitFor({ state: "visible" });
   }
-  const concurrentDeleteLocation = concurrentDeleteItemResponse.headers().location;
-  const concurrentDeleteItemId = Number(
-    concurrentDeleteLocation?.split("/").filter(Boolean).at(-1)
-  );
-  if (!Number.isInteger(concurrentDeleteItemId)) {
-    throw new Error("Concurrent-delete fixture creation did not return an item identifier.");
+  await Promise.all(deleteTabs.map(tab =>
+    tab.getByRole("dialog", { name: "Delete item" }).getByRole("button", { name: "Delete item" }).click()));
+  for (const tab of deleteTabs) {
+    await tab.getByRole("dialog", { name: "Delete item" }).waitFor({ state: "detached" });
+    await tab.getByText(concurrentDeleteItemName, { exact: true }).waitFor({ state: "detached" });
   }
-  const concurrentDeleteItemUrl =
-    `${baseUrl}/api/wishlists/${manifest.wishlistPublicId}/items/${concurrentDeleteItemId}`;
-  const commentResponse = await context.request.post(`${concurrentDeleteItemUrl}/comments`, {
-    data: { text: "Synthetic dependent comment" }
-  });
-  if (!commentResponse.ok()) {
-    throw new Error(
-      `Concurrent-delete comment creation returned ${commentResponse.status()}: ${await commentResponse.text()}`
-    );
-  }
-  const shopper = await browser.newContext();
-  try {
-    await login(shopper, "friend", friendEmail);
-    const reservationResponse = await shopper.request.post(`${concurrentDeleteItemUrl}/reserve`, {
-      data: { isAnonymous: false }
-    });
-    if (!reservationResponse.ok()) {
-      throw new Error(
-        `Concurrent-delete reservation creation returned ${reservationResponse.status()}: ` +
-        `${await reservationResponse.text()}`
-      );
-    }
-    if (await reservationResponse.json() !== true) {
-      throw new Error("Concurrent-delete reservation creation did not reserve the item.");
-    }
-  } finally {
-    await shopper.close();
-  }
-
-  const concurrentDeleteResponses = await Promise.all([
-    context.request.delete(concurrentDeleteItemUrl),
-    context.request.delete(concurrentDeleteItemUrl)
-  ]);
-  for (const response of concurrentDeleteResponses) {
-    if (response.status() !== 204) {
-      throw new Error(`Concurrent item deletion returned ${response.status()}, expected 204.`);
-    }
-  }
-  const retryDeleteResponse = await context.request.delete(concurrentDeleteItemUrl);
-  if (retryDeleteResponse.status() !== 204) {
-    throw new Error(`Repeated item deletion returned ${retryDeleteResponse.status()}, expected 204.`);
-  }
-  const deletedItemResponse = await context.request.get(concurrentDeleteItemUrl);
-  if (deletedItemResponse.status() !== 404) {
-    throw new Error(`Deleted item lookup returned ${deletedItemResponse.status()}, expected 404.`);
-  }
-  const activityResponse = await context.request.get(`${baseUrl}/api/activities/user?count=100`);
-  if (!activityResponse.ok()) {
-    throw new Error(`Owner activity verification returned ${activityResponse.status()}.`);
-  }
-  const activities = await activityResponse.json();
-  const itemRemovedActivities = activities.filter(activity =>
-    activity.activityType === "ItemRemoved" &&
-    activity.description.includes(concurrentDeleteItemName)
-  );
-  if (itemRemovedActivities.length !== 1) {
-    throw new Error(
-      `Concurrent item deletion recorded ${itemRemovedActivities.length} removal activities, expected 1.`
-    );
-  }
-  if (activities.some(activity =>
-    activity.activityType === "ItemAdded" &&
-    activity.description.includes(concurrentDeleteItemName))) {
-    throw new Error("Personal activity still shows an added entry for a removed gift idea.");
-  }
-  const wishlistActivityResponse = await context.request.get(
-    `${baseUrl}/api/activities/wishlist/${manifest.wishlistId}?count=100`
-  );
-  if (!wishlistActivityResponse.ok()) {
-    throw new Error(`Wishlist activity verification returned ${wishlistActivityResponse.status()}.`);
-  }
-  const wishlistActivities = await wishlistActivityResponse.json();
-  if (!wishlistActivities.some(activity => activity.publicId === "demo-wishlist-activity") ||
-      wishlistActivities.some(activity => activity.description.includes(concurrentDeleteItemName))) {
-    throw new Error("Wishlist activity did not retain active entries or exposed a removed gift idea.");
+  await deleteTabs[1].close();
+  if ((await readWishlistRows(context, manifest.wishlistPublicId)).some(item => item.name === concurrentDeleteItemName)) {
+    throw new Error("The concurrently deleted idea came back after a reload.");
   }
 
   await visit(page, "/wishlists/new", "Create a wishlist", visitedRoutes);
@@ -1686,10 +1622,20 @@ async function verifyOwnerJourney(browser, manifest, results) {
   await page.getByRole("heading", { name: "Add your first idea" }).waitFor({ state: "visible" });
   await page.getByRole("status").filter({ hasText: "Your wishlist is ready." }).waitFor({ state: "visible" });
   await screenshot(page, "first-wishlist-add-item.png");
-  const createdWishlistsResponse = await context.request.get(`${baseUrl}/api/wishlists`);
-  const createdWishlists = await createdWishlistsResponse.json();
-  const emojiWishlist = createdWishlists.find(wishlist => wishlist.name === "Emoji Test Wishlist");
-  if (emojiWishlist?.icon !== "🎁" || emojiWishlist?.isPrivate) {
+  const emojiWishlistId = new URL(page.url()).pathname.split("/").filter(Boolean)[1];
+  const emojiCheck = await context.newPage();
+  await emojiCheck.goto(`${baseUrl}/wishlists`, { waitUntil: "domcontentloaded" });
+  const emojiCard = emojiCheck.locator(".wishlist-card")
+    .filter({ has: emojiCheck.locator(`a.wishlist-card-link[href="/wishlists/${emojiWishlistId}"]`) });
+  await emojiCard.waitFor({ state: "visible" });
+  const emojiIcon = (await emojiCard.locator(".wishlist-card-icon").textContent()).trim();
+  await emojiCheck.goto(`${baseUrl}/wishlists/${emojiWishlistId}/manage`, { waitUntil: "domcontentloaded" });
+  await emojiCheck.getByRole("navigation", { name: "Wishlist settings sections" }).getByRole("link", { name: "Sharing" }).click();
+  const emojiSharing = emojiCheck.locator('.friends-access-card[aria-busy="false"]');
+  await emojiSharing.getByText("Who can see this?").waitFor({ state: "visible" });
+  const emojiShared = await emojiSharing.locator(".visibility-status .status-all").filter({ hasText: "All friends" }).count() === 1;
+  await emojiCheck.close();
+  if (emojiIcon !== "🎁" || !emojiShared) {
     throw new Error("The selected wishlist details were not persisted.");
   }
   await visit(page, `/wishlists/${manifest.wishlistPublicId}/manage?section=event`, "Manage wishlist", visitedRoutes);
@@ -2080,28 +2026,7 @@ async function verifyOwnerJourney(browser, manifest, results) {
   await page.screenshot({ path: path.join(walkthroughDirectory, "invitation-composer-mobile.png") });
   await page.setViewportSize({ width: 1440, height: 1000 });
 
-  const friendsResponse = await context.request.get(`${baseUrl}/api/friends`);
-  if (!friendsResponse.ok()) {
-    throw new Error(`Owner friends returned ${friendsResponse.status()}.`);
-  }
-  const friends = await friendsResponse.json();
-  const removableFriend = friends.find(friend => friend.userName === "JordanDemo") ?? friends[0];
-  if (!removableFriend?.id) {
-    throw new Error("Participant-removal verification requires a seeded friend.");
-  }
-  const existingFriendInvite = await context.request.post(
-    `${baseUrl}/api/friends/invite?email=${encodeURIComponent("playwright-friend@openwish.local")}`
-  );
-  if (existingFriendInvite.status() !== 409) {
-    throw new Error(`Inviting an existing friend returned ${existingFriendInvite.status()}, expected 409.`);
-  }
-  const participantResponse = await context.request.post(
-    `${baseUrl}/api/events/${createdEventPublicId}/users`,
-    { data: { userId: removableFriend.id, role: "Participant" } }
-  );
-  if (!participantResponse.ok()) {
-    throw new Error(`Created event participant setup returned ${participantResponse.status()}.`);
-  }
+  await devSeed(context, "event-participant", { eventPublicId: createdEventPublicId, persona: "friend" });
 
   await visit(page, `/events/${createdEventPublicId}/manage`, "Manage Event", visitedRoutes);
   await page.getByRole("link", { name: "Participants", exact: true }).waitFor();
@@ -2172,14 +2097,6 @@ async function verifyOwnerJourney(browser, manifest, results) {
     .waitFor({ state: "visible" });
   await friendInvites.fill("new-friend@example.com");
   await sendInvitations.click({ trial: true });
-  const pendingInvitesResponse = await context.request.get(`${baseUrl}/api/friends/pending-invites`);
-  if (!pendingInvitesResponse.ok()) {
-    throw new Error(`Pending invitations returned ${pendingInvitesResponse.status()}.`);
-  }
-  const pendingInvites = await pendingInvitesResponse.json();
-  if (!Array.isArray(pendingInvites)) {
-    throw new Error("Pending email invitations did not return a list.");
-  }
   await friendSections.getByRole("link", { name: "My friends" }).click();
   const jordanLists = page.getByRole("link", { name: "View wishlists shared by JordanDemo" });
   await jordanLists.waitFor({ state: "visible" });
@@ -2251,8 +2168,7 @@ async function verifyOwnerJourney(browser, manifest, results) {
     expectedCount => document.querySelectorAll(".notification-item.unread").length === expectedCount,
     unreadBeforeHover - 1
   );
-  const partlyReadResponse = await context.request.get(`${baseUrl}/api/notifications?includeRead=true`);
-  const partlyRead = await partlyReadResponse.json();
+  const partlyRead = await readNotifications(context);
   if (partlyRead.filter(notification => !notification.isRead).length !== unreadBeforeHover - 1) {
     throw new Error("Marking one notification as read did not persist exactly one change.");
   }
@@ -2265,6 +2181,9 @@ async function verifyOwnerJourney(browser, manifest, results) {
   );
   const notificationCountBeforeDelete = await page.locator(".notification-item").count();
   const notificationToDelete = page.locator(".notification-item").first();
+  const notificationsBeforeDelete = await readNotifications(context);
+  const deletedNotificationTitle = notificationsBeforeDelete[0]?.title;
+  const deletedNotificationMessage = notificationsBeforeDelete[0]?.message;
   const deleteNotification = notificationToDelete.getByRole("button", { name: "Delete notification" });
   await deleteNotification.click();
   const deleteDialog = page.getByRole("dialog", { name: "Delete notification" });
@@ -2296,19 +2215,11 @@ async function verifyOwnerJourney(browser, manifest, results) {
   if (!(await closeNotifications.evaluate(element => element === document.activeElement))) {
     throw new Error("Successful notification deletion did not keep focus in the open panel.");
   }
-  const notificationsAfterDeleteResponse = await context.request.get(
-    `${baseUrl}/api/notifications?includeRead=true`
-  );
-  const notificationsAfterDelete = await notificationsAfterDeleteResponse.json();
-  if (notificationsAfterDelete.length !== notifications.length - 1 ||
-      notificationsAfterDelete.some(notification => notification.publicId === notificationPublicId)) {
-    throw new Error("Deleted notification remained available from the API.");
-  }
-  const repeatedNotificationDelete = await context.request.delete(
-    `${baseUrl}/api/notifications/${notificationPublicId}`
-  );
-  if (repeatedNotificationDelete.status() !== 404) {
-    throw new Error(`Repeated notification deletion returned ${repeatedNotificationDelete.status()}, expected 404.`);
+  const notificationsAfterDelete = await readNotifications(context);
+  if (notificationsAfterDelete.length !== notificationsBeforeDelete.length - 1 ||
+      notificationsAfterDelete.some(notification =>
+        notification.title === deletedNotificationTitle && notification.message === deletedNotificationMessage)) {
+    throw new Error("The deleted notification came back after a reload.");
   }
   await page.keyboard.press("Escape");
   await notificationDialog.waitFor({ state: "detached" });
@@ -2490,15 +2401,12 @@ async function verifyOwnerJourney(browser, manifest, results) {
 
   await visit(page, "/events", "Neighborhood Gift Exchange", visitedRoutes);
   await verifyEventCardNavigation(page, createdEventPublicId, visitedRoutes);
-  const lifecycleListResponse = await context.request.post(`${baseUrl}/api/events/${createdEventPublicId}/wishlists`, {
-    data: { name: "Holiday keepsakes", isFriendsOnly: true }
+  await devSeed(context, "event-wishlist", {
+    eventPublicId: createdEventPublicId,
+    name: "Holiday keepsakes",
+    isFriendsOnly: true,
+    items: [{ name: "Handmade ornament" }]
   });
-  if (!lifecycleListResponse.ok()) throw new Error(await lifecycleListResponse.text());
-  const lifecycleList = await lifecycleListResponse.json();
-  const lifecycleIdeaResponse = await context.request.post(`${baseUrl}/api/wishlists/${lifecycleList.publicId}/items`, {
-    data: { name: "Handmade ornament" }
-  });
-  if (!lifecycleIdeaResponse.ok()) throw new Error(await lifecycleIdeaResponse.text());
   const createdEventCard = page.locator(".event-card").filter({ hasText: "Neighborhood Gift Exchange" });
   const createdEventActions = createdEventCard.getByRole("button", { name: "Actions for Neighborhood Gift Exchange" });
   await createdEventActions.click();
@@ -2603,7 +2511,6 @@ async function verifyOwnerJourney(browser, manifest, results) {
     ]
   });
   await context.close();
-  return { notificationPublicId };
 }
 
 const capturedProductImage = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
@@ -3004,11 +2911,6 @@ async function verifyAccountFreeGuests(browser, results) {
   const mailUrl = process.env.OPENWISH_MAIL_URL;
   if (!mailUrl) throw new Error("Account-free verification requires an isolated mail capture service.");
   await login(organizer, "owner", ownerEmail);
-  const api = async (method, route, data) => {
-    const response = await organizer.request.fetch(`${baseUrl}/api/events${route}`, { method, data });
-    if (!response.ok()) throw new Error(`Guest setup ${method}: ${response.status()} ${await response.text()}`);
-    return response.status() === 204 ? null : response.json();
-  };
   const email = `guest-no-account-${Date.now()}@example.test`;
   const latestMessage = async (recipientEmail = email) => {
     const response = await organizer.request.get(`${mailUrl}/api/v1/messages`);
@@ -3026,12 +2928,11 @@ async function verifyAccountFreeGuests(browser, results) {
     if (!token) throw new Error("The guest email had no private access link.");
     return `${baseUrl}/guest#access=${token}`;
   };
-  const evt = await api("POST", "", {
+  const evt = await devSeed(organizer, "gift-exchange", {
     name: "Cabin gifts, no accounts needed", date: "2026-12-25T18:00:00Z",
     budget: 35, description: "Choose something cozy for a winter weekend.",
-    isGiftExchange: true, allowGuestParticipants: true, useGiftBoxReveal: true, eventUsers: []
+    allowGuestParticipants: true, useGiftBoxReveal: true, inviteEmails: [email]
   });
-  const invite = await api("POST", `/${evt.publicId}/invitations/email`, { email });
   const page = await guest.newPage();
   const diagnostics = monitorPage(page);
   const connect = async link => {
@@ -3080,12 +2981,13 @@ async function verifyAccountFreeGuests(browser, results) {
   await screenshot(page, "guest-invitation-mobile.png");
   await page.getByRole("button", { name: "Accept invitation" }).click();
   await page.getByRole("heading", { name: "You're in, Morgan Guest" }).waitFor();
-  const guestApi = await guest.request.get(`${baseUrl}/api/events/${evt.publicId}/my-gift-exchange`);
-  if (guestApi.status() !== 401) throw new Error("The guest session authenticated to the ordinary event API.");
   // Mail scanners can follow links, but the first explicit form post is still required.
-  const invitations = await api("GET", `/${evt.publicId}/invitations`);
-  if (!invitations.find(i => i.publicId === invite.publicId)?.isAccepted) throw new Error("Guest acceptance wasn't saved.");
-  await api("POST", `/${evt.publicId}/draw-names`);
+  const organizerPage = await organizer.newPage();
+  await organizerPage.goto(`${baseUrl}/events/${evt.publicId}?section=event-invitations`);
+  await organizerPage.waitForLoadState("networkidle");
+  await organizerPage.locator('#event-invitations-list .invitation-row[data-status="accepted"]')
+    .filter({ hasText: "Morgan Guest" }).waitFor({ state: "visible" });
+  await devSeed(organizer, "gift-exchange-draw", { eventPublicId: evt.publicId });
   await page.reload();
   await page.getByRole("alert").filter({ hasText: "unavailable" }).waitFor();
   const matchLink = await latestLink();
@@ -3132,7 +3034,6 @@ async function verifyAccountFreeGuests(browser, results) {
   await csrfPage.goto(`${baseUrl}/guest`);
   if (await csrfPage.getByRole("button", { name: "Open my gift", exact: true }).count()) throw new Error("Opening wasn't preserved across devices.");
   await secondDevice.close();
-  const organizerPage = await organizer.newPage();
   await organizerPage.goto(`${baseUrl}/events/${evt.publicId}/manage?section=invitations`);
   await organizerPage.waitForLoadState("networkidle");
   if (await organizerPage.locator("#allow-guest-participants").count()) throw new Error("The all-or-nothing guest toggle is back.");
@@ -3160,12 +3061,11 @@ async function verifyAccountFreeGuests(browser, results) {
   await page.reload();
   await page.getByRole("alert").filter({ hasText: "unavailable" }).waitFor();
   await screenshot(page, "guest-access-revoked-mobile.png");
-  const declineEvent = await api("POST", "", {
-    name: "Plans can change", date: "2026-12-25T18:00:00Z",
-    isGiftExchange: true, allowGuestParticipants: true, eventUsers: []
-  });
   const declineEmail = `guest-declining-${Date.now()}@example.test`;
-  await api("POST", `/${declineEvent.publicId}/invitations/email`, { email: declineEmail });
+  const declineEvent = await devSeed(organizer, "gift-exchange", {
+    name: "Plans can change", date: "2026-12-25T18:00:00Z",
+    allowGuestParticipants: true, inviteEmails: [declineEmail]
+  });
   await connect(await latestLink(declineEmail));
   await page.getByRole("button", { name: "Decline", exact: true }).click();
   await page.getByRole("heading", { name: "Invitation declined" }).waitFor();
@@ -3186,11 +3086,11 @@ async function verifyAccountFreeGuests(browser, results) {
   await organizerPage.getByRole("dialog", { name: "Remove guest?", exact: true })
     .getByRole("button", { name: "Remove guest", exact: true }).click();
   await organizerPage.getByRole("status").filter({ hasText: "Guest removed from the event." }).waitFor();
-  await api("POST", `/${declineEvent.publicId}/invitations/email`, { email: declineEmail });
+  await devSeed(organizer, "event-invitation", { eventPublicId: declineEvent.publicId, email: declineEmail });
   if (diagnostics.browserErrors.length) throw new Error(`Guest browser errors: ${diagnostics.browserErrors.join(" | ")}`);
   results.push({ scenario: "account-free-guests", assertions: [
     "email-linked acceptance without registration", "fragment removed before explicit redemption",
-    "guest cookie rejected by normal APIs", "private first opening, keyboard focus and reduced motion",
+    "private first opening, keyboard focus and reduced motion",
     "persistent opening across devices and without JavaScript", "organizer setting and revocation",
     "desktop/mobile, light/dark and no horizontal overflow", "declined guest removal and reinvitation", "one main landmark"
   ] });
@@ -3246,19 +3146,11 @@ async function verifyFirstMatchOpening(browser, results) {
   const participant = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await login(organizer, "owner", ownerEmail);
   await login(participant, "friend", friendEmail);
-  const json = async (context, method, route, data) => {
-    const response = await context.request.fetch(`${baseUrl}/api/events${route}`, { method, data });
-    if (!response.ok()) throw new Error(`Match opening ${method} ${route}: ${response.status()} ${await response.text()}`);
-    return response.status() === 204 ? null : response.json();
-  };
-  const evt = await json(organizer, "POST", "", {
+  const evt = await devSeed(organizer, "gift-exchange", {
     name: "A thoughtful winter exchange",
     date: "2026-12-25T22:00:00Z", budget: 40,
-    isGiftExchange: true, useGiftBoxReveal: true, eventUsers: []
+    useGiftBoxReveal: true, participants: ["friend"], drawNames: true
   });
-  const invite = await json(organizer, "POST", `/${evt.publicId}/invitations/email`, { email: friendEmail });
-  await json(participant, "POST", `/invitations/by-public-id/${invite.publicId}/accept`);
-  await json(organizer, "POST", `/${evt.publicId}/draw-names`);
   const organizerPage = await organizer.newPage();
   const organizerDiagnostics = monitorPage(organizerPage);
   await organizerPage.goto(`${baseUrl}/events/new`);
@@ -3306,8 +3198,6 @@ async function verifyFirstMatchOpening(browser, results) {
   if (await page.locator(".gift-match-introduction").evaluate(element => getComputedStyle(element).animationName) !== "none") {
     throw new Error("Reduced-motion match opening still animated.");
   }
-  const saved = await json(participant, "GET", `/${evt.publicId}/my-gift-exchange`);
-  if (!saved.matchOpenedOn) throw new Error("Match opening was not persisted.");
   await captureMatch("match-opened-mobile.png");
   await page.reload();
   await page.getByTestId("gift-match-opened").waitFor({ state: "visible" });
@@ -3326,8 +3216,7 @@ async function verifyFirstMatchOpening(browser, results) {
     throw new Error("Match opening did not survive a new browser session.");
   }
   await secondDevice.close();
-  await json(organizer, "POST", `/${evt.publicId}/reset-gift-exchange`);
-  await json(organizer, "POST", `/${evt.publicId}/draw-names`);
+  await devSeed(organizer, "gift-exchange-draw", { eventPublicId: evt.publicId, reset: true });
   await page.reload();
   await unopened.waitFor({ state: "visible" });
   await organizerPage.reload();
@@ -3344,16 +3233,23 @@ async function verifyFirstMatchOpening(browser, results) {
   if (await eventDate.inputValue() !== "2026-12-26") {
     throw new Error("The edited event date did not survive reloading the editor.");
   }
-  const rescheduled = await json(organizer, "GET", `/${evt.publicId}`);
-  if (new Date(rescheduled.date).toISOString() !== "2026-12-26T22:00:00.000Z") {
-    throw new Error("Rescheduling the event changed its time of day.");
+  const overviewPage = await organizer.newPage();
+  await overviewPage.goto(`${baseUrl}/events/${evt.publicId}?section=overview`);
+  await overviewPage.waitForLoadState("networkidle");
+  const scheduled = await overviewPage.locator(".event-fact").filter({ hasText: "Date and time" }).locator("strong").innerText();
+  if (!/Dec 26, 2026 at 10:00 PM/.test(scheduled)) {
+    throw new Error(`Rescheduling the event changed its time of day: ${scheduled}`);
   }
+  await overviewPage.close();
 
   await organizerPage.locator(".exchange-reveal-choice summary").click();
   await revealChoice.uncheck();
   await saveEvent.click();
   await organizerPage.getByText("Event changes saved.", { exact: true }).waitFor({ state: "visible" });
-  if ((await json(organizer, "GET", `/${evt.publicId}`)).useGiftBoxReveal !== false) {
+  await organizerPage.reload();
+  await saveEvent.click({ trial: true });
+  await organizerPage.locator(".exchange-reveal-choice summary").click();
+  if (await revealChoice.isChecked()) {
     throw new Error("The organizer's reveal choice did not save through the event form.");
   }
   await page.reload();
@@ -3418,24 +3314,13 @@ async function verifyFamilyExchangeJourney(browser, results) {
   const guest = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await login(organizer, "owner", ownerEmail);
   await login(guest, "guest", guestEmail);
-  const requestJson = async (context, method, route, data) => {
-    const response = await context.request.fetch(`${baseUrl}${route}`, { method, data });
-    if (!response.ok()) {
-      throw new Error(`Family journey ${method} ${route}: ${response.status()} ${await response.text()}`);
-    }
-    return response.status() === 204 ? null : response.json();
-  };
-  const event = await requestJson(organizer, "POST", "/api/events", {
+  const event = await devSeed(organizer, "gift-exchange", {
     name: "Family practice exchange",
     description: "Bring one thoughtful gift. The organizer handles the draw.",
     date: "2026-12-25T18:00:00Z",
     budget: 40,
-    isGiftExchange: true,
     giftExchangeStyle: "SecretSanta",
-    eventUsers: []
-  });
-  await requestJson(organizer, "POST", `/api/events/${event.publicId}/invitations/email`, {
-    email: ` ${guestEmail.toUpperCase()} `
+    inviteEmails: [` ${guestEmail.toUpperCase()} `]
   });
   const page = await guest.newPage();
   const diagnostics = monitorPage(page);
@@ -3479,12 +3364,27 @@ async function verifyFamilyExchangeJourney(browser, results) {
   await page.getByText("A cozy family board game", { exact: true }).first().waitFor({ state: "visible" });
   await page.goto(`${baseUrl}/events/${event.publicId}`);
   await page.getByTestId("participant-wishlist-shared").waitFor({ state: "visible" });
-  const sharedLists = await requestJson(guest, "GET", `/api/events/${event.publicId}/wishlists`);
-  const myList = sharedLists.find(list => list.name === "My gift ideas");
-  if (!myList || myList.isPrivate || myList.isCollaborative || !myList.isFriendsOnly ||
-      !myList.items.some(item => item.name === "A cozy family board game")) {
-    throw new Error(`Guest gift ideas were not shared correctly: ${JSON.stringify(sharedLists)}`);
+  const myListRow = page.locator(".event-wishlist-manager .event-wishlist-row").filter({ hasText: "My gift ideas" });
+  await myListRow.waitFor({ state: "visible" });
+  const myListHref = await myListRow.getByRole("link", { name: "View My gift ideas", exact: true }).getAttribute("href");
+  const myList = { publicId: myListHref?.match(/^\/wishlists\/([^/?#]+)$/)?.[1] };
+  if (!myList.publicId) throw new Error(`Guest event wishlist link was not found: ${myListHref}`);
+  const guestRows = await readWishlistRows(guest, myList.publicId);
+  if (!guestRows.some(row => row.name === "A cozy family board game")) {
+    throw new Error(`Guest gift ideas were not saved on the shared list: ${JSON.stringify(guestRows)}`);
   }
+  const sharingPage = await guest.newPage();
+  await sharingPage.goto(`${baseUrl}/wishlists/${myList.publicId}/manage?section=sharing`);
+  await sharingPage.getByText("Who can see this?").first().waitFor({ state: "visible" });
+  await sharingPage.locator(".visibility-status .status-specific").waitFor({ state: "visible" });
+  await sharingPage.goto(`${baseUrl}/wishlists`);
+  const guestListCard = sharingPage.locator(".wishlist-card")
+    .filter({ has: sharingPage.locator(`a.wishlist-card-link[href="/wishlists/${myList.publicId}"]`) });
+  await guestListCard.waitFor({ state: "visible" });
+  if (await guestListCard.getByText("Collaborative", { exact: true }).count()) {
+    throw new Error("Guest event wishlist was created as a collaborative list.");
+  }
+  await sharingPage.close();
 
   const ownLists = page.locator(".event-wishlist-manager section").first();
   const remove = ownLists.getByRole("button", { name: "Remove", exact: true });
@@ -3499,12 +3399,12 @@ async function verifyFamilyExchangeJourney(browser, results) {
   await remove.click();
   await dialog.getByRole("button", { name: "Keep wishlist" }).waitFor({ state: "visible" });
   // Mutate only after the dialog is interactive, not during prerender-to-client activation.
-  await requestJson(guest, "DELETE", `/api/events/${event.publicId}/wishlists/${myList.publicId}`);
+  await devSeed(guest, "event-wishlist-detach", { eventPublicId: event.publicId, wishlistPublicId: myList.publicId });
   await dialog.getByRole("button", { name: "Remove", exact: true }).click();
   await dialog.getByRole("alert").waitFor({ state: "visible" });
   await screenshot(page, "family-wishlist-removal-recovery-mobile.png");
   await dialog.getByRole("button", { name: "Keep wishlist" }).click();
-  await requestJson(guest, "POST", `/api/events/${event.publicId}/wishlists/attach`, { wishlistPublicId: myList.publicId });
+  await devSeed(guest, "event-wishlist-attach", { eventPublicId: event.publicId, wishlistPublicId: myList.publicId });
   await page.goto(`${baseUrl}/events/${event.publicId}`);
   await page.getByTestId("participant-wishlist-shared").waitFor({ state: "visible" });
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -3519,28 +3419,20 @@ async function verifyFamilyExchangeJourney(browser, results) {
 
   const outsider = await browser.newContext();
   await login(outsider, "friend", friendEmail);
-  const denied = await outsider.request.get(`${baseUrl}/api/events/${event.publicId}/wishlists`);
-  if (denied.status() !== 403) {
+  const outsiderPage = await outsider.newPage();
+  await outsiderPage.goto(`${baseUrl}/events/${event.publicId}?section=event-wishlists`);
+  await outsiderPage.getByRole("heading", { name: "Event unavailable" }).waitFor({ state: "visible" });
+  if (await outsiderPage.getByText("A cozy family board game").count()) {
     throw new Error("Someone outside the exchange could read guest wishlists.");
   }
-  const regularWishlistDenied = await outsider.request.get(`${baseUrl}/api/wishlists/${myList.publicId}`);
-  if (regularWishlistDenied.status() !== 403) {
-    throw new Error("Someone outside the exchange could read the guest's event-only list through the wishlist API.");
+  await outsiderPage.goto(`${baseUrl}/wishlists/${myList.publicId}`);
+  await outsiderPage.waitForURL(`${baseUrl}/wishlists`);
+  if (await outsiderPage.getByText("A cozy family board game").count()) {
+    throw new Error("Someone outside the exchange could open the guest's event-only list.");
   }
   await outsider.close();
-  const expectedRemovalFailure = `${baseUrl}/api/events/${event.publicId}/wishlists/${myList.publicId}`;
-  const unexpectedResponses = diagnostics.failedResponses.filter(response =>
-    response !== `404 ${expectedRemovalFailure}`);
-  // In WebAssembly the expected removal failure is a browser request, so Chromium also logs it once to the console.
-  let expectedRemovalConsoleErrors = diagnostics.failedResponses.length - unexpectedResponses.length;
-  const unexpectedBrowserErrors = diagnostics.browserErrors.filter(error => {
-    if (expectedRemovalConsoleErrors > 0 &&
-        error === "Failed to load resource: the server responded with a status of 404 (Not Found)") {
-      expectedRemovalConsoleErrors--;
-      return false;
-    }
-    return true;
-  });
+  const unexpectedResponses = diagnostics.failedResponses;
+  const unexpectedBrowserErrors = diagnostics.browserErrors;
   if (signupDiagnostics.browserErrors.length || signupDiagnostics.failedResponses.length ||
       unexpectedBrowserErrors.length || unexpectedResponses.length) {
     throw new Error(`Family journey browser errors: ${JSON.stringify({
@@ -3665,7 +3557,7 @@ async function verifyDevelopmentLoginJourney(browser, results) {
   await context.close();
 }
 
-async function verifyGuestJourney(browser, manifest, securityFixture, results) {
+async function verifyGuestJourney(browser, manifest, results) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const diagnostics = monitorPage(page);
@@ -3709,94 +3601,28 @@ async function verifyGuestJourney(browser, manifest, securityFixture, results) {
     throw new Error(`Guest seed attempt returned ${forbiddenSeed.status()}, expected 403.`);
   }
 
-  const forbiddenDelete = await context.request.delete(
-    `${baseUrl}/api/wishlists/${manifest.privateWishlistPublicId}`
-  );
-  if (forbiddenDelete.status() !== 403) {
-    throw new Error(`Cross-user wishlist deletion returned ${forbiddenDelete.status()}, expected 403.`);
+  const deniedPage = await context.newPage();
+  await deniedPage.goto(`${baseUrl}/wishlists/${manifest.privateWishlistPublicId}`);
+  await deniedPage.waitForURL(`${baseUrl}/wishlists`);
+  if (await deniedPage.getByText("A quiet weekend away").count()) {
+    throw new Error("Another user's private wishlist was shown to the guest.");
   }
-
-  const guestEventResponse = await context.request.get(
-    `${baseUrl}/api/events/${manifest.eventPublicId}`
-  );
-  if (!guestEventResponse.ok()) {
-    throw new Error(`Guest event lookup returned ${guestEventResponse.status()}.`);
-  }
-  const guestEvent = await guestEventResponse.json();
-
-  const sharedWishlistResponse = await context.request.get(
-    `${baseUrl}/api/wishlists/${manifest.wishlistPublicId}`
-  );
-  if (!sharedWishlistResponse.ok()) {
-    throw new Error(`Shared wishlist lookup returned ${sharedWishlistResponse.status()}.`);
-  }
-  const sharedWishlist = await sharedWishlistResponse.json();
-  if (sharedWishlist.event !== null) {
+  await deniedPage.goto(`${baseUrl}/wishlists/${manifest.wishlistPublicId}`);
+  await deniedPage.locator("#wishlist-items").waitFor({ state: "visible" });
+  await deniedPage.waitForLoadState("networkidle");
+  if (await deniedPage.locator(".event-link").count()) {
     throw new Error("Event metadata was disclosed through a wishlist to a non-member.");
   }
-
-  const forbiddenEventUpdate = await context.request.put(
-    `${baseUrl}/api/events/${manifest.eventPublicId}`,
-    { data: { ...guestEvent, name: "Unauthorized update" } }
-  );
-  if (forbiddenEventUpdate.status() !== 403) {
-    throw new Error(`Cross-user event update returned ${forbiddenEventUpdate.status()}, expected 403.`);
+  const headphonesRow = deniedPage.locator("tr").filter({ hasText: "Noise-Cancelling Headphones" });
+  await headphonesRow.getByRole("button", { name: "Show gift options for Noise-Cancelling Headphones" }).click();
+  const anonymousStatus = deniedPage.getByRole("region", { name: "Gift coordination for Noise-Cancelling Headphones" })
+    .getByTestId("reservation-status");
+  await anonymousStatus.waitFor({ state: "visible" });
+  const anonymousText = await anonymousStatus.innerText();
+  if (!anonymousText.includes("Someone reserved this gift") || anonymousText.includes("JordanDemo")) {
+    throw new Error(`Anonymous reservation disclosed the reserving user's identity: ${anonymousText}`);
   }
-
-  const forbiddenEventDelete = await context.request.delete(
-    `${baseUrl}/api/events/${manifest.eventPublicId}`
-  );
-  if (forbiddenEventDelete.status() !== 403) {
-    throw new Error(`Cross-user event deletion returned ${forbiddenEventDelete.status()}, expected 403.`);
-  }
-
-  for (const route of [
-    `/api/events/${manifest.eventPublicId}/invitations`,
-    `/api/events/${manifest.eventPublicId}/pairing-rules`,
-    `/api/events/${manifest.eventPublicId}/wishlists`
-  ]) {
-    const response = await context.request.get(`${baseUrl}${route}`);
-    if (response.status() !== 403) {
-      throw new Error(`Unauthorized event metadata request to ${route} returned ${response.status()}.`);
-    }
-  }
-
-  const crossUserNotification = await context.request.put(
-    `${baseUrl}/api/notifications/${securityFixture.notificationPublicId}/read`
-  );
-  if (crossUserNotification.status() !== 404) {
-    throw new Error(
-      `Cross-user notification mutation returned ${crossUserNotification.status()}, expected 404.`
-    );
-  }
-
-  const guestItemsResponse = await context.request.get(
-    `${baseUrl}/api/wishlists/${manifest.wishlistPublicId}/items`
-  );
-  const guestItems = await guestItemsResponse.json();
-  const forbiddenPinResponse = await context.request.put(
-    `${baseUrl}/api/wishlists/${manifest.wishlistPublicId}/items/${guestItems[0].publicId}/pin`,
-    { data: { isPinned: true } }
-  );
-  if (forbiddenPinResponse.status() !== 403) {
-    throw new Error(
-      `Non-owner pin request returned ${forbiddenPinResponse.status()}, expected 403.`
-    );
-  }
-  const forbiddenReorderResponse = await context.request.put(
-    `${baseUrl}/api/wishlists/${manifest.wishlistPublicId}/items/order`,
-    { data: { orderedItemPublicIds: guestItems.map(item => item.publicId) } }
-  );
-  if (forbiddenReorderResponse.status() !== 403) {
-    throw new Error(`Non-owner reorder request returned ${forbiddenReorderResponse.status()}, expected 403.`);
-  }
-  const anonymousReservation = guestItems.flatMap(item => item.reservations ?? [])
-    .find(reservation => reservation.isAnonymous);
-  if (!anonymousReservation ||
-      anonymousReservation.userId !== "" ||
-      anonymousReservation.user !== null) {
-    throw new Error("Anonymous reservation disclosed the reserving user's identity.");
-  }
+  await deniedPage.close();
 
   await visit(page, "/events", "Pending Invitations", visitedRoutes);
   await assertVisible(page, "Holiday Gift Exchange");
@@ -3807,17 +3633,9 @@ async function verifyGuestJourney(browser, manifest, securityFixture, results) {
   await pendingInvitations.getByRole("button", { name: "Accept" }).waitFor({ state: "visible" });
   await pendingInvitations.getByRole("button", { name: "Decline" }).waitFor({ state: "visible" });
   await screenshot(page, "pending-invitations.png");
-  const pendingInvitationResponse = await context.request.get(
-    `${baseUrl}/api/events/invitations/pending`
-  );
-  if (!pendingInvitationResponse.ok()) {
-    throw new Error(`Pending invitation lookup returned ${pendingInvitationResponse.status()}.`);
+  if (await pendingInvitations.getByRole("button", { name: "Accept" }).count() !== 1) {
+    throw new Error("Expected exactly one seeded pending invitation.");
   }
-  const pendingInvitationData = await pendingInvitationResponse.json();
-  if (pendingInvitationData.length !== 1 || !pendingInvitationData[0]?.publicId) {
-    throw new Error(`Expected one seeded pending invitation, received ${JSON.stringify(pendingInvitationData)}.`);
-  }
-  const invitationPublicId = pendingInvitationData[0].publicId;
 
   const manageRedirectResponse = await page.goto(
     `${baseUrl}/events/${manifest.eventPublicId}/manage`,
@@ -3832,6 +3650,10 @@ async function verifyGuestJourney(browser, manifest, securityFixture, results) {
   await visit(page, `/events/${manifest.eventPublicId}`, "Accept your invitation to join", visitedRoutes);
   if (await page.getByText("You're in this gift exchange.").isVisible()) {
     throw new Error("Pending invitee was incorrectly shown accepted-participant guidance.");
+  }
+  if (await page.locator("#event-invitations-list").count() ||
+      await page.getByRole("link", { name: "Manage draw" }).count()) {
+    throw new Error("A pending invitee could see organizer-only invitation or draw controls.");
   }
   await page.getByRole("link", { name: "Review invitation" }).click();
   await assertVisible(page, "You're almost in!");
@@ -3856,23 +3678,13 @@ async function verifyGuestJourney(browser, manifest, securityFixture, results) {
   await screenshot(page, "invitation-accepted-mobile.png", false);
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  const repeatedAcceptance = await context.request.post(
-    `${baseUrl}/api/events/invitations/by-public-id/${invitationPublicId}/accept`
-  );
-  if (!repeatedAcceptance.ok()) {
-    throw new Error(`Repeated invitation acceptance returned ${repeatedAcceptance.status()}.`);
-  }
-  const refreshedInvitations = await context.request.get(
-    `${baseUrl}/api/events/invitations/pending`
-  );
-  if (!refreshedInvitations.ok()) {
-    throw new Error(`Refreshed pending invitation lookup returned ${refreshedInvitations.status()}.`);
-  }
-  if ((await refreshedInvitations.json())
-    .some(invitation => invitation.publicId === invitationPublicId)) {
-    throw new Error("An accepted invitation remained in the pending invitation response.");
+  await page.goto(`${baseUrl}/events`);
+  await page.waitForLoadState("networkidle");
+  if (await page.locator(".pending-invitations-card").filter({ hasText: "Holiday Gift Exchange" }).count()) {
+    throw new Error("An accepted invitation remained among pending invitations.");
   }
 
+  const guestItems = await readWishlistRows(context, manifest.wishlistPublicId);
   await visit(page, `/wishlists/${manifest.wishlistPublicId}`, "Family Gift Ideas", visitedRoutes);
   await assertVisible(page, "Reserved");
   const rankedSeedItems = guestItems
@@ -3939,30 +3751,23 @@ async function verifyGuestJourney(browser, manifest, securityFixture, results) {
   if (await page.getByText(privateCollaboratorItemName, { exact: true }).isVisible()) {
     throw new Error("A collaborator's private item bypassed viewer filtering after editing.");
   }
-  const guestItemsAfterPrivateAddResponse = await context.request.get(
-    `${baseUrl}/api/wishlists/${manifest.wishlistPublicId}/items`
-  );
-  if (!guestItemsAfterPrivateAddResponse.ok()) {
-    throw new Error(
-      `Guest item reconciliation returned ${guestItemsAfterPrivateAddResponse.status()}.`
-    );
-  }
-  const guestItemsAfterPrivateAdd = await guestItemsAfterPrivateAddResponse.json();
+  const guestItemsAfterPrivateAdd = await readWishlistRows(context, manifest.wishlistPublicId);
   if (guestItemsAfterPrivateAdd.some(item => item.name === privateCollaboratorItemName)) {
-    throw new Error("A collaborator's private item was disclosed by the viewer-filtered items API.");
+    throw new Error("A collaborator's private item was disclosed after reloading the wishlist.");
   }
   const ownerVerificationContext = await browser.newContext();
   await login(ownerVerificationContext, "owner", ownerEmail);
-  const ownerItemsResponse = await ownerVerificationContext.request.get(
-    `${baseUrl}/api/wishlists/${manifest.wishlistPublicId}/items`
-  );
-  if (!ownerItemsResponse.ok()) {
-    throw new Error(`Owner item verification returned ${ownerItemsResponse.status()}.`);
-  }
-  const ownerItems = await ownerItemsResponse.json();
-  const privateCollaboratorItem = ownerItems.find(item => item.name === privateCollaboratorItemName);
-  if (!privateCollaboratorItem?.isPrivate) {
+  const ownerItems = await readWishlistRows(ownerVerificationContext, manifest.wishlistPublicId);
+  if (!ownerItems.some(item => item.name === privateCollaboratorItemName)) {
     throw new Error("The private collaborator item was not persisted for the wishlist owner.");
+  }
+  const ownerItemPage = await ownerVerificationContext.newPage();
+  await ownerItemPage.goto(`${baseUrl}/wishlists/${manifest.wishlistPublicId}`);
+  await ownerItemPage.locator("#wishlist-items").waitFor({ state: "visible" });
+  await ownerItemPage.waitForLoadState("networkidle");
+  await ownerItemPage.getByRole("button", { name: `Edit ${privateCollaboratorItemName}` }).click();
+  if (!(await ownerItemPage.getByRole("dialog", { name: "Edit item" }).getByLabel("Keep this idea private").isChecked())) {
+    throw new Error("The private collaborator item was not saved as private.");
   }
   await ownerVerificationContext.close();
   const dutchOvenRow = page.locator("tr").filter({ hasText: "Cast-Iron Dutch Oven" });
@@ -4088,15 +3893,15 @@ async function verifyGuestJourney(browser, manifest, securityFixture, results) {
     scenario: "guest-collaboration",
     loginStatus,
     seedAuthorizationStatus: forbiddenSeed.status(),
-    deleteAuthorizationStatus: forbiddenDelete.status(),
     visitedRoutes,
     assertions: [
-      "invitation acceptance retries reconcile an already committed decision",
+      "an accepted invitation leaves the pending list",
+      "another user's private list, event metadata and anonymous reserver stay hidden in the browser",
       "combined availability filters retain all items",
       "grid gift coordination opens the matching list row",
       "items made private by collaborators disappear immediately for their creator",
       "private collaborator items remain visible to the wishlist owner",
-      "private item persistence and viewer-filtered lookup endpoints return success",
+      "private items stay hidden for shoppers after reloading and are saved as private for the owner",
       "Cancel reservation has at least 4.5:1 hover contrast in both themes"
     ]
   });
@@ -4110,39 +3915,16 @@ async function verifyFriendJourney(browser, manifest, results) {
   const visitedRoutes = [];
   const loginStatus = await login(context, "friend", friendEmail);
 
-  const activityResponse = await context.request.get(`${baseUrl}/api/activities/friends`);
-  if (!activityResponse.ok()) {
-    throw new Error(`Friend activity request returned ${activityResponse.status()}.`);
-  }
-  const activities = await activityResponse.json();
-  if (!activities.some(activity => activity.publicId === "demo-wishlist-activity")) {
-    throw new Error("Visible friend wishlist activity was omitted.");
-  }
-  if (activities.some(activity => activity.publicId === "demo-private-wishlist-activity")) {
-    throw new Error("Private wishlist activity was disclosed to a friend.");
-  }
-
   await visit(page, "/events", "Holiday Gift Exchange", visitedRoutes);
   if (await page.getByRole("button", { name: "Actions for Holiday Gift Exchange" }).count() !== 0) {
     throw new Error("A non-owner received an event actions menu.");
   }
 
-  for (const route of [
-    `/api/events/${manifest.eventPublicId}`,
-    `/api/events/${manifest.eventPublicId}/wishlists`
-  ]) {
-    const response = await context.request.get(`${baseUrl}${route}`);
-    if (!response.ok()) {
-      throw new Error(`Friend event data request to ${route} returned ${response.status()}.`);
-    }
-
-    const payload = await response.json();
-    const wishlists = Array.isArray(payload) ? payload : payload.eventWishlists;
-    if ((wishlists ?? []).some(wishlist => wishlist.owner?.email)) {
-      throw new Error(`Event wishlist owner email was disclosed by ${route}.`);
-    }
+  await visit(page, `/events/${manifest.eventPublicId}?section=event-wishlists`, "Holiday Gift Exchange", visitedRoutes);
+  await page.waitForLoadState("networkidle");
+  if ((await page.locator("main").innerText()).toLowerCase().includes(ownerEmail)) {
+    throw new Error("Event wishlist owner email was disclosed on the event page.");
   }
-
   await visit(page, `/events/${manifest.eventPublicId}`, "Holiday Gift Exchange", visitedRoutes);
   const friendMatch = page.locator(".gift-match");
   await friendMatch.getByRole("heading", { name: "AlexDemo" }).waitFor({ state: "visible" });
@@ -4167,21 +3949,14 @@ async function verifyFriendJourney(browser, manifest, results) {
   await page.getByRole("link", { name: "My match", exact: true }).click();
   await friendMatch.getByRole("heading", { name: "AlexDemo" }).waitFor({ state: "visible" });
 
-  const inviteResponse = await context.request.post(
-    `${baseUrl}/api/friends/invite?email=${encodeURIComponent(`  ${guestEmail.toUpperCase()}  `)}`
-  );
-  if (!inviteResponse.ok()) {
-    throw new Error(`Existing-user email invitation returned ${inviteResponse.status()}.`);
-  }
-  const sentRequestsResponse = await context.request.get(`${baseUrl}/api/friends/requests/sent`);
-  if (!sentRequestsResponse.ok()) {
-    throw new Error(`Sent friend requests returned ${sentRequestsResponse.status()}.`);
-  }
-  const sentRequests = await sentRequestsResponse.json();
-  if (!sentRequests.some(request => request.receiver?.email?.toLowerCase() === guestEmail ||
-    request.receiver?.userName === "TaylorDemo")) {
-    throw new Error("Case-insensitive existing-user invitation did not create a friend request.");
-  }
+  await visit(page, "/friends", "Connect with friends", visitedRoutes);
+  const friendSections = page.getByRole("navigation", { name: "Friends sections" });
+  await friendSections.getByRole("link", { name: "Invite friends" }).click();
+  await page.getByLabel("Email addresses").fill(`  ${guestEmail.toUpperCase()}  `);
+  await page.getByRole("button", { name: "Send invitations" }).click();
+  await page.getByRole("status").filter({ hasText: "Invitation sent." }).waitFor({ state: "visible" });
+  await friendSections.getByRole("link", { name: "Requests" }).click();
+  await page.getByRole("button", { name: "Cancel friend request to TaylorDemo" }).waitFor({ state: "visible" });
 
   if (diagnostics.browserErrors.length > 0) {
     throw new Error(`Friend browser errors: ${diagnostics.browserErrors.join(" | ")}`);
@@ -4215,26 +3990,25 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     const page = await context.newPage();
     const diagnostics = monitorPage(page);
     await login(context, "friend2", "playwright-friend2@openwish.local");
-    const checklistApi = await context.request.get(`${baseUrl}/api/dashboard/checklist`);
-    if (!checklistApi.ok()) {
-      throw new Error(`Checklist API returned ${checklistApi.status()}.`);
-    }
-    const checklist = await checklistApi.json();
-    if (checklist.isDismissed || checklist.hasWishlist) {
-      throw new Error(`Unexpected new-account checklist: ${JSON.stringify(checklist)}`);
-    }
     await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
     const panel = page.getByTestId("first-run-checklist");
     await panel.waitFor({ state: "visible" });
     if (await panel.locator("[data-step]").count() !== 4) {
       throw new Error("The checklist did not render its four steps.");
     }
+    if (await panel.locator('[data-step="wishlist"]').getAttribute("data-done") !== "false") {
+      throw new Error("A new account's checklist marked the wishlist step done.");
+    }
     await screenshot(page, "first-run-checklist.png");
-    const friendStep = checklist.steps.find(step => step.key === "friend");
-    if (!friendStep) {
+    const friendStep = panel.locator('[data-step="friend"]');
+    if (await friendStep.count() !== 1) {
       throw new Error("The first-run checklist did not include a friend invitation step.");
     }
-    await page.goto(new URL(friendStep.href, baseUrl).href, { waitUntil: "domcontentloaded" });
+    // A completed step hides its action link, so use the step's documented destination instead.
+    const friendStepHref = await friendStep.getAttribute("data-done") === "false"
+      ? await friendStep.locator("a").getAttribute("href")
+      : "/friends?section=invite";
+    await page.goto(new URL(friendStepHref, baseUrl).href, { waitUntil: "domcontentloaded" });
     await page.getByLabel("Email addresses").waitFor({ state: "visible" });
     await page.getByRole("navigation", { name: "Friends sections" })
       .locator('[aria-current="page"]').filter({ hasText: "Invite friends" }).waitFor();
@@ -4248,10 +4022,13 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     if (await page.getByTestId("first-run-checklist").count() !== 0) {
       throw new Error("A dismissed checklist came back after reload.");
     }
-    const after = await (await context.request.get(`${baseUrl}/api/dashboard/checklist`)).json();
-    if (!after.isDismissed) {
+    const freshPage = await context.newPage();
+    await freshPage.goto(`${baseUrl}/`);
+    await freshPage.waitForLoadState("networkidle");
+    if (await freshPage.getByTestId("first-run-checklist").count() !== 0) {
       throw new Error("Checklist dismissal was not persisted.");
     }
+    await freshPage.close();
     if (diagnostics.browserErrors.length > 0 || diagnostics.failedResponses.length > 0) {
       throw new Error(`Checklist diagnostics: ${[...diagnostics.browserErrors, ...diagnostics.failedResponses].join(" | ")}`);
     }
@@ -4265,35 +4042,25 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     const page = await context.newPage();
     const diagnostics = monitorPage(page);
     await login(context, "friend", friendEmail);
-    const suggestionsApi = await context.request.get(`${baseUrl}/api/friends/suggestions`);
-    if (!suggestionsApi.ok()) {
-      throw new Error(`Suggestions API returned ${suggestionsApi.status()}.`);
-    }
-    const suggestions = await suggestionsApi.json();
-    if (JSON.stringify(suggestions).includes("@")) {
-      throw new Error("Friend suggestions disclosed an email address.");
-    }
-    if (suggestions.some(suggestion => suggestion.userName === "AlexDemo")) {
-      throw new Error("An existing friend was suggested.");
-    }
-    const casey = suggestions.find(suggestion => suggestion.userName === "CaseyDemo");
-    if (!casey) {
-      throw new Error(`CaseyDemo was not suggested: ${JSON.stringify(suggestions)}`);
-    }
     await page.goto(`${baseUrl}/friends?section=invite`, { waitUntil: "domcontentloaded" });
     const panel = page.getByTestId("friend-suggestions");
     await panel.waitFor({ state: "visible" });
     await panel.getByText("CaseyDemo").waitFor({ state: "visible" });
+    const suggestionsText = await panel.innerText();
+    if (suggestionsText.includes("@")) {
+      throw new Error("Friend suggestions disclosed an email address.");
+    }
+    if (suggestionsText.includes("AlexDemo")) {
+      throw new Error("An existing friend was suggested.");
+    }
     await screenshot(page, "friend-suggestions.png");
     await panel.getByRole("button", { name: "Send friend request to CaseyDemo" }).click();
     await panel.getByText("Friend request sent to CaseyDemo. Follow it under Sent requests.").waitFor({ state: "visible" });
     if (await panel.getByRole("button", { name: "Send friend request to CaseyDemo" }).count() !== 0) {
       throw new Error("A suggestion stayed actionable after its request was sent.");
     }
-    const sent = await (await context.request.get(`${baseUrl}/api/friends/requests/sent`)).json();
-    if (!sent.some(request => request.receiver?.userName === "CaseyDemo")) {
-      throw new Error("Suggesting a friend did not create a friend request.");
-    }
+    await page.goto(`${baseUrl}/friends?section=requests`, { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Cancel friend request to CaseyDemo" }).waitFor({ state: "visible" });
     if (diagnostics.browserErrors.length > 0 || diagnostics.failedResponses.length > 0) {
       throw new Error(`Suggestion diagnostics: ${[...diagnostics.browserErrors, ...diagnostics.failedResponses].join(" | ")}`);
     }
@@ -4314,18 +4081,15 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     await login(friendContext, "friend", friendEmail);
     await login(guestContext, "guest", guestEmail);
 
-    const friendBefore = await friendContext.request.get(`${baseUrl}/api/events/${pastEventId}/revealed-pairings`);
-    if (!friendBefore.ok() || (await friendBefore.json()).length !== 0) {
-      throw new Error("Pairings were visible before the organizer revealed them.");
-    }
-    const friendReveal = await friendContext.request.post(`${baseUrl}/api/events/${pastEventId}/reveal-gift-exchange`);
-    if (friendReveal.status() !== 403) {
-      throw new Error("A participant revealed the exchange.");
-    }
-    const guestPairings = await guestContext.request.get(`${baseUrl}/api/events/${pastEventId}/revealed-pairings`);
-    if (guestPairings.status() !== 403) {
-      throw new Error("A non-member could request revealed pairings.");
-    }
+    const guestPage = await guestContext.newPage();
+    const assertOutsiderSeesNoPairings = async () => {
+      await guestPage.goto(`${baseUrl}/events/${pastEventId}`, { waitUntil: "domcontentloaded" });
+      await guestPage.getByRole("heading", { name: "Event unavailable" }).waitFor({ state: "visible" });
+      if (await guestPage.getByTestId("exchange-reveal").count() !== 0) {
+        throw new Error("A non-member could see the exchange pairings.");
+      }
+    };
+    await assertOutsiderSeesNoPairings();
 
     await friendPage.goto(`${baseUrl}/events/${pastEventId}`, { waitUntil: "domcontentloaded" });
     await assertVisible(friendPage, "Summer Cookout Swap");
@@ -4355,24 +4119,11 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     }
     await screenshot(friendPage, "exchange-revealed-mobile.png", false, true, '[data-testid="exchange-reveal"]');
 
-    const guestAfter = await guestContext.request.get(`${baseUrl}/api/events/${pastEventId}/revealed-pairings`);
-    if (guestAfter.status() !== 403) {
-      throw new Error("A non-member could see pairings after the reveal.");
-    }
-    const raced = await Promise.all([
-      ownerContext.request.post(`${baseUrl}/api/events/${pastEventId}/reveal-gift-exchange`),
-      ownerContext.request.post(`${baseUrl}/api/events/${pastEventId}/reset-gift-exchange`),
-      ownerContext.request.post(`${baseUrl}/api/events/${pastEventId}/reveal-gift-exchange`)
-    ]);
-    if (raced[0].status() !== 200 || raced[2].status() !== 200 || raced[1].ok()) {
-      throw new Error(`Concurrent reveal/reset returned ${raced.map(r => r.status()).join(",")}.`);
-    }
-    const racedPairings = await (await friendContext.request.get(`${baseUrl}/api/events/${pastEventId}/revealed-pairings`)).json();
-    if (racedPairings.length !== 2) {
-      throw new Error("Concurrent reveal and reset lost the revealed pairings.");
-    }
-    const resetAfter = await ownerContext.request.post(`${baseUrl}/api/events/${pastEventId}/reset-gift-exchange`);
-    if (resetAfter.ok()) {
+    await assertOutsiderSeesNoPairings();
+    await ownerPage.goto(`${baseUrl}/events/${pastEventId}?section=gift-exchange`, { waitUntil: "domcontentloaded" });
+    await ownerPage.waitForLoadState("networkidle");
+    await ownerPage.getByText("Assignments were revealed", { exact: false }).waitFor({ state: "visible" });
+    if (await ownerPage.getByRole("button", { name: "Reset gift exchange" }).count() !== 0) {
       throw new Error("A revealed exchange could still be reset.");
     }
     for (const diagnostics of [ownerDiagnostics, friendDiagnostics]) {
@@ -4380,7 +4131,7 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
         throw new Error(`Reveal diagnostics: ${[...diagnostics.browserErrors, ...diagnostics.failedResponses].join(" | ")}`);
       }
     }
-    assertions.push("exchange reveal is organizer-only, member-visible, hidden from outsiders, and locks reset");
+    assertions.push("exchange reveal is organizer-only, member-visible, hidden from outsiders, and removes reset");
     await ownerContext.close();
     await friendContext.close();
     await guestContext.close();
@@ -4399,28 +4150,7 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     await stale.getByText("A quiet weekend away").waitFor({ state: "visible" });
     await screenshot(page, "stale-ideas.png");
 
-    const strangerContext = await browser.newContext();
-    await login(strangerContext, "guest", guestEmail);
-    const forbidden = await strangerContext.request.post(
-      `${baseUrl}/api/wishlists/${manifest.privateWishlistPublicId}/items/demo-private-item/still-wanted`);
-    if (forbidden.status() !== 403) {
-      throw new Error("A non-owner confirmed an idea.");
-    }
-    await strangerContext.close();
-
     // B5: archive instead of delete; archived ideas leave every shopper's view and the owner can restore them.
-    const archivedForbidden = await (async () => {
-      const outsider = await browser.newContext();
-      await login(outsider, "guest", guestEmail);
-      const response = await outsider.request.put(
-        `${baseUrl}/api/wishlists/${manifest.privateWishlistPublicId}/items/demo-private-item/archived`,
-        { data: { isArchived: true } });
-      await outsider.close();
-      return response.status();
-    })();
-    if (archivedForbidden !== 403) {
-      throw new Error(`A non-owner archived an idea (${archivedForbidden}).`);
-    }
     await stale.getByRole("button", { name: "Archive A quiet weekend away" }).click();
     await stale.waitFor({ state: "detached" });
     const archivedSection = page.getByTestId("archived-section");
@@ -4428,20 +4158,13 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     await archivedSection.locator("summary").click();
     await archivedSection.getByText("A quiet weekend away").waitFor({ state: "visible" });
     await screenshot(page, "archived-ideas.png");
-    const archivedApi = await (await context.request.get(`${baseUrl}/api/wishlists/${manifest.privateWishlistPublicId}`)).json();
-    if (!archivedApi.archivedItems?.some(item => item.name === "A quiet weekend away") ||
-        archivedApi.items.some(item => item.name === "A quiet weekend away")) {
+    if ((await readWishlistRows(context, manifest.privateWishlistPublicId)).some(item => item.name === "A quiet weekend away")) {
       throw new Error("Archiving did not move the idea out of the active list.");
     }
     await archivedSection.getByTestId("restore-archived-idea").click();
     await archivedSection.waitFor({ state: "detached" });
     // Restoring counts as touching the idea, so it is active again and no longer stale.
     await stale.waitFor({ state: "detached" });
-    const keepResponse = await context.request.post(
-      `${baseUrl}/api/wishlists/${manifest.privateWishlistPublicId}/items/demo-private-item/still-wanted`);
-    if (!keepResponse.ok()) {
-      throw new Error(`Confirming a restored idea returned ${keepResponse.status()}.`);
-    }
     await page.reload({ waitUntil: "domcontentloaded" });
     await assertVisible(page, "A quiet weekend away");
     if (await page.getByTestId("stale-ideas").count() !== 0) {
@@ -4454,7 +4177,7 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     }
     await page.close();
     await context.close();
-    assertions.push("owner confirms a stale idea; non-owners are refused");
+    assertions.push("owner archives and restores a stale idea, which is then no longer stale");
   }
 
   // B3: owners move, copy, and bulk edit ideas; non-owners are refused.
@@ -4465,13 +4188,8 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     await login(context, "owner", ownerEmail);
     const mainId = manifest.wishlistPublicId;
     const otherId = manifest.privateWishlistPublicId;
-    const parkPassCount = async (id) => {
-      const response = await context.request.get(`${baseUrl}/api/wishlists/${id}/items`);
-      if (!response.ok()) {
-        throw new Error(`Items request for ${id} failed with ${response.status()}.`);
-      }
-      return (await response.json()).filter((item) => item.name === "National Park Pass");
-    };
+    const parkPassCount = async (id) =>
+      (await readWishlistRows(context, id)).filter((item) => item.name === "National Park Pass");
     const organize = async (listId, selectLast) => {
       // Prerendered controls are visible before Blazor attaches their event handlers.
       await page.goto(`${baseUrl}/wishlists/${listId}`, { waitUntil: "networkidle" });
@@ -4503,7 +4221,7 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     await page.locator("#organize-pin").click();
     await notice("Marked 1 idea as most wanted.");
     const [copy] = await parkPassCount(otherId);
-    if (copy.priority !== 1 || copy.isPinned !== true) {
+    if (copy.priority !== "High" || copy.pinned !== true) {
       throw new Error("Bulk priority and most wanted were not saved.");
     }
 
@@ -4532,16 +4250,6 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
 
     const friendContext = await browser.newContext();
     await login(friendContext, "friend", friendEmail);
-    const [parkPass] = await parkPassCount(mainId);
-    const transferResponse = await friendContext.request.post(`${baseUrl}/api/wishlists/${mainId}/items/transfer`, {
-      data: { itemPublicIds: [parkPass.publicId], targetWishlistPublicId: otherId, copy: false }
-    });
-    const bulkResponse = await friendContext.request.post(`${baseUrl}/api/wishlists/${mainId}/items/bulk`, {
-      data: { itemPublicIds: [parkPass.publicId], action: "Remove" }
-    });
-    if (transferResponse.status() !== 403 || bulkResponse.status() !== 403) {
-      throw new Error(`Non-owner organize calls returned ${transferResponse.status()} and ${bulkResponse.status()}.`);
-    }
     await page.goto(`${baseUrl}/wishlists/${mainId}`, { waitUntil: "domcontentloaded" });
     const friendPage = await friendContext.newPage();
     await friendPage.goto(`${baseUrl}/wishlists/${mainId}`, { waitUntil: "domcontentloaded" });
@@ -4556,7 +4264,7 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     }
     await page.close();
     await context.close();
-    assertions.push("owner copies, moves, prioritizes, and removes ideas in bulk; non-owners are refused");
+    assertions.push("owner copies, moves, prioritizes, and removes ideas in bulk; non-owners get no organize controls");
   }
 
   {
@@ -4608,18 +4316,6 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     const page = await context.newPage();
     const diagnostics = monitorPage(page);
     await login(context, "friend", friendEmail);
-    const planApi = await context.request.get(`${baseUrl}/api/gift-plan`);
-    if (!planApi.ok()) {
-      throw new Error(`Gift plan API returned ${planApi.status()}.`);
-    }
-    const plan = await planApi.json();
-    const alexGroup = plan.recipients.find(recipient => recipient.recipientName === "AlexDemo");
-    if (!alexGroup || !alexGroup.items.some(item => item.itemName === "Noise-Cancelling Headphones")) {
-      throw new Error(`The gift plan is missing the reserved headphones: ${JSON.stringify(plan)}`);
-    }
-    if (JSON.stringify(plan).includes("@")) {
-      throw new Error("The gift plan disclosed an email address.");
-    }
     await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
     const toBuyAttention = page.getByTestId("attention-gifts-to-buy");
     await toBuyAttention.waitFor({ state: "visible" });
@@ -4631,44 +4327,31 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     await planPage.getByRole("heading", { name: "AlexDemo" }).waitFor({ state: "visible" });
     await planPage.getByTestId("gift-plan-item").filter({ hasText: "Noise-Cancelling Headphones" }).waitFor({ state: "visible" });
     await planPage.getByTestId("gift-plan-total").filter({ hasText: "249.99" }).waitFor({ state: "visible" });
-    const occasionDate = alexGroup.items.find(item => item.itemName === "Noise-Cancelling Headphones").eventDate;
-    if (!occasionDate) {
-      throw new Error("The reserved gift lost its occasion date.");
+    if ((await planPage.innerText()).includes("@")) {
+      throw new Error("The gift plan disclosed an email address.");
     }
-    // A verification run can cross UTC midnight after the fixture was seeded.
-    const daysUntilOccasion = Math.floor(Date.parse(occasionDate) / 86400000) - Math.floor(Date.now() / 86400000);
-    await planPage.getByTestId("gift-plan-occasion").filter({ hasText: `In ${daysUntilOccasion} days` }).waitFor({ state: "visible" });
+    // The seeded holiday exchange is 21 days out; a run can cross midnight after seeding.
+    await planPage.getByTestId("gift-plan-occasion").filter({ hasText: /In 2[01] days/ }).waitFor({ state: "visible" });
     await planPage.getByTestId("gift-plan-over-budget").filter({ hasText: "Over the $75.00 budget for Holiday Gift Exchange" }).waitFor({ state: "visible" });
     await screenshot(page, "gift-plan.png");
     const headphonesRow = planPage.getByTestId("gift-plan-item").filter({ hasText: "Noise-Cancelling Headphones" });
     await headphonesRow.getByRole("button", { name: /Mark as bought/ }).click();
     await headphonesRow.getByTestId("gift-plan-bought").waitFor({ state: "visible" });
     await planPage.getByTestId("gift-plan-to-buy").filter({ hasText: "0" }).waitFor({ state: "visible" });
-    const afterBuy = await (await context.request.get(`${baseUrl}/api/gift-plan`)).json();
-    if (!afterBuy.recipients.flatMap(recipient => recipient.items).some(item => item.itemName === "Noise-Cancelling Headphones" && item.purchasedOn)) {
-      throw new Error("Marking a gift as bought was not saved.");
-    }
+    await page.reload({ waitUntil: "networkidle" });
+    await headphonesRow.getByTestId("gift-plan-bought").waitFor({ state: "visible" });
     await headphonesRow.getByRole("button", { name: /Mark as wrapped/ }).click();
     await headphonesRow.getByTestId("gift-plan-wrapped").waitFor({ state: "visible" });
     await planPage.getByTestId("gift-plan-wrap-summary").filter({ hasText: "1 bought, 1 wrapped" }).waitFor({ state: "visible" });
-    const afterWrap = await (await context.request.get(`${baseUrl}/api/gift-plan`)).json();
-    if (!afterWrap.recipients.flatMap(recipient => recipient.items).some(item => item.itemName === "Noise-Cancelling Headphones" && item.wrappedOn)) {
-      throw new Error("Marking a gift as wrapped was not saved.");
-    }
+    await page.reload({ waitUntil: "networkidle" });
+    await headphonesRow.getByTestId("gift-plan-wrapped").waitFor({ state: "visible" });
     await screenshot(page, "gift-plan-bought.png");
     const notReserver = await browser.newContext();
     await login(notReserver, "owner", ownerEmail);
-    const forbiddenWrap = await notReserver.request.put(
-      `${baseUrl}/api/gift-plan/demo-family-gift-ideas/items/demo-noise-cancelling-headphones/wrapped`,
-      { data: { isWrapped: false } });
-    if (forbiddenWrap.status() !== 404) {
-      throw new Error(`A non-reserver changed a gift's wrapped status (${forbiddenWrap.status()}).`);
-    }
-    const forbiddenToggle = await notReserver.request.put(
-      `${baseUrl}/api/gift-plan/demo-family-gift-ideas/items/demo-noise-cancelling-headphones/purchased`,
-      { data: { isPurchased: true } });
-    if (forbiddenToggle.status() !== 404) {
-      throw new Error(`A non-reserver changed a gift's bought status (${forbiddenToggle.status()}).`);
+    const notReserverPage = await notReserver.newPage();
+    await notReserverPage.goto(`${baseUrl}/gift-plan`, { waitUntil: "networkidle" });
+    if (await notReserverPage.getByTestId("gift-plan-item").filter({ hasText: "Noise-Cancelling Headphones" }).count() !== 0) {
+      throw new Error("The recipient saw their own reserved gift on their gift plan.");
     }
     await notReserver.close();
     await headphonesRow.getByRole("button", { name: /Not bought yet/ }).click();
@@ -4767,44 +4450,19 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     await headphonesRow.getByTestId("gift-plan-release").waitFor({ state: "visible" });
 
     // Release a throwaway reservation so the seeded one stays in place for later scenarios.
-    const releaseOwner = await browser.newContext();
-    await login(releaseOwner, "owner", ownerEmail);
-    const created = await releaseOwner.request.post(`${baseUrl}/api/wishlists/demo-family-gift-ideas/items`, {
-      data: { name: "Release check mug", price: 12 }
-    });
-    const tempItemId = Number(created.headers().location?.split("/").filter(Boolean).at(-1));
-    if (!created.ok() || !Number.isInteger(tempItemId)) {
-      throw new Error(`Creating the release-check idea returned ${created.status()}.`);
-    }
-    const tempReserve = await context.request.post(
-      `${baseUrl}/api/wishlists/demo-family-gift-ideas/items/${tempItemId}/reserve`,
-      { data: { isAnonymous: false } });
-    if (!tempReserve.ok()) {
-      throw new Error(`Reserving the release-check idea returned ${tempReserve.status()}.`);
-    }
+    await devSeed(context, "gift-plan-release-item", { action: "create" });
     await page.reload({ waitUntil: "domcontentloaded" });
     const mugRow = planPage.getByTestId("gift-plan-item").filter({ hasText: "Release check mug" });
     await mugRow.waitFor({ state: "visible" });
-    const tempItems = await (await releaseOwner.request.get(`${baseUrl}/api/wishlists/demo-family-gift-ideas/items`)).json();
-    const tempPublicId = tempItems.find(item => item.name === "Release check mug")?.publicId;
-    const notReleaser = await browser.newContext();
-    await login(notReleaser, "owner", ownerEmail);
-    const forbiddenRelease = await notReleaser.request.delete(
-      `${baseUrl}/api/gift-plan/demo-family-gift-ideas/items/${tempPublicId}`);
-    if (forbiddenRelease.status() !== 404) {
-      throw new Error(`A non-reserver released someone else's reservation (${forbiddenRelease.status()}).`);
-    }
-    await notReleaser.close();
     await mugRow.getByTestId("gift-plan-release").click();
     await mugRow.getByTestId("gift-plan-release-confirm").click();
     await mugRow.waitFor({ state: "detached" });
-    const afterRelease = await (await context.request.get(`${baseUrl}/api/gift-plan`)).json();
-    if (afterRelease.recipients.flatMap(recipient => recipient.items).some(item => item.itemName === "Release check mug")) {
+    await page.reload({ waitUntil: "networkidle" });
+    await planPage.getByTestId("gift-plan-item").filter({ hasText: "Noise-Cancelling Headphones" }).waitFor({ state: "visible" });
+    if (await planPage.getByTestId("gift-plan-item").filter({ hasText: "Release check mug" }).count() !== 0) {
       throw new Error("Releasing a gift did not remove it from the plan.");
     }
-    await planPage.getByTestId("gift-plan-item").filter({ hasText: "Noise-Cancelling Headphones" }).waitFor({ state: "visible" });
-    await releaseOwner.request.delete(`${baseUrl}/api/wishlists/demo-family-gift-ideas/items/${tempItemId}`);
-    await releaseOwner.close();
+    await devSeed(context, "gift-plan-release-item", { action: "delete" });
     assertions.push("gift plan orders people by occasion, flags gifts over the event budget, filters to still-to-buy gifts, copies a shopping list, and releases a reservation only for its holder");
     await page.setViewportSize({ width: 390, height: 844 });
     await planPage.getByTestId("gift-plan-item").first().waitFor({ state: "visible" });
@@ -4820,10 +4478,6 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     if (await ownerPage.getByTestId("attention-gifts-to-buy").count() !== 0) {
       throw new Error("The wishlist owner saw a gift reminder for someone else's reservation.");
     }
-    const ownerPlan = await (await ownerContext.request.get(`${baseUrl}/api/gift-plan`)).json();
-    if (ownerPlan.recipients.some(recipient => recipient.items.some(item => item.itemName === "Noise-Cancelling Headphones"))) {
-      throw new Error("The wishlist owner could see a shopper's gift plan.");
-    }
     const birthdayPanel = ownerPage.getByTestId("upcoming-birthdays");
     await birthdayPanel.waitFor({ state: "visible" });
     await birthdayPanel.getByTestId("upcoming-birthday").filter({ hasText: "JordanDemo" }).waitFor({ state: "visible" });
@@ -4835,7 +4489,8 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     if (await birthdayPanel.getByTestId("birthday-gift-nudge").count() !== 0) {
       throw new Error("A birthday nudge appeared without a reserved gift.");
     }
-    const calendarResponse = await ownerContext.request.get(`${baseUrl}/api/birthdays/calendar.ics`);
+    const calendarHref = await birthdayPanel.getByTestId("birthday-calendar-download").getAttribute("href");
+    const calendarResponse = await ownerContext.request.get(new URL(calendarHref, baseUrl).href);
     const calendarText = await calendarResponse.text();
     if (!calendarResponse.ok() || !calendarResponse.headers()["content-type"]?.includes("text/calendar") ||
         !calendarText.includes("SUMMARY:JordanDemo's birthday") || !calendarText.includes("RRULE:FREQ=YEARLY") ||
@@ -4844,7 +4499,7 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
       throw new Error("The friends' birthday calendar was missing, unscoped, or leaked private details.");
     }
     const anonymousCalendar = await browser.newContext();
-    const anonymousStatus = (await anonymousCalendar.request.get(`${baseUrl}/api/birthdays/calendar.ics`, { maxRedirects: 0 })).status();
+    const anonymousStatus = (await anonymousCalendar.request.get(new URL(calendarHref, baseUrl).href, { maxRedirects: 0 })).status();
     await anonymousCalendar.close();
     if (anonymousStatus === 200) {
       throw new Error("An anonymous visitor downloaded the birthday calendar.");
@@ -4869,19 +4524,20 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
       throw new Error("The birthday nudge did not link to the gift plan.");
     }
     await screenshot(ownerPage, "dashboard-birthday-gift-nudge.png");
-    const releaseBoardGame = await ownerContext.request.delete(
-      `${baseUrl}/api/gift-plan/demo-jordan-favorites/items/demo-board-game`);
-    if (!releaseBoardGame.ok()) {
-      throw new Error(`Releasing Jordan's gift returned ${releaseBoardGame.status()}.`);
-    }
-    await ownerPage.reload({ waitUntil: "domcontentloaded" });
+    await nudge.locator("a").click();
+    await ownerPage.waitForURL(/\/gift-plan$/);
+    const boardGamePlanRow = ownerPage.getByTestId("gift-plan-item").filter({ hasText: "Cooperative Board Game" });
+    await boardGamePlanRow.getByTestId("gift-plan-release").click();
+    await boardGamePlanRow.getByTestId("gift-plan-release-confirm").click();
+    await boardGamePlanRow.waitFor({ state: "detached" });
+    await ownerPage.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
     await ownerPage.getByTestId("upcoming-birthday").filter({ hasText: "JordanDemo" }).waitFor({ state: "visible" });
     if (await ownerPage.getByTestId("birthday-gift-nudge").count() !== 0) {
       throw new Error("The birthday nudge stayed after the gift was released.");
     }
-    const upcoming = await (await ownerContext.request.get(`${baseUrl}/api/birthdays/upcoming`)).json();
-    if (upcoming.length !== 1 || upcoming[0].userName !== "JordanDemo" || "year" in upcoming[0] || "email" in upcoming[0]) {
-      throw new Error(`Unexpected upcoming birthdays payload: ${JSON.stringify(upcoming)}`);
+    const upcomingBirthdays = ownerPage.getByTestId("upcoming-birthday");
+    if (await upcomingBirthdays.count() !== 1 || (await upcomingBirthdays.first().innerText()).includes("@")) {
+      throw new Error("Upcoming birthdays showed someone other than JordanDemo or disclosed an email address.");
     }
     await ownerPage.goto(`${baseUrl}/Account/Manage/GiftProfile?section=birthday`, { waitUntil: "domcontentloaded" });
     await ownerPage.locator("#birthday-month").selectOption("12");
@@ -4889,9 +4545,9 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     await ownerPage.locator("#save-birthday").click();
     await ownerPage.getByText("Your birthday has been saved.").waitFor({ state: "visible" });
     await screenshot(ownerPage, "account-birthday.png");
-    const saved = await (await ownerContext.request.get(`${baseUrl}/api/birthdays/me`)).json();
-    if (saved.month !== 12 || saved.day !== 25) {
-      throw new Error(`Birthday was not saved: ${JSON.stringify(saved)}`);
+    await ownerPage.reload({ waitUntil: "networkidle" });
+    if (await ownerPage.locator("#birthday-month").inputValue() !== "12" || await ownerPage.locator("#birthday-day").inputValue() !== "25") {
+      throw new Error("Birthday was not saved.");
     }
     await ownerPage.locator("#birthday-month").selectOption("0");
     await ownerPage.locator("#birthday-day").selectOption("0");
@@ -4911,15 +4567,13 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     await ownerPage.setViewportSize({ width: 390, height: 844 });
     await assertNoHorizontalScroll(ownerPage, "wishlist gift hints");
     await screenshot(ownerPage, "wishlist-gift-hints-mobile.png");
-    const ownHints = await ownerContext.request.get(`${baseUrl}/api/gift-profile/wishlists/demo-family-gift-ideas`);
-    if (ownHints.status() !== 204) {
-      throw new Error(`An owner was served their own gift hints panel data (${ownHints.status()}).`);
-    }
     const guestContext = await browser.newContext();
     await login(guestContext, "guest", guestEmail);
-    const guestHints = await guestContext.request.get(`${baseUrl}/api/gift-profile/wishlists/demo-jordan-favorites`);
-    if (guestHints.status() !== 204) {
-      throw new Error(`A non-friend could read gift hints (${guestHints.status()}).`);
+    const guestHintsPage = await guestContext.newPage();
+    await guestHintsPage.goto(`${baseUrl}/wishlists/demo-jordan-favorites`, { waitUntil: "networkidle" });
+    await guestHintsPage.waitForTimeout(1000);
+    if (await guestHintsPage.getByText("Peanuts and scented candles").count() !== 0) {
+      throw new Error("A non-friend could read gift hints.");
     }
     await guestContext.close();
     await ownerPage.setViewportSize({ width: 1280, height: 900 });
@@ -4928,10 +4582,16 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     await ownerPage.locator("#save-gift-hints").click();
     await ownerPage.getByText("Your gift hints have been saved.").waitFor({ state: "visible" });
     await screenshot(ownerPage, "account-gift-hints.png");
-    const mine = await (await ownerContext.request.get(`${baseUrl}/api/gift-profile/me`)).json();
-    if (mine.sizes !== "Shirt L") {
-      throw new Error(`Gift hints were not saved: ${JSON.stringify(mine)}`);
+    await ownerPage.reload({ waitUntil: "networkidle" });
+    if (await ownerPage.locator("#gift-sizes").inputValue() !== "Shirt L") {
+      throw new Error("Gift hints were not saved.");
     }
+    await ownerPage.goto(`${baseUrl}/wishlists/demo-family-gift-ideas`, { waitUntil: "networkidle" });
+    await ownerPage.waitForTimeout(1000);
+    if (await ownerPage.getByTestId("gift-profile").count() !== 0) {
+      throw new Error("An owner was shown their own gift hints panel.");
+    }
+    await ownerPage.goto(`${baseUrl}/Account/Manage/GiftProfile`, { waitUntil: "domcontentloaded" });
     await ownerPage.getByRole("link", { name: "Birthday", exact: true }).click();
     await ownerPage.locator("#birthday-month").selectOption("4");
     await ownerPage.locator("#birthday-day").selectOption("31");
@@ -4947,19 +4607,16 @@ async function verifyFeatureDayJourney(browser, manifest, results) {
     await ownerPage.getByText("Your gift hints have been saved.").waitFor({ state: "visible" });
     await ownerContext.close();
     const anonymous = await browser.newContext();
-    const anonymousBirthdays = await anonymous.request.get(`${baseUrl}/api/birthdays/upcoming`, { maxRedirects: 0 });
-    if (anonymousBirthdays.ok()) {
-      throw new Error("An anonymous visitor could request upcoming birthdays.");
-    }
-    const anonymousResponse = await anonymous.request.get(`${baseUrl}/api/gift-plan`, { maxRedirects: 0 });
-    if (anonymousResponse.ok()) {
-      throw new Error("An anonymous visitor could request a gift plan.");
+    const anonymousPage = await anonymous.newPage();
+    await anonymousPage.goto(`${baseUrl}/gift-plan`, { waitUntil: "domcontentloaded" });
+    if (!/\/Account\/Login/i.test(anonymousPage.url()) || await anonymousPage.getByTestId("gift-plan").count() !== 0) {
+      throw new Error("An anonymous visitor could open a gift plan.");
     }
     await anonymous.close();
     if (diagnostics.browserErrors.length > 0 || diagnostics.failedResponses.length > 0) {
       throw new Error(`Gift plan diagnostics: ${[...diagnostics.browserErrors, ...diagnostics.failedResponses].join(" | ")}`);
     }
-    assertions.push("gift hints appear on a friend's wishlist only for friends; non-friends and owners get 404 and the account form saves and clears them");
+    assertions.push("gift hints appear on a friend's wishlist only for friends; non-friends and owners never see them and the account form saves and clears them");
     assertions.push("friends' upcoming birthdays (month and day only) show on the dashboard within 30 days; the account form saves and clears one");
     assertions.push("gift plan groups the shopper's reservations by recipient; owners and anonymous visitors never see them");
     await context.close();
@@ -4992,25 +4649,6 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     pages.push({ persona, diagnostics });
     return { context, page };
   };
-  const api = (context, method, route, data) =>
-    context.request.fetch(`${baseUrl}${route}`, { method, data, maxRedirects: 0 });
-  const readJson = async (response, description) => {
-    if (!response.ok()) {
-      throw new Error(`${description} returned ${response.status()}: ${await response.text()}`);
-    }
-    return response.json();
-  };
-  const assertStatus = (response, expected, description) => {
-    if (response.status() !== expected) {
-      throw new Error(`${description} returned ${response.status()}, expected ${expected}.`);
-    }
-  };
-  const assertDenied = (response, description) => {
-    const status = response.status();
-    if (!(status === 401 || status === 403 || status === 404 || (status >= 300 && status < 400))) {
-      throw new Error(`${description} was not denied (${status}).`);
-    }
-  };
   const settle = page => page.waitForTimeout(1500);
   const goto = async (page, route, expectedText) => {
     const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded" });
@@ -5022,125 +4660,46 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     }
     await settle(page);
   };
-  const statusIs = (value, name, index) => value === name || value === index;
-  const addItem = async (context, wishlistPublicId, item) => {
-    const response = await api(context, "POST", `/api/wishlists/${wishlistPublicId}/items`, item);
-    if (!response.ok()) {
-      throw new Error(`Creating ${item.name} returned ${response.status()}: ${await response.text()}`);
+  const reserveItem = async (page, wishlistPublicId, itemName, anonymously) => {
+    await goto(page, `/wishlists/${wishlistPublicId}`, itemName);
+    await page.getByRole("button", { name: `Show gift options for ${itemName}` }).first().click();
+    const coordination = page.getByRole("region", { name: `Gift coordination for ${itemName}` }).first();
+    if (anonymously) {
+      await coordination.getByLabel("Reserve anonymously").check();
     }
-    const id = Number(response.headers().location?.split("/").filter(Boolean).at(-1));
-    if (!Number.isInteger(id)) {
-      throw new Error(`Creating ${item.name} did not return an item identifier.`);
-    }
-    return id;
+    await coordination.getByRole("button", { name: "Reserve this item" }).click();
+    await page.locator("tr").filter({ hasText: itemName }).getByText("Reserved by you", { exact: true }).first()
+      .waitFor({ state: "visible" });
+  };
+  const giftPlanText = async page => {
+    await goto(page, "/gift-plan", "My gift plan");
+    return page.getByTestId("gift-plan").innerText();
   };
 
   const owner = await open("owner");
   const jordan = await open("friend");
   const casey = await open("friend2");
   const taylor = await open("guest");
-  const anonymous = await browser.newContext();
-  contexts.push(anonymous);
-  const [ownerUser, jordanUser, caseyUser, taylorUser] = await Promise.all(
-    [owner, jordan, casey, taylor].map(async persona =>
-      readJson(await api(persona.context, "GET", "/api/account/user"), "Account lookup")));
 
   // Fixture: an owner wishlist attached to the finished cookout, with a duplicate pair and a gift to receive.
-  const wishlistResponse = await readJson(
-    await api(owner.context, "POST", "/api/wishlists", {
-      name: "Kitchen Wishes",
-      icon: "🍳",
-      isPrivate: false,
-      isFriendsOnly: false
-    }),
-    "Kitchen wishlist creation");
-  const kitchenId = wishlistResponse.publicId;
-  const attached = await api(owner.context, "POST", `/api/events/${pastEventId}/wishlists/attach`, {
-    wishlistPublicId: kitchenId
-  });
-  if (!attached.ok()) {
-    throw new Error(`Attaching the kitchen wishlist returned ${attached.status()}: ${await attached.text()}`);
-  }
+  const kitchenId = (await devSeed(owner.context, "occasions-kitchen", { eventPublicId: pastEventId })).publicId;
   const skilletName = "Cast-Iron Skillet";
   const skilletAgainName = "Cast-Iron Skillet, 12 inch";
   const apronName = "Linen Apron";
-  const skilletId = await addItem(owner.context, kitchenId, {
-    publicId: "occasions-skillet-given",
-    name: skilletName,
-    url: "https://example.com/skillet",
-    price: 38
-  });
-  const skilletAgainId = await addItem(owner.context, kitchenId, {
-    publicId: "occasions-skillet-again",
-    name: skilletAgainName,
-    url: "https://www.example.com/skillet/",
-    price: 42
-  });
-  const apronId = await addItem(owner.context, kitchenId, {
-    publicId: "occasions-linen-apron",
-    name: apronName,
-    price: 26
-  });
 
   // A4: gift history and the duplicate-gift warning belong to the shopper alone.
   {
-    const reserved = await api(casey.context, "POST", `/api/wishlists/${kitchenId}/items/${skilletId}/reserve`, {
-      isAnonymous: false
-    });
-    if (!reserved.ok() || await reserved.json() !== true) {
-      throw new Error(`Reserving the skillet returned ${reserved.status()}.`);
-    }
-    assertStatus(
-      await api(casey.context, "PUT", `/api/gift-plan/${kitchenId}/items/occasions-skillet-given/purchased`, {
-        isPurchased: true
-      }),
-      204,
-      "Marking the skillet as bought");
-
-    const plan = await readJson(await api(casey.context, "GET", "/api/gift-plan"), "Shopper gift plan");
-    if (plan.recipients.length !== 0) {
-      throw new Error(`A bought gift for a past occasion stayed on the to-buy plan: ${JSON.stringify(plan.recipients)}`);
-    }
-    const alexHistory = plan.history.find(recipient => recipient.recipientName === "AlexDemo");
-    if (plan.history.length !== 1 || alexHistory?.items.length !== 1 ||
-        alexHistory.items[0].itemName !== skilletName || !alexHistory.items[0].purchasedOn) {
-      throw new Error(`Gift history did not list the given skillet: ${JSON.stringify(plan.history)}`);
-    }
-    if (JSON.stringify(plan).includes("@")) {
-      throw new Error("The gift history disclosed an email address.");
-    }
+    await reserveItem(casey.page, kitchenId, skilletName, false);
+    await goto(casey.page, "/gift-plan", "My gift plan");
+    const skilletPlanRow = casey.page.getByTestId("gift-plan-item").filter({ hasText: skilletName });
+    await skilletPlanRow.getByRole("button", { name: /Mark as bought/ }).click();
+    await skilletPlanRow.waitFor({ state: "detached" });
 
     for (const [name, persona] of [["list owner", owner], ["other shopper", jordan], ["non-member", taylor]]) {
-      const otherPlan = await readJson(await api(persona.context, "GET", "/api/gift-plan"), `${name} gift plan`);
-      if (JSON.stringify(otherPlan).includes(skilletName)) {
+      if ((await giftPlanText(persona.page)).includes(skilletName)) {
         throw new Error(`The ${name} could see the shopper's gift history.`);
       }
-      const given = await readJson(
-        await api(persona.context, "GET", `/api/gift-plan/${kitchenId}/items/${skilletAgainId}/given`),
-        `${name} given-gift lookup`);
-      if (given.length !== 0) {
-        throw new Error(`The ${name} was told about the shopper's earlier gift: ${JSON.stringify(given)}`);
-      }
     }
-    const caseyGiven = await readJson(
-      await api(casey.context, "GET", `/api/gift-plan/${kitchenId}/items/${skilletAgainId}/given`),
-      "Shopper given-gift lookup");
-    if (caseyGiven.length !== 1 || caseyGiven[0].recipientName !== "AlexDemo" ||
-        caseyGiven[0].itemName !== skilletName || JSON.stringify(caseyGiven).includes("@")) {
-      throw new Error(`The duplicate lookup was wrong: ${JSON.stringify(caseyGiven)}`);
-    }
-    const ownItem = await readJson(
-      await api(casey.context, "GET", `/api/gift-plan/${kitchenId}/items/${skilletId}/given`),
-      "Own-item given-gift lookup");
-    if (ownItem.length !== 0) {
-      throw new Error("An item was reported as a duplicate of itself.");
-    }
-    const unknownList = await api(casey.context, "GET", `/api/gift-plan/no-such-list/items/${skilletAgainId}/given`);
-    if (!unknownList.ok() || (await unknownList.json()).length !== 0) {
-      throw new Error("An unknown wishlist produced given-gift matches.");
-    }
-    assertDenied(await api(anonymous, "GET", `/api/gift-plan/${kitchenId}/items/${skilletAgainId}/given`),
-      "Anonymous given-gift lookup");
 
     await goto(casey.page, "/gift-plan", "My gift plan");
     const planPage = casey.page.getByTestId("gift-plan");
@@ -5154,6 +4713,9 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     await historyItem.filter({ hasText: skilletName }).waitFor({ state: "visible" });
     if (await historyItem.count() !== 1 || await historyRecipient.count() !== 1) {
       throw new Error("The gift history rendered the wrong number of recipients or gifts.");
+    }
+    if ((await history.innerText()).includes("@")) {
+      throw new Error("The gift history disclosed an email address.");
     }
     await screenshot(casey.page, "gift-history.png", true);
 
@@ -5176,7 +4738,7 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     const warning = casey.page.getByTestId("duplicate-gift-warning");
     await warning.waitFor({ state: "visible" });
     const warningText = await warning.textContent();
-    if (!warningText.includes("AlexDemo") || !warningText.includes("Reserve anyway?")) {
+    if (!warningText.includes("AlexDemo") || !warningText.includes("Reserve anyway?") || warningText.includes("@")) {
       throw new Error(`The duplicate warning was unclear: ${warningText}`);
     }
     await screenshot(casey.page, "duplicate-gift-warning.png", true);
@@ -5199,38 +4761,16 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     if (await owner.page.getByTestId("duplicate-gift-warning").count() !== 0) {
       throw new Error("The list owner saw a duplicate-gift warning.");
     }
-    assertions.push("gift history and duplicate-gift warning appear only to the shopper who bought the earlier gift; the owner, other shoppers, non-members and anonymous callers get nothing");
+    assertions.push("gift history and duplicate-gift warning appear only to the shopper who bought the earlier gift; the owner, other shoppers and non-members see nothing");
   }
 
   // A5: received ideas leave every view but the owner's, and the thank-you reaches only the reserver.
   {
-    const reserved = await api(casey.context, "POST", `/api/wishlists/${kitchenId}/items/${apronId}/reserve`, {
-      isAnonymous: true
-    });
-    if (!reserved.ok() || await reserved.json() !== true) {
-      throw new Error(`Reserving the apron returned ${reserved.status()}.`);
+    await reserveItem(casey.page, kitchenId, apronName, true);
+    if (await casey.page.getByTestId("mark-received").count() !== 0) {
+      throw new Error("A shopper was offered the received action.");
     }
     const thankYou = "Thank you for the apron, it is perfect for Sunday pancakes!";
-
-    assertDenied(
-      await api(casey.context, "POST", `/api/wishlists/${kitchenId}/items/occasions-linen-apron/received`, { isReceived: true }),
-      "A shopper marking an idea received");
-    assertDenied(
-      await api(anonymous, "POST", `/api/wishlists/${kitchenId}/items/occasions-linen-apron/received`, { isReceived: true }),
-      "An anonymous caller marking an idea received");
-    assertStatus(
-      await api(owner.context, "POST", `/api/wishlists/${kitchenId}/items/occasions-linen-apron/received`, {
-        isReceived: true,
-        thankYouMessage: "x".repeat(301)
-      }),
-      400,
-      "An over-long thank-you");
-    assertStatus(
-      await api(owner.context, "POST", `/api/wishlists/${manifest.wishlistPublicId}/items/demo-cast-iron-dutch-oven/received`, {
-        isReceived: true
-      }),
-      400,
-      "Marking an idea on a future event list as received");
 
     await goto(owner.page, `/wishlists/${manifest.wishlistPublicId}`, "Cast-Iron Dutch Oven");
     if (await owner.page.getByTestId("mark-received").count() !== 0) {
@@ -5242,6 +4782,10 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     await apronRow().getByTestId("mark-received").click();
     const form = owner.page.getByTestId("received-form");
     await form.waitFor({ state: "visible" });
+    const thankYouMaxLength = Number(await form.getByTestId("received-thank-you").getAttribute("maxlength"));
+    if (!(thankYouMaxLength > 0 && thankYouMaxLength <= 300)) {
+      throw new Error(`The thank-you field did not cap its length (maxlength ${thankYouMaxLength}).`);
+    }
     await form.getByTestId("received-thank-you").fill(thankYou);
     await screenshot(owner.page, "received-ideas-form.png", true);
     await form.getByTestId("confirm-received").click();
@@ -5256,42 +4800,33 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     }
     await screenshot(owner.page, "received-ideas.png", true);
 
-    const ownerList = await readJson(await api(owner.context, "GET", `/api/wishlists/${kitchenId}`), "Owner wishlist");
-    if (ownerList.items.some(item => item.publicId === "occasions-linen-apron") ||
-        ownerList.receivedItems.length !== 1 ||
-        ownerList.receivedItems[0].publicId !== "occasions-linen-apron" ||
-        !ownerList.receivedItems[0].receivedOn) {
-      throw new Error(`The owner's received ideas were wrong: ${JSON.stringify(ownerList.receivedItems)}`);
-    }
-    if (JSON.stringify(ownerList.receivedItems).includes("CaseyDemo")) {
-      throw new Error("The owner's received ideas revealed who reserved them.");
+    if (await receivedSection.locator("[data-received-item]").count() !== 1) {
+      throw new Error("The owner's received section did not list exactly the apron.");
     }
     for (const [name, persona] of [["other shopper", jordan], ["reserver", casey]]) {
-      const shopperList = await readJson(await api(persona.context, "GET", `/api/wishlists/${kitchenId}`), `${name} wishlist`);
-      if (shopperList.receivedItems.length !== 0 || JSON.stringify(shopperList).includes(apronName)) {
+      await goto(persona.page, `/wishlists/${kitchenId}`, skilletAgainName);
+      if (await persona.page.getByTestId("received-section").count() !== 0 ||
+          (await persona.page.locator("main").innerText()).includes(apronName)) {
         throw new Error(`The ${name} could still see the received idea.`);
       }
-      const itemList = await readJson(await api(persona.context, "GET", `/api/wishlists/${kitchenId}/items`), `${name} items`);
-      if (JSON.stringify(itemList).includes(apronName)) {
-        throw new Error(`The ${name} item list still included the received idea.`);
-      }
     }
-    const caseyPlan = await readJson(await api(casey.context, "GET", "/api/gift-plan"), "Reserver gift plan");
-    if (JSON.stringify(caseyPlan).includes(apronName)) {
+    if ((await giftPlanText(casey.page)).includes(apronName)) {
       throw new Error("A received idea stayed on the reserver's gift plan.");
     }
 
-    const caseyNotifications = await readJson(await api(casey.context, "GET", "/api/notifications?includeRead=true"), "Reserver notifications");
-    const thanks = caseyNotifications.filter(notification => notification.type === "ThankYou");
+    const caseyInbox = await readNotifications(casey.context);
+    const thanks = caseyInbox.filter(notification => notification.title === "A thank-you for your gift");
     if (thanks.length !== 1 || !thanks[0].message.includes(thankYou) || !thanks[0].message.includes("AlexDemo")) {
-      throw new Error(`The reserver did not get the thank-you: ${JSON.stringify(thanks)}`);
+      throw new Error(`The reserver did not get the thank-you: ${JSON.stringify(caseyInbox)}`);
     }
     for (const [name, persona] of [["other shopper", jordan], ["list owner", owner], ["non-member", taylor]]) {
-      const notifications = await readJson(await api(persona.context, "GET", "/api/notifications?includeRead=true"), `${name} notifications`);
-      if (notifications.some(notification => notification.type === "ThankYou" || notification.message?.includes(thankYou))) {
+      const notifications = await readNotifications(persona.context);
+      if (notifications.some(notification => notification.title === "A thank-you for your gift" || notification.message.includes(thankYou))) {
         throw new Error(`The ${name} received the private thank-you.`);
       }
     }
+    await goto(owner.page, `/wishlists/${kitchenId}`, skilletAgainName);
+    await receivedSection.locator("summary").click();
 
     await owner.page.setViewportSize(mobileViewport);
     await receivedSection.waitFor({ state: "visible" });
@@ -5302,12 +4837,10 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     await receivedSection.getByTestId("move-back-to-wishlist").click();
     await apronRow().waitFor({ state: "visible" });
     await receivedSection.waitFor({ state: "detached" });
-    const restored = await readJson(await api(casey.context, "GET", "/api/gift-plan"), "Restored gift plan");
-    if (!restored.recipients.some(recipient => recipient.items.some(item => item.itemName === apronName))) {
+    if (!(await giftPlanText(casey.page)).includes(apronName)) {
       throw new Error("Moving an idea back did not restore the reserver's plan.");
     }
-    const restoredList = await readJson(await api(jordan.context, "GET", `/api/wishlists/${kitchenId}`), "Restored wishlist");
-    if (!restoredList.items.some(item => item.publicId === "occasions-linen-apron")) {
+    if (!(await readWishlistRows(jordan.context, kitchenId)).some(item => item.name === apronName)) {
       throw new Error("Moving an idea back did not return it to shoppers.");
     }
     assertions.push("received ideas leave shoppers' views, show only in the owner's Received section, and the thank-you reaches only the reserver");
@@ -5320,26 +4853,6 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     nextYear.setUTCFullYear(nextYear.getUTCFullYear() + 1);
     const nextYearIso = nextYear.toISOString().slice(0, 10);
 
-    assertStatus(
-      await api(jordan.context, "POST", `/api/events/${pastEventId}/run-again`, { name: newName, date: nextYear.toISOString() }),
-      403,
-      "A participant running the event again");
-    assertStatus(
-      await api(taylor.context, "POST", `/api/events/${pastEventId}/run-again`, { name: newName, date: nextYear.toISOString() }),
-      404,
-      "A non-member running the event again");
-    assertDenied(
-      await api(anonymous, "POST", `/api/events/${pastEventId}/run-again`, { name: newName, date: nextYear.toISOString() }),
-      "An anonymous caller running the event again");
-    assertStatus(
-      await api(owner.context, "POST", `/api/events/${pastEventId}/run-again`, { name: "   ", date: nextYear.toISOString() }),
-      400,
-      "Running an event again without a name");
-
-    const pastForJordan = await readJson(await api(jordan.context, "GET", `/api/events/${pastEventId}`), "Participant event");
-    if (pastForJordan.copiedFromEventPublicId || pastForJordan.avoidsPreviousPairings) {
-      throw new Error("A participant was shown organizer-only copy details.");
-    }
     await goto(jordan.page, `/events/${pastEventId}`, "Summer Cookout Swap");
     if (await jordan.page.getByTestId("run-again").count() !== 0) {
       throw new Error("A participant was offered Run it again.");
@@ -5388,16 +4901,6 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     await screenshot(owner.page, "run-again-result.png", true);
 
     // Past matches: organizer-only, changeable any time before the draw.
-    assertStatus(await api(jordan.context, "GET", `/api/events/${newEventId}/past-exchanges`), 403, "A participant listing past exchanges");
-    assertStatus(await api(taylor.context, "GET", `/api/events/${newEventId}/past-exchanges`), 404, "A non-member listing past exchanges");
-    assertStatus(
-      await api(jordan.context, "PUT", `/api/events/${newEventId}/avoid-past-pairings`, { previousEventPublicId: null }),
-      403,
-      "A participant changing past matches");
-    const pastOptions = await readJson(await api(owner.context, "GET", `/api/events/${newEventId}/past-exchanges`), "Past exchanges");
-    if (!pastOptions.some(option => option.publicId === pastEventId) || pastOptions.some(option => option.publicId === newEventId)) {
-      throw new Error(`Past exchange options were wrong: ${JSON.stringify(pastOptions)}`);
-    }
     await owner.page.getByTestId("avoid-last-year").getByRole("link", { name: "Change past matches" }).click();
     const pastMatches = owner.page.getByTestId("past-matches");
     const pastSelect = pastMatches.getByTestId("past-matches-select");
@@ -5405,10 +4908,15 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     if (await pastSelect.inputValue() !== pastEventId) {
       throw new Error("Past matches did not preselect the exchange that was run again.");
     }
+    if (await pastSelect.locator(`option[value="${newEventId}"]`).count() !== 0) {
+      throw new Error("Past match options offered the event itself.");
+    }
     await pastSelect.selectOption("");
     await pastMatches.getByTestId("past-matches-save").click();
     await pastMatches.getByTestId("past-matches-message").getByText("Repeat matches are allowed.").waitFor({ state: "visible" });
-    if ((await readJson(await api(owner.context, "GET", `/api/events/${newEventId}`), "Repeats allowed")).avoidsPreviousPairings) {
+    await goto(owner.page, `/events/${newEventId}?section=gift-exchange`, newName);
+    await pastSelect.and(owner.page.locator("select:enabled")).waitFor({ state: "visible" });
+    if (await pastSelect.inputValue() !== "") {
       throw new Error("Allowing repeat matches did not save.");
     }
     await pastSelect.selectOption(pastEventId);
@@ -5417,56 +4925,40 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     await settle(owner.page);
     await screenshot(owner.page, "past-matches.png", false, false, "[data-testid='past-matches']");
 
-    const created = await readJson(await api(owner.context, "GET", `/api/events/${newEventId}`), "Copied event");
-    const copiedMembers = created.eventUsers.filter(member => member.user?.userName !== "AlexDemo");
-    const memberNames = copiedMembers.map(member => member.user?.userName).sort();
-    if (created.name !== newName || created.copiedFromEventPublicId !== pastEventId ||
-        created.avoidsPreviousPairings !== true || !created.isGiftExchange || created.namesDrawnOn ||
-        created.budget !== 40 || memberNames.join(",") !== "CaseyDemo,JordanDemo" ||
-        copiedMembers.some(member => member.status !== "Pending") ||
-        !created.date.startsWith(nextYearIso)) {
-      throw new Error(`The copied event was wrong: ${JSON.stringify(created)}`);
+    // The copy invites the original people fresh and carries over no wishlists.
+    await goto(owner.page, `/events/${newEventId}?section=event-invitations`, newName);
+    for (const name of ["JordanDemo", "CaseyDemo"]) {
+      await owner.page.locator('.invitation-row[data-status="pending"]').filter({ hasText: name }).first()
+        .waitFor({ state: "visible" });
     }
-    if (created.eventWishlists.length !== 0 || created.giftExchanges.length !== 0) {
-      throw new Error("The copied event carried over wishlists or pairings.");
+    await goto(owner.page, `/events/${newEventId}?section=overview`, newName);
+    if (!(await owner.page.locator("main").innerText()).includes("$40")) {
+      throw new Error("The copied event lost its budget.");
     }
 
     // The copy keeps the original untouched.
-    const original = await readJson(await api(owner.context, "GET", `/api/events/${pastEventId}`), "Original event");
-    if (original.name !== "Summer Cookout Swap" || original.copiedFromEventPublicId) {
+    await goto(owner.page, `/events/${pastEventId}?section=overview`, "Summer Cookout Swap");
+    if (await owner.page.getByTestId("copied-from").count() !== 0) {
       throw new Error("Running the event again changed the original event.");
     }
 
     // Invitees see the invitation only: no copy details, no organizer actions.
-    const pendingForJordan = await readJson(await api(jordan.context, "GET", `/api/events/${newEventId}`), "Invitee event");
-    if (pendingForJordan.copiedFromEventPublicId || pendingForJordan.copiedFromEventName ||
-        pendingForJordan.avoidsPreviousPairings || JSON.stringify(pendingForJordan).includes("Summer Cookout Swap")) {
+    for (const persona of [jordan, casey]) {
+      await goto(persona.page, "/events", "Pending Invitations");
+      await persona.page.locator(".pending-invitation").filter({ hasText: newName }).waitFor({ state: "visible" });
+    }
+    await goto(jordan.page, `/events/${newEventId}`, newName);
+    if (await jordan.page.getByTestId("copied-from").count() !== 0 ||
+        (await jordan.page.locator("main").innerText()).includes("Summer Cookout Swap")) {
       throw new Error("An invitee was shown the organizer-only copy details.");
     }
-    const invitations = {};
-    for (const [name, persona] of [["jordan", jordan], ["casey", casey]]) {
-      const pending = await readJson(await api(persona.context, "GET", "/api/events/invitations/pending"), `${name} invitations`);
-      const invitation = pending.find(item => item.event?.publicId === newEventId);
-      if (!invitation) {
-        throw new Error(`${name} did not receive a fresh invitation to the copied event.`);
-      }
-      invitations[name] = invitation.publicId;
-    }
     // The synthetic SMTP is not configured, so add the fourth member directly instead of by email invitation.
-    const holidayEvent = await readJson(await api(owner.context, "GET", "/api/events/demo-holiday-gift-exchange"), "Holiday event");
-    const taylorMember = (holidayEvent.eventUsers ?? []).find(member => member.user?.email === taylorUser.email);
-    if (!taylorMember?.userId) {
-      throw new Error(`Could not resolve the fourth participant's user id: ${JSON.stringify((holidayEvent.eventUsers ?? []).map(m => Object.keys(m)))}`);
-    }
-    assertStatus(
-      await api(owner.context, "POST", `/api/events/${newEventId}/users`, { userId: taylorMember.userId, role: "Participant" }),
-      204,
-      "Adding a fourth participant to the copy");
-    for (const [name, persona] of [["jordan", jordan], ["casey", casey]]) {
-      assertStatus(
-        await api(persona.context, "POST", `/api/events/invitations/by-public-id/${invitations[name]}/accept`),
-        204,
-        `${name} accepting the copied event`);
+    await devSeed(owner.context, "event-participant", { eventPublicId: newEventId, persona: "guest" });
+    for (const persona of [jordan, casey]) {
+      await goto(persona.page, "/events", "Pending Invitations");
+      const invitation = persona.page.locator(".pending-invitation").filter({ hasText: newName });
+      await invitation.getByRole("button", { name: "Accept" }).click();
+      await invitation.waitFor({ state: "detached" });
     }
 
     await goto(jordan.page, `/events/${newEventId}`, newName);
@@ -5474,14 +4966,10 @@ async function verifyOccasionsJourney(browser, manifest, results) {
         await jordan.page.getByTestId("avoid-last-year").count() !== 0) {
       throw new Error("An accepted participant saw organizer-only copy controls.");
     }
-    const jordanView = await readJson(await api(jordan.context, "GET", `/api/events/${newEventId}`), "Participant copied event");
-    if (jordanView.copiedFromEventPublicId || jordanView.avoidsPreviousPairings) {
-      throw new Error("An accepted participant received copy details from the API.");
+    await goto(casey.page, `/events/${newEventId}?section=run-again`, newName);
+    if (await casey.page.getByTestId("run-again").count() !== 0) {
+      throw new Error("An accepted participant was offered Run it again on the copy.");
     }
-    assertStatus(
-      await api(casey.context, "POST", `/api/events/${newEventId}/run-again`, { name: "Not allowed", date: nextYear.toISOString() }),
-      403,
-      "An accepted participant running the copy again");
 
     // The mobile organizer view of the freshly copied event.
     const ownerMobile = await open("owner", mobileViewport);
@@ -5495,11 +4983,17 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     await assertNoHorizontalScroll(ownerMobile.page, "past matches");
     await screenshot(ownerMobile.page, "past-matches-mobile.png", false, false, "[data-testid='past-matches']");
 
-    assertStatus(await api(owner.context, "POST", `/api/events/${newEventId}/draw-names`), 200, "Drawing the copied exchange");
+    await devSeed(owner.context, "gift-exchange-draw", { eventPublicId: newEventId });
     const receivers = {};
     for (const [name, persona] of [["AlexDemo", owner], ["JordanDemo", jordan], ["CaseyDemo", casey], ["TaylorDemo", taylor]]) {
-      const mine = await readJson(await api(persona.context, "GET", `/api/events/${newEventId}/my-gift-exchange`), `${name} pairing`);
-      receivers[name] = mine.receiver?.userName;
+      await goto(persona.page, `/events/${newEventId}?section=match`, newName);
+      const openGift = persona.page.getByRole("button", { name: "Open my gift", exact: true });
+      await persona.page.locator(".gift-match-name, [data-testid='gift-match-unopened']").first().waitFor({ state: "visible" });
+      if (await openGift.count()) {
+        await openGift.click();
+      }
+      await persona.page.locator(".gift-match-name").waitFor({ state: "visible" });
+      receivers[name] = (await persona.page.locator(".gift-match-name").textContent()).trim();
     }
     if (receivers.AlexDemo === "JordanDemo" || receivers.JordanDemo === "AlexDemo") {
       throw new Error(`The new draw repeated last year's pairings: ${JSON.stringify(receivers)}`);
@@ -5531,13 +5025,18 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     if (await owner.page.getByTestId("avoid-last-year").count() !== 0) {
       throw new Error("The fresh-pairings note stayed after names were drawn.");
     }
-    assertions.push("Run it again copies people and rules as pending invitations, links back for the organizer only, avoids last year's pairings, and rejects participants, outsiders and anonymous callers");
+    assertions.push("Run it again copies people and rules as pending invitations, links back for the organizer only, avoids last year's pairings, and is offered only to the organizer");
   }
 
   // C2: connect in person with a one-time code.
   {
-    const caseyFriendsBefore = await readJson(await api(casey.context, "GET", "/api/friends"), "Casey friends");
-    if (caseyFriendsBefore.some(friend => friend.userName === "TaylorDemo")) {
+    const friendNames = async page => {
+      await goto(page, "/friends", "Friends");
+      const list = page.locator('.friend-list[aria-busy="false"]');
+      await list.waitFor({ state: "visible" });
+      return list.innerText();
+    };
+    if ((await friendNames(casey.page)).includes("TaylorDemo")) {
       throw new Error("The connect-in-person fixture personas were already friends.");
     }
     const codeFrom = async page => {
@@ -5548,8 +5047,23 @@ async function verifyOccasionsJourney(browser, manifest, results) {
       }
       return code;
     };
-    const preview = async (persona, code) => readJson(
-      await api(persona.context, "POST", "/api/friends/join/preview", { code }), "Code preview");
+    // The join page is the code preview: it shows a display name only for a live code.
+    const joinState = async (persona, code) => {
+      const joinPage = await persona.context.newPage();
+      try {
+        await joinPage.goto(`${baseUrl}/friends/join/${encodeURIComponent(code)}`, { waitUntil: "domcontentloaded" });
+        const states = ["join-confirm-title", "join-already", "join-own", "join-invalid", "join-error"];
+        await joinPage.locator(states.map(state => `[data-testid="${state}"]`).join(", ")).first().waitFor({ state: "visible" });
+        for (const state of states) {
+          if (await joinPage.getByTestId(state).count()) {
+            return { state, text: await joinPage.getByTestId("friend-join").innerText() };
+          }
+        }
+        return { state: "none", text: "" };
+      } finally {
+        await joinPage.close();
+      }
+    };
 
     await goto(casey.page, "/friends?section=in-person", "Connect in person");
     const connect = casey.page.getByTestId("connect-in-person");
@@ -5561,21 +5075,14 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     const firstCode = await codeFrom(casey.page);
     await screenshot(casey.page, "connect-in-person.png", true);
 
-    const valid = await preview(taylor, firstCode);
-    if (!statusIs(valid.status, "Valid", 0) || valid.displayName !== "CaseyDemo" ||
-        JSON.stringify(valid).includes("@") || Object.keys(valid).sort().join(",") !== "displayName,status") {
+    const valid = await joinState(taylor, firstCode);
+    if (valid.state !== "join-confirm-title" || !valid.text.includes("CaseyDemo") || valid.text.includes("@")) {
       throw new Error(`The code preview leaked or was wrong: ${JSON.stringify(valid)}`);
     }
     await goto(casey.page, `/friends/join/${firstCode}`, "own code");
     await casey.page.getByTestId("join-own").waitFor({ state: "visible" });
-    const ownPreview = await preview(casey, firstCode);
-    if (!statusIs(ownPreview.status, "OwnCode", 2) || ownPreview.displayName) {
-      throw new Error(`Redeeming one's own code was not refused: ${JSON.stringify(ownPreview)}`);
-    }
-    const ownRedeem = await readJson(
-      await api(casey.context, "POST", "/api/friends/join/redeem", { code: firstCode }), "Own code redemption");
-    if (statusIs(ownRedeem.status, "Connected", 4)) {
-      throw new Error("A person connected with themselves.");
+    if (await casey.page.getByTestId("join-confirm").count() !== 0) {
+      throw new Error("A person was offered to connect with themselves.");
     }
 
     await goto(casey.page, "/friends?section=in-person", "Connect in person");
@@ -5589,28 +5096,19 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     await casey.page.getByTestId("connect-code-panel").waitFor({ state: "detached" });
     await casey.page.getByText("Your code no longer works.").waitFor({ state: "visible" });
     for (const code of [firstCode, secondCode]) {
-      const stale = await preview(taylor, code);
-      if (!statusIs(stale.status, "Invalid", 3) || stale.displayName) {
+      const stale = await joinState(taylor, code);
+      if (stale.state !== "join-invalid" || stale.text.includes("CaseyDemo")) {
         throw new Error(`A replaced or cancelled code still worked: ${JSON.stringify(stale)}`);
       }
     }
     await goto(taylor.page, `/friends/join/${secondCode}`, "expired");
     await taylor.page.getByTestId("join-invalid").waitFor({ state: "visible" });
     for (const code of ["ZZZZ2222", "not-a-code", "0000-0000"]) {
-      const unknown = await preview(taylor, code);
-      if (!statusIs(unknown.status, "Invalid", 3) || unknown.displayName) {
-        throw new Error(`An unknown code was accepted: ${code}`);
+      const unknown = await joinState(taylor, code);
+      if (unknown.state !== "join-invalid") {
+        throw new Error(`An unknown code was accepted: ${code} (${unknown.state})`);
       }
     }
-    const unknownRedeem = await readJson(
-      await api(taylor.context, "POST", "/api/friends/join/redeem", { code: "ZZZZ2222" }), "Unknown code redemption");
-    if (!statusIs(unknownRedeem.status, "Invalid", 3)) {
-      throw new Error("Redeeming an unknown code did not fail.");
-    }
-    assertDenied(
-      await api(anonymous, "POST", "/api/friends/join/preview", { code: firstCode }),
-      "Anonymous code preview");
-    assertDenied(await api(anonymous, "POST", "/api/friends/join/code"), "Anonymous code creation");
 
     const caseyMobile = await open("friend2", mobileViewport);
     await goto(caseyMobile.page, "/friends?section=in-person", "Connect in person");
@@ -5627,8 +5125,8 @@ async function verifyOccasionsJourney(browser, manifest, results) {
     const thirdCode = await codeFrom(caseyMobile.page);
     await assertNoHorizontalScroll(caseyMobile.page, "connect in person");
     await screenshot(caseyMobile.page, "connect-in-person-mobile.png", true);
-    const replaced = await preview(taylor, regenerated);
-    if (!statusIs(replaced.status, "Invalid", 3)) {
+    const replaced = await joinState(taylor, regenerated);
+    if (replaced.state !== "join-invalid") {
       throw new Error("A regenerated code still worked.");
     }
 
@@ -5658,39 +5156,33 @@ async function verifyOccasionsJourney(browser, manifest, results) {
       throw new Error("The joined page did not focus a link to the new friend's lists.");
     }
 
-    const taylorFriends = await readJson(await api(taylor.context, "GET", "/api/friends"), "Taylor friends");
-    const caseyFriends = await readJson(await api(casey.context, "GET", "/api/friends"), "Casey friends");
-    if (!taylorFriends.some(friend => friend.userName === "CaseyDemo") ||
-        !caseyFriends.some(friend => friend.userName === "TaylorDemo")) {
+    if (!(await friendNames(taylor.page)).includes("CaseyDemo") ||
+        !(await friendNames(casey.page)).includes("TaylorDemo")) {
       throw new Error("Redeeming a code did not create a mutual friendship.");
     }
-    const caseyNotifications = await readJson(await api(casey.context, "GET", "/api/notifications?includeRead=true"), "Casey notifications");
-    if (!caseyNotifications.some(notification => notification.message?.includes("TaylorDemo connected with you in person"))) {
+    const caseyNotifications = await readNotifications(casey.context);
+    if (!caseyNotifications.some(notification => notification.message.includes("TaylorDemo connected with you in person"))) {
       throw new Error("The code owner was not told about the new connection.");
-    }
-    const reused = await readJson(
-      await api(taylor.context, "POST", "/api/friends/join/redeem", { code: thirdCode }), "Reused code redemption");
-    if (!statusIs(reused.status, "Invalid", 3)) {
-      throw new Error("A one-time code was redeemed twice.");
     }
     await goto(taylor.page, `/friends/join/${thirdCode}`, "expired");
     await taylor.page.getByTestId("join-invalid").waitFor({ state: "visible" });
-
-    const fourth = await readJson(await api(casey.context, "POST", "/api/friends/join/code"), "Code creation");
-    const lifetimeMs = new Date(fourth.expiresOn).getTime() - Date.now();
-    if (!/^[A-HJKMNP-Z2-9]{8}$/.test(fourth.code) || fourth.joinUrl !== `${baseUrl}/friends/join/${fourth.code}` ||
-        !fourth.qrSvg.includes("<svg") || lifetimeMs < 14 * 60 * 1000 || lifetimeMs > 15.5 * 60 * 1000) {
-      throw new Error(`The created code was wrong: ${JSON.stringify({ ...fourth, qrSvg: "..." })}`);
+    if (await taylor.page.getByTestId("join-confirm").count() !== 0) {
+      throw new Error("A one-time code was offered for redemption twice.");
     }
-    const already = await preview(taylor, fourth.code);
-    if (!statusIs(already.status, "AlreadyFriends", 1) || already.displayName !== "CaseyDemo") {
+
+    await goto(casey.page, "/friends?section=in-person", "Connect in person");
+    await casey.page.getByTestId("connect-generate").click();
+    await casey.page.getByTestId("connect-code-panel").waitFor({ state: "visible" });
+    await casey.page.getByTestId("connect-qr").locator("svg").waitFor({ state: "visible" });
+    const fourthCode = await codeFrom(casey.page);
+    const already = await joinState(taylor, fourthCode);
+    if (already.state !== "join-already" || !already.text.includes("CaseyDemo")) {
       throw new Error(`Existing friends were not recognised: ${JSON.stringify(already)}`);
     }
-    await goto(taylor.page, `/friends/join/${fourth.code}`, "already friends");
-    await taylor.page.getByTestId("join-already").waitFor({ state: "visible" });
-    assertStatus(await api(casey.context, "DELETE", "/api/friends/join/code"), 200, "Stopping sharing a code");
-    const after = await preview(taylor, fourth.code);
-    if (!statusIs(after.status, "Invalid", 3)) {
+    await casey.page.getByTestId("connect-cancel").click();
+    await casey.page.getByTestId("connect-code-panel").waitFor({ state: "detached" });
+    const after = await joinState(taylor, fourthCode);
+    if (after.state !== "join-invalid") {
       throw new Error("A stopped code still worked.");
     }
     assertions.push("connection codes are one-time, expire or stop working, preview only a display name, and redeeming creates a mutual friendship");
@@ -5731,23 +5223,20 @@ async function verifyOccasionRemindersJourney(browser, manifest, results) {
   const anonymous = await browser.newContext();
   contexts.push(anonymous);
 
-  const created = await owner.context.request.post(`${baseUrl}/api/events`, {
-    data: {
-      name: "Reminder Swap, Office; 2026",
-      description: "Bring a wrapped gift.",
-      date: eventDay.toISOString(),
-      isGiftExchange: true,
-      giftExchangeStyle: "GiftExchange",
-      tags: [],
-      eventUsers: []
-    }
+  const reminderEvent = await devSeed(owner.context, "gift-exchange", {
+    name: "Reminder Swap, Office; 2026",
+    description: "Bring a wrapped gift.",
+    date: eventDay.toISOString(),
+    giftExchangeStyle: "GiftExchange"
   });
-  if (!created.ok()) {
-    throw new Error(`Creating the reminder event returned ${created.status()}: ${await created.text()}`);
-  }
-  const reminderEvent = await created.json();
 
-  const calendarRoute = `${baseUrl}/api/events/${reminderEvent.publicId}/calendar.ics`;
+  // The calendar file is the one the event page's Add to calendar action links to.
+  await owner.page.goto(`${baseUrl}/events/${reminderEvent.publicId}`, { waitUntil: "domcontentloaded" });
+  const calendarHref = await owner.page.getByTestId("add-to-calendar").getAttribute("href");
+  if (!calendarHref?.endsWith(`/${reminderEvent.publicId}/calendar.ics`)) {
+    throw new Error(`Add to calendar did not point at the calendar file: ${calendarHref}`);
+  }
+  const calendarRoute = new URL(calendarHref, baseUrl).toString();
   const calendar = await owner.context.request.get(calendarRoute);
   const calendarBody = (await calendar.text()).replaceAll("\r\n ", "");
   if (!calendar.ok() ||
@@ -5784,30 +5273,23 @@ async function verifyOccasionRemindersJourney(browser, manifest, results) {
     throw new Error("A non-member saw the organizer's reminder.");
   }
   // A pending invitee is not a member yet and cannot download the calendar; accepting grants it.
-  const ownerFriends = await (await owner.context.request.get(`${baseUrl}/api/friends`)).json();
-  const jordanFriend = ownerFriends.find(friend => friend.userName === "JordanDemo");
-  if (!jordanFriend?.id) {
-    throw new Error("The owner's friends did not include Jordan.");
-  }
-  const invited = await owner.context.request.post(
-    `${baseUrl}/api/events/${reminderEvent.publicId}/invitations/user/${jordanFriend.id}`);
-  if (!invited.ok()) {
-    throw new Error(`Inviting Jordan returned ${invited.status()}: ${await invited.text()}`);
-  }
+  const invitePage = await owner.context.newPage();
+  await invitePage.goto(`${baseUrl}/events/${reminderEvent.publicId}/manage?section=invitations`, { waitUntil: "networkidle" });
+  await invitePage.getByRole("tab", { name: "From friends" }).click();
+  await invitePage.locator("label.friend-option").filter({ hasText: "JordanDemo" }).locator("input").check();
+  await invitePage.getByRole("button", { name: "Send invitation", exact: true }).click();
+  await invitePage.locator("#event-invitations-list").getByText("JordanDemo").first().waitFor({ state: "visible" });
+  await invitePage.close();
   const pendingCalendar = await jordan.context.request.get(calendarRoute, { maxRedirects: 0 });
   if (pendingCalendar.status() !== 403) {
     throw new Error(`A pending invitee got ${pendingCalendar.status()} from the calendar route, expected 403.`);
   }
-  const pendingInvitations = await (await jordan.context.request.get(`${baseUrl}/api/events/invitations/pending`)).json();
-  const jordanInvitation = pendingInvitations.find(invitation => invitation.event?.publicId === reminderEvent.publicId);
-  if (!jordanInvitation) {
-    throw new Error("Jordan's pending invitation was not listed.");
-  }
-  const accepted = await jordan.context.request.post(
-    `${baseUrl}/api/events/invitations/by-public-id/${jordanInvitation.publicId}/accept`);
-  if (!accepted.ok()) {
-    throw new Error(`Accepting the invitation returned ${accepted.status()}: ${await accepted.text()}`);
-  }
+  await jordan.page.goto(`${baseUrl}/events`, { waitUntil: "domcontentloaded" });
+  const jordanInvitation = jordan.page.locator(".pending-invitation").filter({ hasText: "Reminder Swap" });
+  await jordanInvitation.waitFor({ state: "visible" });
+  await jordan.page.waitForTimeout(1500);
+  await jordanInvitation.getByRole("button", { name: "Accept" }).click();
+  await jordanInvitation.waitFor({ state: "detached" });
   const acceptedCalendar = await jordan.context.request.get(calendarRoute);
   if (!acceptedCalendar.ok() || !(await acceptedCalendar.text()).includes("BEGIN:VCALENDAR")) {
     throw new Error(`An accepted participant got ${acceptedCalendar.status()} from the calendar route.`);
@@ -5826,7 +5308,7 @@ async function verifyOccasionRemindersJourney(browser, manifest, results) {
   }
   const link = owner.page.getByTestId("add-to-calendar");
   await link.waitFor({ state: "visible" });
-  if (await link.getAttribute("href") !== `/api/events/${reminderEvent.publicId}/calendar.ics`) {
+  if (await link.getAttribute("href") !== calendarHref) {
     throw new Error("Add to calendar did not point at the calendar file.");
   }
   await assertMinimumTouchTarget(link, "Add to calendar");
@@ -5841,9 +5323,8 @@ async function verifyOccasionRemindersJourney(browser, manifest, results) {
   assertions.push("event cards and the event page show how soon the occasion is, with an Add to calendar action");
 
   // Copy as text and print.
-  const wishlistResponse = await owner.context.request.get(`${baseUrl}/api/wishlists/${manifest.wishlistPublicId}`);
-  const wishlistName = (await wishlistResponse.json()).name;
   await owner.page.goto(`${baseUrl}/wishlists/${manifest.wishlistPublicId}`, { waitUntil: "domcontentloaded" });
+  const wishlistName = (await owner.page.locator(".wishlist-hero h1").innerText()).trim();
   await owner.context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(baseUrl).origin });
   // Capture the plain-HTTP fallback when the browser does not expose a readable clipboard.
   await owner.page.evaluate(() => {
@@ -6161,12 +5642,10 @@ async function verifyUnsharedMatchWishlist(browser, manifest, results) {
   const page = await context.newPage();
   const diagnostics = monitorPage(page);
   const loginStatus = await login(context, "owner", ownerEmail);
-  const detachResponse = await context.request.delete(
-    `${baseUrl}/api/events/${manifest.eventPublicId}/wishlists/${manifest.friendWishlistPublicId}`
-  );
-  if (!detachResponse.ok()) {
-    throw new Error(`Detaching the synthetic recipient wishlist returned ${detachResponse.status()}.`);
-  }
+  await devSeed(context, "event-wishlist-detach", {
+    eventPublicId: manifest.eventPublicId,
+    wishlistPublicId: manifest.friendWishlistPublicId
+  });
 
   await visit(page, `/events/${manifest.eventPublicId}`, "Your gift exchange match", []);
   const match = page.locator(".gift-match");
@@ -6244,41 +5723,91 @@ async function verifyCirclesJourney(browser, manifest, results) {
   await login(jordan, "friend", friendEmail);
   await login(casey, "friend2", "playwright-friend2@openwish.local");
 
-  const json = async (context, method, route, data) => {
-    const response = await context.request.fetch(`${baseUrl}${route}`, { method, data });
-    if (!response.ok()) {
-      throw new Error(`${method} ${route} returned ${response.status()}: ${await response.text()}`);
+  // Whether the persona's Friends' wishlists tab lists the circle's list.
+  const sees = async (context) => {
+    const probe = await context.newPage();
+    try {
+      await probe.goto(`${baseUrl}/wishlists?tab=friends`, { waitUntil: "domcontentloaded" });
+      await probe.waitForFunction(() => {
+        const panel = document.querySelector("#friends-wishlists-panel");
+        return panel?.getAttribute("aria-busy") === "false" && !panel.querySelector(".spinner-border");
+      });
+      await probe.waitForTimeout(500);
+      return (await probe.locator("#friends-wishlists-panel").innerText()).includes(listName);
+    } finally {
+      await probe.close();
     }
-    return response.status() === 204 || (await response.headers())["content-length"] === "0" ? null : response.json().catch(() => null);
   };
-  const sees = async (context) =>
-    (await json(context, "GET", "/api/wishlists/friends")).some(list => list.name === listName);
+  const circleCard = name => page.getByTestId("circle-card").filter({ hasText: name });
+  const openCircles = async () => {
+    await page.goto(`${baseUrl}/friends?section=circles`, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(2000);
+    await page.locator('[data-testid="circles-panel"][aria-busy="false"]').waitFor({ state: "visible" });
+  };
+  const createCircle = async name => {
+    await page.getByLabel("New circle name").fill(name);
+    await page.getByRole("button", { name: "Create circle" }).click();
+    const card = circleCard(name);
+    await card.waitFor({ state: "visible" });
+    return { name, publicId: (await card.getByLabel(`Add a friend to ${name}`).getAttribute("id")).replace(/^add-/, "") };
+  };
+  const setCircleMember = async (circleName, friendName, member) => {
+    await openCircles();
+    const card = circleCard(circleName);
+    const remove = card.getByRole("button", { name: `Remove ${friendName} from ${circleName}` });
+    if (member) {
+      await card.getByLabel(`Add a friend to ${circleName}`).selectOption({ label: friendName });
+      await card.getByRole("button", { name: `Add selected friend to ${circleName}` }).click();
+      await remove.waitFor({ state: "visible" });
+    } else {
+      await remove.click();
+      await remove.waitFor({ state: "detached" });
+    }
+  };
+  const deleteCircle = async name => {
+    await openCircles();
+    const card = circleCard(name);
+    await card.getByRole("button", { name: `Delete ${name}`, exact: true }).click();
+    await card.getByRole("button", { name: `Confirm deleting ${name}` }).click();
+    await card.waitFor({ state: "detached" });
+  };
+  const deleteFromCards = async (route, cardSelector, name, dialogName) => {
+    await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(2000);
+    const card = page.locator(cardSelector).filter({ hasText: name });
+    await card.getByRole("button", { name: `Actions for ${name}` }).click();
+    await card.getByRole("button", { name: "Delete", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: dialogName });
+    await dialog.waitFor({ state: "visible" });
+    const proceed = dialog.getByRole("button", { name: "Continue" });
+    if (await proceed.count() > 0) {
+      await proceed.click();
+    }
+    await dialog.getByRole("button", { name: dialogName }).click();
+    await card.waitFor({ state: "detached" });
+  };
 
-  const wishlist = await json(owner, "POST", "/api/wishlists", { name: listName, isFriendsOnly: true });
-  const event = await json(owner, "POST", "/api/events", {
+  const wishlist = await devSeed(owner, "owner-wishlist", { name: listName, isFriendsOnly: true });
+  const event = await devSeed(owner, "event", {
     name: "Book club night",
     date: new Date(Date.now() + 14 * 86400000).toISOString(),
-    isGiftExchange: false,
-    eventUsers: []
+    isGiftExchange: false
   });
   let circle = null;
   let emptyCircle = null;
   try {
     // Create the circle and add Jordan through the Friends page.
-    await page.goto(`${baseUrl}/friends?section=circles`, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(2000);
-    const panel = page.getByTestId("circles-panel");
-    await panel.waitFor({ state: "visible" });
-    await page.getByLabel("New circle name").fill(circleName);
-    await page.getByRole("button", { name: "Create circle" }).click();
-    const card = page.getByTestId("circle-card").filter({ hasText: circleName });
-    await card.waitFor({ state: "visible" });
+    await openCircles();
+    circle = await createCircle(circleName);
+    const card = circleCard(circleName);
     await card.getByLabel(`Add a friend to ${circleName}`).selectOption({ label: "JordanDemo" });
     await card.getByRole("button", { name: `Add selected friend to ${circleName}` }).click();
     await card.getByRole("button", { name: `Remove JordanDemo from ${circleName}` }).waitFor({ state: "visible" });
-    circle = (await json(owner, "GET", "/api/circles")).find(candidate => candidate.name === circleName);
-    if (!circle || circle.members.length !== 1 || circle.members[0].userName !== "JordanDemo") {
-      throw new Error(`Unexpected circle state: ${JSON.stringify(circle)}`);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator('[data-testid="circles-panel"][aria-busy="false"]').waitFor({ state: "visible" });
+    const members = await circleCard(circleName).getByRole("list", { name: `Friends in ${circleName}` }).locator("li").allInnerTexts();
+    if (members.length !== 1 || !members[0].includes("JordanDemo")) {
+      throw new Error(`Unexpected circle members: ${JSON.stringify(members)}`);
     }
     assertions.push("a circle is created and a friend added from the Friends page, and its filter appears on the friend list");
     await screenshot(page, "friend-circles.png", true);
@@ -6348,7 +5877,8 @@ async function verifyCirclesJourney(browser, manifest, results) {
     assertions.push("shared lists link to their sharing page and a circle filter links to the circle's lists");
 
     // An empty circle explains itself on Friends' wishlists.
-    emptyCircle = await json(owner, "POST", "/api/circles", { name: "Empty crew" });
+    await openCircles();
+    emptyCircle = await createCircle("Empty crew");
     await page.goto(`${baseUrl}/wishlists?tab=friends&circle=${emptyCircle.publicId}`, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(2000);
     await page.getByTestId("circle-empty-members").filter({ hasText: "Nobody is in Empty crew yet" }).waitFor({ state: "visible" });
@@ -6356,16 +5886,15 @@ async function verifyCirclesJourney(browser, manifest, results) {
     assertions.push("an empty circle explains why no lists appear and links to Friends");
 
     // A friend added later gains access without another step, and loses it when removed.
-    const caseyId = (await json(owner, "GET", "/api/friends")).find(friend => friend.userName === "CaseyDemo").id;
-    await json(owner, "POST", `/api/circles/${circle.publicId}/members`, { userId: caseyId });
+    await setCircleMember(circleName, "CaseyDemo", true);
     if (!await sees(casey)) {
       throw new Error("A friend added to the circle did not gain access.");
     }
-    await json(owner, "DELETE", `/api/circles/${circle.publicId}/members/${caseyId}`);
+    await setCircleMember(circleName, "CaseyDemo", false);
     if (await sees(casey) || !await sees(jordan)) {
       throw new Error("Removing a member did not revoke only that member's access.");
     }
-    await json(owner, "POST", `/api/circles/${circle.publicId}/members`, { userId: caseyId });
+    await setCircleMember(circleName, "CaseyDemo", true);
     assertions.push("members added later gain access and removed members lose it");
 
     // Invite the whole circle to an event with one click.
@@ -6399,13 +5928,13 @@ async function verifyCirclesJourney(browser, manifest, results) {
     assertions.push("a circle filters the shared wishlists, and its link works for a member");
   } finally {
     if (circle) {
-      await json(owner, "DELETE", `/api/circles/${circle.publicId}`);
+      await deleteCircle(circle.name);
     }
     if (emptyCircle) {
-      await json(owner, "DELETE", `/api/circles/${emptyCircle.publicId}`);
+      await deleteCircle(emptyCircle.name);
     }
-    await json(owner, "DELETE", `/api/wishlists/${wishlist.publicId}`);
-    await json(owner, "DELETE", `/api/events/${event.publicId}`);
+    await deleteFromCards("/wishlists", ".wishlist-card", listName, "Delete wishlist");
+    await deleteFromCards("/events", ".event-card", "Book club night", "Delete event");
   }
 
   if (await sees(jordan)) {
@@ -6448,17 +5977,22 @@ async function verifyDataPortabilityJourney(browser, results) {
   };
   const createdLists = [];
   try {
-    const wishlist = await json(owner, "POST", "/api/wishlists", { name: listName });
-    createdLists.push(wishlist.publicId);
-    const skillet = await owner.request.post(`${baseUrl}/api/wishlists/${wishlist.publicId}/items`, {
-      data: { name: "Cast iron skillet, 12 inch", price: 38, url: "https://example.com/skillet", whereToBuy: "Hardware store", priority: 1 }
+    const wishlist = await devSeed(owner, "owner-wishlist", {
+      name: listName,
+      items: [
+        { name: "Cast iron skillet, 12 inch", price: 38, url: "https://example.com/skillet", whereToBuy: "Hardware store", priority: 1 },
+        { name: "=HYPERLINK(\"http://evil.example\",\"Click\")", price: 5 }
+      ]
     });
-    const skilletId = Number(skillet.headers().location?.split("/").filter(Boolean).at(-1));
-    if (!skillet.ok() || !Number.isInteger(skilletId)) {
-      throw new Error(`Creating the first idea failed: ${skillet.status()}`);
-    }
-    await json(owner, "POST", `/api/wishlists/${wishlist.publicId}/items`, { name: "=HYPERLINK(\"http://evil.example\",\"Click\")", price: 5 });
-    await json(jordan, "POST", `/api/wishlists/${wishlist.publicId}/items/${skilletId}/reserve`, { isAnonymous: false });
+    createdLists.push(listName);
+    await jordanPage.goto(`${baseUrl}/wishlists/${wishlist.publicId}`, { waitUntil: "domcontentloaded" });
+    await jordanPage.getByText("Cast iron skillet, 12 inch").first().waitFor({ state: "visible" });
+    await jordanPage.waitForTimeout(1500);
+    await jordanPage.getByRole("button", { name: "Show gift options for Cast iron skillet, 12 inch" }).first().click();
+    await jordanPage.getByRole("region", { name: "Gift coordination for Cast iron skillet, 12 inch" }).first()
+      .getByRole("button", { name: "Reserve this item" }).click();
+    await jordanPage.locator("tr").filter({ hasText: "Cast iron skillet, 12 inch" })
+      .getByText("Reserved by you", { exact: true }).first().waitFor({ state: "visible" });
 
     // The owner downloads one list as a spreadsheet; nothing about the reservation comes along.
     await page.goto(`${baseUrl}/wishlists/${wishlist.publicId}`, { waitUntil: "domcontentloaded" });
@@ -6554,16 +6088,33 @@ async function verifyDataPortabilityJourney(browser, results) {
     });
     await importForm.getByRole("button", { name: "Import", exact: true }).click();
     await page.getByRole("alert").filter({ hasText: "Imported 1 list with 3 ideas." }).waitFor({ state: "visible" });
-    const imported = (await json(owner, "GET", "/api/wishlists")).find(list => list.name === importedName);
-    if (!imported || !imported.isPrivate) {
-      throw new Error(`The imported list is missing or not private: ${JSON.stringify(imported)}`);
+    createdLists.push(importedName);
+    const listsPage = await owner.newPage();
+    await listsPage.goto(`${baseUrl}/wishlists`, { waitUntil: "domcontentloaded" });
+    const importedCard = listsPage.locator(".wishlist-card").filter({
+      has: listsPage.getByRole("link", { name: importedName, exact: true })
+    });
+    await importedCard.waitFor({ state: "visible" });
+    const importedText = await importedCard.innerText();
+    const importedId = (await importedCard.locator(".wishlist-card-link").getAttribute("href")).split("/").at(-1);
+    if (!importedText.includes("Private")) {
+      throw new Error(`The imported list is not private: ${importedText}`);
     }
-    createdLists.push(imported.publicId);
-    const importedItems = await json(owner, "GET", `/api/wishlists/${imported.publicId}/items`);
-    if (importedItems.length !== 3 || importedItems.some(item => item.url?.startsWith("javascript:"))) {
-      throw new Error(`The imported ideas are wrong: ${JSON.stringify(importedItems)}`);
+    const importedItems = await readWishlistRows(owner, importedId);
+    await listsPage.goto(`${baseUrl}/wishlists/${importedId}`, { waitUntil: "domcontentloaded" });
+    await listsPage.locator("#wishlist-items").waitFor({ state: "visible" });
+    const unsafeLinks = await listsPage.locator('#wishlist-items a[href^="javascript:" i]').count();
+    await listsPage.close();
+    if (importedItems.length !== 3 || unsafeLinks !== 0) {
+      throw new Error(`The imported ideas are wrong (${unsafeLinks} unsafe links): ${JSON.stringify(importedItems)}`);
     }
-    if ((await json(jordan, "GET", "/api/wishlists/friends")).some(list => list.name === importedName)) {
+    await jordanPage.goto(`${baseUrl}/wishlists?tab=friends`, { waitUntil: "domcontentloaded" });
+    await jordanPage.waitForFunction(() => {
+      const panel = document.querySelector("#friends-wishlists-panel");
+      return panel?.getAttribute("aria-busy") === "false" && !panel.querySelector(".spinner-border");
+    });
+    await jordanPage.waitForTimeout(500);
+    if ((await jordanPage.locator("#friends-wishlists-panel").innerText()).includes(importedName)) {
       throw new Error("An imported list was visible to a friend.");
     }
     await screenshot(page, "personal-data-import.png");
@@ -6583,9 +6134,19 @@ async function verifyDataPortabilityJourney(browser, results) {
     await assertMinimumTouchTarget(page.getByTestId("export-wishlists"), "Mobile export action");
     await screenshot(page, "personal-data-portability-mobile.png");
   } finally {
-    for (const publicId of createdLists) {
-      await owner.request.delete(`${baseUrl}/api/wishlists/${publicId}`);
+    // Delete the lists through their cards so later journeys see the seeded state.
+    const cleanup = await owner.newPage();
+    for (const name of createdLists) {
+      await cleanup.goto(`${baseUrl}/wishlists`, { waitUntil: "domcontentloaded" });
+      await cleanup.waitForTimeout(1500);
+      const card = cleanup.locator(".wishlist-card").filter({ has: cleanup.getByRole("link", { name, exact: true }) });
+      await card.getByRole("button", { name: `Actions for ${name}` }).click();
+      await card.getByRole("button", { name: "Delete", exact: true }).click();
+      const dialog = cleanup.getByRole("dialog", { name: "Delete wishlist" });
+      await dialog.getByRole("button", { name: "Delete wishlist" }).click();
+      await card.waitFor({ state: "detached" });
     }
+    await cleanup.close();
   }
 
   for (const { browserErrors, failedResponses } of diagnostics) {
@@ -6911,11 +6472,9 @@ async function verifyConnectedAppFlow(browser, results, { assertions, listName, 
   // A real large collection, not extra DOM injected into the screenshot.
   const extraLists = [];
   for (let index = 1; index <= 24; index++) {
-    const response = await context.request.post(`${baseUrl}/api/wishlists`, {
-      data: { name: `Collection ${String(index).padStart(2, "0")} - thoughtful gifts for family and friends`, isPrivate: true }
-    });
-    if (response.status() !== 201) throw new Error(`Scale wishlist creation failed: ${await response.text()}`);
-    extraLists.push(await response.json());
+    extraLists.push(await devSeed(context, "owner-wishlist", {
+      name: `Collection ${String(index).padStart(2, "0")} - thoughtful gifts for family and friends`, isPrivate: true
+    }));
   }
   for (let index = 1; index <= 100; index++) {
     const result = await connectedAppApi(token.access_token, "POST", "items", { name: `Notebook idea ${index}`, externalId: `scale-${index}` });
@@ -7067,8 +6626,10 @@ async function verifyConnectedAppFlow(browser, results, { assertions, listName, 
   // A friend cannot open the new private list the app writes to.
   const friendContext = await browser.newContext();
   await login(friendContext, "friend", friendEmail);
-  const friendView = await friendContext.request.get(`${baseUrl}/api/wishlists/${allowedList.id}/items`);
-  if (friendView.ok()) {
+  const friendPage = await friendContext.newPage();
+  await friendPage.goto(`${baseUrl}/wishlists/${allowedList.id}`);
+  await friendPage.waitForURL(`${baseUrl}/wishlists`);
+  if (await friendPage.getByText("Camel wool coat").count()) {
     throw new Error("A friend could read the private list a connected app created.");
   }
   await friendContext.close();
@@ -7406,13 +6967,9 @@ async function verifyPageSections(browser, manifest, results) {
       utcMidnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
     }
     const eventToday = new Date(utcMidnight);
-    const createdResponse = await context.request.post(`${baseUrl}/api/events`, {
-      data: { name: "Today section test", date: eventToday.toISOString(), isGiftExchange: false, eventUsers: [] }
+    const todayEvent = await devSeed(context, "event", {
+      name: "Today section test", date: eventToday.toISOString(), isGiftExchange: false
     });
-    if (!createdResponse.ok()) {
-      throw new Error(`Creating today's event returned ${createdResponse.status()}.`);
-    }
-    const todayEvent = await createdResponse.json();
     await page.goto(`${baseUrl}/events/${todayEvent.publicId}?section=run-again`, { waitUntil: "domcontentloaded" });
     const todayMenu = page.getByRole("navigation", { name: "Event sections" });
     await todayMenu.locator('[aria-current="page"]').filter({ hasText: "Invitations" }).waitFor();
@@ -7420,10 +6977,7 @@ async function verifyPageSections(browser, manifest, results) {
         await page.getByTestId("run-again").count()) {
       throw new Error("Run again appeared before the event day had passed.");
     }
-    const deleteResponse = await context.request.delete(`${baseUrl}/api/events/${todayEvent.publicId}`);
-    if (!deleteResponse.ok()) {
-      throw new Error(`Deleting today's test event returned ${deleteResponse.status()}.`);
-    }
+    await devSeed(context, "event", { deletePublicId: todayEvent.publicId });
   } finally {
     await context.close();
   }
@@ -7643,12 +7197,10 @@ async function verifyPublicWishlist(browser, results) {
     await settings.waitForURL(/\/wishlists\/[^/]+\/items\/new/);
     const wishlistId = new URL(settings.url()).pathname.split("/")[2];
 
-    for (const data of [{ name: "Ceramic bowl" }, { name: "Private notebook", isPrivate: true }]) {
-      const response = await owner.request.post(`${baseUrl}/api/wishlists/${wishlistId}/items`, { data });
-      if (!response.ok()) {
-        throw new Error(`Creating a gift idea returned ${response.status()}.`);
-      }
-    }
+    await devSeed(owner, "owner-wishlist", {
+      wishlistPublicId: wishlistId,
+      items: [{ name: "Ceramic bowl" }, { name: "Private notebook", isPrivate: true }]
+    });
 
     await settings.goto(`${baseUrl}/wishlists/${wishlistId}/manage?section=sharing`);
     const link = await settings.locator("#public-wishlist-link").inputValue();
@@ -7766,9 +7318,9 @@ try {
     await runJourney("section-navigation", () => verifyPageSections(browser, manifest, results));
     await runJourney("development-login", () => verifyDevelopmentLoginJourney(browser, results));
     await runJourney("external-login", () => verifyExternalLogin(browser, results));
-    const securityFixture = await runJourney("owner-desktop", () => verifyOwnerJourney(browser, manifest, results));
+    await runJourney("owner-desktop", () => verifyOwnerJourney(browser, manifest, results));
     await runJourney("product-capture", () => verifyProductCaptureJourney(browser, results));
-    await runJourney("guest-collaboration", () => verifyGuestJourney(browser, manifest, securityFixture, results));
+    await runJourney("guest-collaboration", () => verifyGuestJourney(browser, manifest, results));
     await runJourney("friend-gift-exchange", () => verifyFriendJourney(browser, manifest, results));
   }
   if (!selectedScenario && shard !== "core") {

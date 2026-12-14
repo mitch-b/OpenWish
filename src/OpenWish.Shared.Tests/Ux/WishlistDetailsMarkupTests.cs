@@ -27,8 +27,7 @@ public class WishlistDetailsMarkupTests
         var handler = page[page.IndexOf("private async Task ConfirmItemDeleteAsync()", StringComparison.Ordinal)..];
         handler = handler[..handler.IndexOf("private async Task RemoveDeletedItemAsync", StringComparison.Ordinal)];
 
-        // Interactive Server throws KeyNotFoundException; the HTTP client surfaces the API's 404.
-        Assert.Contains("ex is KeyNotFoundException or HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound }", handler, StringComparison.Ordinal);
+        Assert.Contains("catch (KeyNotFoundException)", handler, StringComparison.Ordinal);
         Assert.Contains("is no longer available, so it was removed from the list.", handler, StringComparison.Ordinal);
     }
 
@@ -91,10 +90,10 @@ public class WishlistDetailsMarkupTests
     private static string Normalize(string text) => text.Replace("\r\n", "\n", StringComparison.Ordinal);
 
     private static string ReadPage(string file) =>
-        ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", file);
+        ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", file);
 
     private static string ReadWishlistComponent(string file) =>
-        ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", file);
+        ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", file);
 
     private static string ReadComponent(params string[] pathParts)
     {

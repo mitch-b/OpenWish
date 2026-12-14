@@ -69,7 +69,7 @@ public class FriendRequestsMarkupTests
     }
 
     private static string ReadSocial(string fileName) =>
-        ReadComponent("OpenWish.Web.Client", "Components", "Social", fileName);
+        ReadComponent("OpenWish.Web.UI", "Components", "Social", fileName);
 
     private static string ReadComponent(params string[] pathParts)
     {

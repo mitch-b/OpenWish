@@ -4,7 +4,11 @@ namespace OpenWish.Shared.Models;
 
 public sealed record FriendInviteInput(IReadOnlyList<string> Valid, IReadOnlyList<string> Invalid, int Duplicates)
 {
+    public const int MaxPerBatch = 20;
+
     private static readonly char[] _separators = [',', ';', ' ', '\n', '\r', '\t'];
+
+    public bool ExceedsBatchLimit => Valid.Count > MaxPerBatch;
 
     public static FriendInviteInput Parse(string? text)
     {

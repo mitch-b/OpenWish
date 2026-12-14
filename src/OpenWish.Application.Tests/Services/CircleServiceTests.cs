@@ -157,19 +157,16 @@ public class CircleServiceTests
     {
         var factory = await SeedAsync();
         var service = new CircleService(factory);
-        var wishlists = new WishlistService(
-            factory,
-            new WishlistAuthorizationTests.NoOpActivityService(),
-            NullLogger<WishlistService>.Instance);
+        var wishlists = new WishlistTestServices(factory, new WishlistAuthorizationTests.NoOpActivityService());
         var circle = await service.CreateCircleAsync("owner", "Family");
         await service.AddMemberAsync("owner", circle.PublicId, "ann");
         await service.ShareWishlistAsync("owner", circle.PublicId, "list-1");
 
-        await wishlists.ShareWishlistAsync(1, "ann", "Edit");
-        await wishlists.RemoveWishlistPermissionAsync(1, "ann");
+        await wishlists.Sharing.ShareWishlistByPublicIdAsync("list-1", "ann", "Edit", "owner");
+        await wishlists.Sharing.RemoveWishlistPermissionByPublicIdAsync("list-1", "ann", "owner");
         Assert.True(await HasAccessAsync(factory, "list-1", "ann"));
 
-        await wishlists.ShareWishlistAsync(1, "ann", "Edit");
+        await wishlists.Sharing.ShareWishlistByPublicIdAsync("list-1", "ann", "Edit", "owner");
         await service.RemoveMemberAsync("owner", circle.PublicId, "ann");
         Assert.True(await HasAccessAsync(factory, "list-1", "ann"));
     }

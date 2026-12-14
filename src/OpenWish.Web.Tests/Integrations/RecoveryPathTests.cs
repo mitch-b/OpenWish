@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using OpenWish.Shared.Models;
 using Xunit;
 
@@ -23,20 +22,16 @@ public sealed class RecoveryPathTests(OpenWishAppFactory factory)
     }
 
     [Fact]
-    public async Task WishlistWrites_RejectInvalidInputWithBadRequest()
+    public async Task WishlistWrites_RejectInvalidInput()
     {
         using var browser = factory.CreateBrowser();
         await browser.SignInAsync("owner");
 
-        var blankList = await browser.Client.PostAsJsonAsync("api/wishlists", new WishlistModel { Name = "   " }, OpenWishBrowser.Json);
-        Assert.Equal(HttpStatusCode.BadRequest, blankList.StatusCode);
+        await Assert.ThrowsAsync<ArgumentException>(() => browser.CreateWishlistAsync("   "));
 
         var list = await browser.CreateWishlistAsync($"Validation {Guid.NewGuid():N}");
-        var negativePrice = await browser.Client.PostAsJsonAsync(
-            $"api/wishlists/{list.PublicId}/items",
-            new WishlistItemModel { Name = "Scarf", Price = -1 },
-            OpenWishBrowser.Json);
-        Assert.Equal(HttpStatusCode.BadRequest, negativePrice.StatusCode);
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            browser.AddOwnItemAsync(list.PublicId, new WishlistItemModel { Name = "Scarf", Price = -1 }));
     }
 
     [Theory]

@@ -338,6 +338,26 @@ public class FriendServiceRequestTests
     }
 
     [Fact]
+    public async Task SendFriendInvitesByEmailAsync_RejectsMoreThanTwentyAddresses()
+    {
+        var databaseName = Guid.NewGuid().ToString();
+        await using (var context = CreateContext(databaseName))
+        {
+            context.Users.Add(new ApplicationUser { Id = "sender", UserName = "sender" });
+            await context.SaveChangesAsync();
+        }
+
+        using var provider = BuildServiceProvider(databaseName);
+        var emailSender = new NoOpAppEmailSender();
+        var service = CreateFriendService(provider, emailSender);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.SendFriendInvitesByEmailAsync(
+            "sender", Enumerable.Range(0, 21).Select(i => $"friend{i}@example.com")));
+
+        Assert.Equal(0, emailSender.InviteCount);
+    }
+
+    [Fact]
     public async Task SendFriendInvitesByEmailAsync_PropagatesDeliveryFailures()
     {
         var databaseName = Guid.NewGuid().ToString();

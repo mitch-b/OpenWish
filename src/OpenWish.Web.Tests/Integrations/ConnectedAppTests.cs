@@ -7,6 +7,7 @@ using OpenWish.Data;
 using OpenWish.Data.Entities;
 using OpenWish.Shared.Integrations;
 using OpenWish.Shared.Models;
+using OpenWish.Shared.Services;
 using Xunit;
 
 namespace OpenWish.Web.Tests.Integrations;
@@ -196,9 +197,9 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
         var app = factory.CreateConnectedApp(OpenWishAppFactory.Studio);
         await app.ConnectAsync(owner, [list.PublicId]);
 
-        // The app token is not a session: the browser API ignores it.
+        // The app token is not a session: cookie-only browser endpoints ignore it.
         using var tokenOnly = app.Api();
-        var browserApi = await tokenOnly.GetAsync(new Uri("https://localhost/api/wishlists"));
+        var browserApi = await tokenOnly.GetAsync(new Uri("https://localhost/api/portability/wishlists.json"));
         Assert.NotEqual(HttpStatusCode.OK, browserApi.StatusCode);
 
         // A signed-in browser cannot call the integration API with its cookie.
@@ -418,7 +419,7 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
         // Deleting the default list sends new ideas to the remaining allowed list.
         var later = await owner.CreateWishlistAsync(Unique("A later list"));
         await owner.SaveConnectedListsAsync(app.ConnectionId!, [gifts.PublicId, secret.PublicId, later.PublicId], secret.PublicId);
-        Assert.Equal(HttpStatusCode.NoContent, (await owner.Client.DeleteAsync($"api/wishlists/{secret.PublicId}")).StatusCode);
+        await owner.UseAsync<IWishlistService>((wishlists, userId) => wishlists.DeleteWishlistByPublicIdAsync(secret.PublicId, userId));
         var fallback = await api.PostAsJsonAsync("items", new IntegrationItemRequest { Name = "Lands somewhere sensible" }, _json);
         Assert.Equal(HttpStatusCode.Created, fallback.StatusCode);
         Assert.Equal(gifts.PublicId, (await fallback.Content.ReadFromJsonAsync<IntegrationItemModel>(_json))!.WishlistId);
@@ -444,7 +445,7 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
 
         var original = await api.PutAsJsonAsync("items/external/floor-lamp", new IntegrationItemRequest { Name = "Lamp", WishlistId = first.PublicId }, _json);
         Assert.Equal(HttpStatusCode.Created, original.StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await owner.Client.DeleteAsync($"api/wishlists/{first.PublicId}")).StatusCode);
+        await owner.UseAsync<IWishlistService>((wishlists, userId) => wishlists.DeleteWishlistByPublicIdAsync(first.PublicId, userId));
 
         var readded = await api.PutAsJsonAsync("items/external/floor-lamp", new IntegrationItemRequest { Name = "Lamp" }, _json);
         Assert.Equal(HttpStatusCode.Created, readded.StatusCode);
@@ -588,7 +589,7 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
             .SingleAsync();
 
         await scope.ServiceProvider
-            .GetRequiredService<OpenWish.Shared.Services.IWishlistService>()
+            .GetRequiredService<OpenWish.Shared.Services.IWishlistItemService>()
             .UpdateWishlistItemByPublicIdAsync(wishlistPublicId, item.PublicId, item, ownerId);
     }
 

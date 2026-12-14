@@ -18,6 +18,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
     IOptions<OpenWishSettings> openWishSettings,
     ILogger<FriendService> logger) : IFriendService
 {
+    private const int MaxFriendSuggestions = 20;
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
     private readonly INotificationService _notificationService = notificationService;
     private readonly IAppEmailSender _emailSender = emailSender;
@@ -47,6 +48,8 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         {
             return [];
         }
+
+        maxResults = Math.Min(maxResults, MaxFriendSuggestions);
 
         using var scope = _scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -133,7 +136,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
             .ToList();
     }
 
-    public async Task<bool> AreFriendsAsync(string userId, string otherUserId)
+    internal async Task<bool> AreFriendsAsync(string userId, string otherUserId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId, nameof(userId));
         ArgumentException.ThrowIfNullOrWhiteSpace(otherUserId, nameof(otherUserId));
@@ -288,7 +291,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         return requests.Select(entity => entity.ToModel()).ToList();
     }
 
-    public async Task<bool> AcceptFriendRequestAsync(int requestId, string userId)
+    private async Task<bool> AcceptFriendRequestAsync(int requestId, string userId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId, nameof(userId));
 
@@ -362,7 +365,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         return true;
     }
 
-    public async Task<bool> RejectFriendRequestAsync(int requestId, string userId)
+    private async Task<bool> RejectFriendRequestAsync(int requestId, string userId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId, nameof(userId));
 
@@ -384,7 +387,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         return true;
     }
 
-    public async Task<bool> CancelFriendRequestAsync(int requestId, string requesterId)
+    private async Task<bool> CancelFriendRequestAsync(int requestId, string requesterId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(requesterId, nameof(requesterId));
 
@@ -406,7 +409,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         return true;
     }
 
-    public async Task<FriendRequestModel> ResendFriendRequestAsync(int requestId, string requesterId)
+    private async Task<FriendRequestModel> ResendFriendRequestAsync(int requestId, string requesterId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(requesterId, nameof(requesterId));
 
@@ -423,7 +426,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         return request.ToModel();
     }
 
-    public async Task<bool> SendFriendInviteByEmailAsync(string senderUserId, string emailAddress)
+    internal async Task<bool> SendFriendInviteByEmailAsync(string senderUserId, string emailAddress)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(senderUserId, nameof(senderUserId));
         ArgumentException.ThrowIfNullOrWhiteSpace(emailAddress, nameof(emailAddress));
@@ -577,10 +580,16 @@ public class FriendService(IServiceScopeFactory scopeFactory,
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(senderUserId, nameof(senderUserId));
         ArgumentNullException.ThrowIfNull(emailAddresses);
+        var addresses = emailAddresses.ToList();
+        if (addresses.Count > FriendInviteInput.MaxPerBatch)
+        {
+            throw new ArgumentException(
+                $"A maximum of {FriendInviteInput.MaxPerBatch} invitations can be sent at once.", nameof(emailAddresses));
+        }
 
         bool allSucceeded = true;
         var processedAddresses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var email in emailAddresses)
+        foreach (var email in addresses)
         {
             var address = email?.Trim() ?? "";
             if (!processedAddresses.Add(address))
@@ -603,12 +612,6 @@ public class FriendService(IServiceScopeFactory scopeFactory,
             }
         }
         return allSucceeded;
-    }
-
-    public Task<IEnumerable<ApplicationUserModel>> SearchUsersAsync(string searchTerm, string currentUserId, int maxResults = 10)
-    {
-        // Username search functionality removed for security/privacy reasons
-        return Task.FromResult<IEnumerable<ApplicationUserModel>>(Array.Empty<ApplicationUserModel>());
     }
 
     public async Task<bool> CreateFriendshipFromInviteAsync(string newUserId, string inviterUserId)
@@ -812,7 +815,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
             .SingleOrDefaultAsync();
     }
 
-    public async Task<bool> CancelPendingFriendInviteAsync(int inviteId, string userId)
+    internal async Task<bool> CancelPendingFriendInviteAsync(int inviteId, string userId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId, nameof(userId));
 
@@ -836,7 +839,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         return true;
     }
 
-    public async Task<bool> ResendPendingFriendInviteAsync(int inviteId, string userId)
+    internal async Task<bool> ResendPendingFriendInviteAsync(int inviteId, string userId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId, nameof(userId));
 

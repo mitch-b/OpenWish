@@ -36,7 +36,7 @@ public class AppShellMarkupTests
     {
         var layout = ReadComponent("OpenWish.Web", "Components", "Layout", "MainLayout.razor");
         var navMenu = ReadComponent("OpenWish.Web", "Components", "Layout", "NavMenu.razor");
-        var whatsNew = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "WhatsNew.razor");
+        var whatsNew = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "WhatsNew.razor");
 
         Assert.Matches(
             new Regex(@"<Authorized>\s*<div class=""top-row"">\s*<NotificationFlyout />", RegexOptions.Singleline),
@@ -49,12 +49,12 @@ public class AppShellMarkupTests
     }
 
     [Fact]
-    public void InteractiveComponents_UseOneMeasuredServerPolicy()
+    public void InteractiveComponents_UseTheServerRenderMode()
     {
         var solutionDirectory = FindSolutionDirectory();
         var components = Directory
             .EnumerateFiles(Path.Combine(solutionDirectory, "OpenWish.Web"), "*.razor", SearchOption.AllDirectories)
-            .Concat(Directory.EnumerateFiles(Path.Combine(solutionDirectory, "OpenWish.Web.Client"), "*.razor", SearchOption.AllDirectories))
+            .Concat(Directory.EnumerateFiles(Path.Combine(solutionDirectory, "OpenWish.Web.UI"), "*.razor", SearchOption.AllDirectories))
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                 && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
         var otherModes = components
@@ -67,7 +67,7 @@ public class AppShellMarkupTests
             .Select(path => Path.GetRelativePath(solutionDirectory, path))
             .ToList();
 
-        // InteractiveServer benchmarked fastest; mixing Server and WebAssembly roots is unsupported.
+        // Only the interactive Server render mode is registered.
         Assert.Empty(otherModes);
         Assert.Empty(serverComponents);
     }

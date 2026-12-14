@@ -18,9 +18,9 @@ public class WishlistArchivedIdeasTests
         var (factory, list, items) = await SeedAsync();
         var service = CreateService(factory);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.SetWishlistItemArchivedByPublicIdAsync(
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.Items.SetWishlistItemArchivedByPublicIdAsync(
             list.PublicId, items[0].PublicId, true, "shopper"));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.SetWishlistItemArchivedByPublicIdAsync(
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.Items.SetWishlistItemArchivedByPublicIdAsync(
             list.PublicId, "missing", true, "owner"));
 
         await using var context = factory.CreateDbContext();
@@ -32,30 +32,30 @@ public class WishlistArchivedIdeasTests
     {
         var (factory, list, items) = await SeedAsync();
         var service = CreateService(factory);
-        var saved = await service.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, items[0].PublicId, true, "owner");
+        var saved = await service.Items.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, items[0].PublicId, true, "owner");
         Assert.NotNull(saved.ArchivedOn);
 
-        var ownerView = await service.GetWishlistByPublicIdAsync(list.PublicId, "owner");
+        var ownerView = await service.Wishlists.GetWishlistByPublicIdAsync(list.PublicId, "owner");
         Assert.Equal(["Second"], ownerView.Items.Select(i => i.Name));
         Assert.Equal(["Scarf"], ownerView.ArchivedItems.Select(i => i.Name));
 
-        var shopperView = await service.GetWishlistByPublicIdAsync(list.PublicId, "shopper");
+        var shopperView = await service.Wishlists.GetWishlistByPublicIdAsync(list.PublicId, "shopper");
         Assert.Equal(["Second"], shopperView.Items.Select(i => i.Name));
         Assert.Empty(shopperView.ArchivedItems);
 
-        var anonymousView = await service.GetWishlistByPublicIdAsync(list.PublicId);
+        var anonymousView = await service.Wishlists.GetWishlistByPublicIdAsync(list.PublicId);
         Assert.Equal(["Second"], anonymousView.Items.Select(i => i.Name));
         Assert.Empty(anonymousView.ArchivedItems);
 
-        Assert.Equal(["Second"], (await service.GetWishlistItemsByPublicIdAsync(list.PublicId, "owner")).Select(i => i.Name));
-        Assert.Equal(["Second"], (await service.GetWishlistItemsByPublicIdAsync(list.PublicId, "shopper")).Select(i => i.Name));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.GetWishlistItemByPublicIdAsync(list.PublicId, items[0].Id, "shopper"));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.ReserveItemAsync(list.Id, items[0].Id, "shopper"));
-        Assert.Equal(["Second"], (await service.GetUserWishlistsAsync("owner")).Single().Items.Select(i => i.Name));
+        Assert.Equal(["Second"], (await service.Items.GetWishlistItemsByPublicIdAsync(list.PublicId, "owner")).Select(i => i.Name));
+        Assert.Equal(["Second"], (await service.Items.GetWishlistItemsByPublicIdAsync(list.PublicId, "shopper")).Select(i => i.Name));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.Comments.GetItemCommentsByPublicIdAsync(list.PublicId, items[0].PublicId, "shopper"));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.Reservations.ReserveItemByPublicIdAsync(list.PublicId, items[0].PublicId, "shopper"));
+        Assert.Equal(["Second"], (await service.Wishlists.GetUserWishlistsAsync("owner")).Single().Items.Select(i => i.Name));
     }
 
     [Fact]
-    public async Task ArchivedIdeas_AreHiddenFromFriendAndSharedCollections()
+    public async Task ArchivedIdeas_AreHiddenFromFriendCollections()
     {
         var (factory, list, items) = await SeedAsync();
         await using (var context = factory.CreateDbContext())
@@ -65,14 +65,11 @@ public class WishlistArchivedIdeasTests
         }
 
         var service = CreateService(factory);
-        await service.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, items[0].PublicId, true, "owner");
+        await service.Items.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, items[0].PublicId, true, "owner");
 
-        var friends = (await service.GetFriendsWishlistsAsync("shopper")).Single();
+        var friends = (await service.Wishlists.GetFriendsWishlistsAsync("shopper")).Single();
         Assert.Equal(["Second"], friends.Items.Select(i => i.Name));
         Assert.Empty(friends.ArchivedItems);
-        var shared = (await service.GetSharedWithMeWishlistsAsync("shopper")).Single();
-        Assert.Equal(["Second"], shared.Items.Select(i => i.Name));
-        Assert.Empty(shared.ArchivedItems);
     }
 
     [Fact]
@@ -80,14 +77,14 @@ public class WishlistArchivedIdeasTests
     {
         var (factory, list, items) = await SeedAsync();
         var service = CreateService(factory);
-        await service.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, items[0].PublicId, true, "owner");
+        await service.Items.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, items[0].PublicId, true, "owner");
 
-        var restored = await service.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, items[0].PublicId, false, "owner");
+        var restored = await service.Items.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, items[0].PublicId, false, "owner");
 
         Assert.Null(restored.ArchivedOn);
-        var shopperView = await service.GetWishlistByPublicIdAsync(list.PublicId, "shopper");
+        var shopperView = await service.Wishlists.GetWishlistByPublicIdAsync(list.PublicId, "shopper");
         Assert.Equal(["Scarf", "Second"], shopperView.Items.Select(i => i.Name).Order());
-        Assert.Empty((await service.GetWishlistByPublicIdAsync(list.PublicId, "owner")).ArchivedItems);
+        Assert.Empty((await service.Wishlists.GetWishlistByPublicIdAsync(list.PublicId, "owner")).ArchivedItems);
     }
 
     [Fact]
@@ -95,13 +92,13 @@ public class WishlistArchivedIdeasTests
     {
         var (factory, list, items) = await SeedAsync();
         var service = CreateService(factory);
-        await service.SetWishlistItemReceivedByPublicIdAsync(
+        await service.Items.SetWishlistItemReceivedByPublicIdAsync(
             list.PublicId, items[0].PublicId, new SetWishlistItemReceivedRequest { IsReceived = true }, "owner");
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.SetWishlistItemArchivedByPublicIdAsync(
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.Items.SetWishlistItemArchivedByPublicIdAsync(
             list.PublicId, items[0].PublicId, true, "owner"));
 
-        await service.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, items[1].PublicId, true, "owner");
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.SetWishlistItemReceivedByPublicIdAsync(
+        await service.Items.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, items[1].PublicId, true, "owner");
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.Items.SetWishlistItemReceivedByPublicIdAsync(
             list.PublicId, items[1].PublicId, new SetWishlistItemReceivedRequest { IsReceived = true }, "owner"));
     }
 
@@ -110,10 +107,10 @@ public class WishlistArchivedIdeasTests
     {
         var (factory, list, items) = await SeedAsync();
         var service = CreateService(factory);
-        await service.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, items[0].PublicId, true, "owner");
+        await service.Items.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, items[0].PublicId, true, "owner");
 
-        await service.ReorderWishlistItemsByPublicIdAsync(
-            list.PublicId, new ReorderWishlistItemsRequest { OrderedItemPublicIds = [items[1].PublicId] });
+        await service.Items.ReorderWishlistItemsByPublicIdAsync(
+            list.PublicId, new ReorderWishlistItemsRequest { OrderedItemPublicIds = [items[1].PublicId] }, "owner");
     }
 
     private static async Task<(TestDbContextFactory Factory, Wishlist List, List<WishlistItem> Items)> SeedAsync(
@@ -143,8 +140,8 @@ public class WishlistArchivedIdeasTests
         return (factory, list, items);
     }
 
-    private WishlistService CreateService(TestDbContextFactory factory) =>
-        new(factory, new NoOpActivityService(), NullLogger<WishlistService>.Instance);
+    private WishlistTestServices CreateService(TestDbContextFactory factory) =>
+        new(factory, new NoOpActivityService());
 
     private sealed class TestDbContextFactory(DbContextOptions<ApplicationDbContext> options)
         : IDbContextFactory<ApplicationDbContext>

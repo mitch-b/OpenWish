@@ -61,7 +61,7 @@ public class EventWishlistManagerMarkupTests
     }
 
     private static string ReadManager(string extension = "") =>
-        ReadComponent("OpenWish.Web.Client", "Components", "Event", $"EventWishlistManager.razor{extension}");
+        ReadComponent("OpenWish.Web.UI", "Components", "Event", $"EventWishlistManager.razor{extension}");
 
     private static string ReadComponent(params string[] pathParts)
     {

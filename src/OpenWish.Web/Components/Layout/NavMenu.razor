@@ -1,5 +1,5 @@
 ﻿@using OpenWish.Web.Services
-@using OpenWish.Web.Client.Components.Shared
+@using OpenWish.Web.UI.Components.Shared
 @using OpenWish.Shared.Services
 @using OpenWish.Shared.Models
 @using System.Security.Claims
@@ -7,7 +7,7 @@
 
 @inject NavigationManager NavigationManager
 @inject IBaseUriService BaseUriService
-@inject IEventService EventService
+@inject IEventInvitationService EventInvitationService
 @inject IUserContextService UserContextService
 @inject ILogger<NavMenu> Logger
 
@@ -188,7 +188,7 @@
       var userId = await UserContextService.GetUserIdAsync();
       if (userId != null)
       {
-        var invitations = await EventService.GetPendingInvitationsForUserAsync(userId);
+        var invitations = await EventInvitationService.GetPendingInvitationsForUserAsync(userId);
         _pendingInvitationCount = invitations.Count();
       }
     }

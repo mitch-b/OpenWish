@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using Xunit.Sdk;
 
@@ -64,7 +65,7 @@ public sealed class OpenWishBrowserTests
     }
 
     private static OpenWishBrowser CreateBrowser(Func<HttpRequestMessage, HttpResponseMessage> respond) =>
-        new(new HttpClient(new StubHandler(respond)) { BaseAddress = new Uri("https://localhost/") });
+        new(new HttpClient(new StubHandler(respond)) { BaseAddress = new Uri("https://localhost/") }, new ServiceCollection().BuildServiceProvider());
 
     private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {

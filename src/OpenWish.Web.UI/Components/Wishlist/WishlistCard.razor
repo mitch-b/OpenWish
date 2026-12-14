@@ -1,0 +1,293 @@
+@inject IWishlistService WishlistService
+@inject ILogger<WishlistCard> Logger
+@inject IUserContextService UserContextService
+
+@using OpenWish.Shared.Services
+
+@if (Wishlist == null)
+{
+    <p role="status">@UiText.Get("Web.LoadingWishlist")</p>
+}
+else
+{
+    <div class="card wishlist-card">
+        <div class="card-body">
+            <div class="card-title-row">
+                <span class="wishlist-card-icon" aria-hidden="true">
+                    @if (string.IsNullOrEmpty(Wishlist.Icon))
+                    {
+                        <OpenWishIcon Name="gift" />
+                    }
+                    else
+                    {
+                        @Wishlist.Icon
+                    }
+                </span>
+                <div class="wishlist-card-heading">
+                    <h5 class="card-title"><a class="wishlist-card-link" href="/wishlists/@Wishlist.PublicId">@Wishlist.Name</a></h5>
+                    @if (ShowOwner && !string.IsNullOrWhiteSpace(Wishlist.Owner?.UserName))
+                    {
+                        <span class="card-owner">@UiText.Get("Web.By") @Wishlist.Owner.UserName</span>
+                    }
+                </div>
+                @if (isCurrentUserOwner)
+                {
+                    <div class="dropdown d-inline-block wishlist-card-actions">
+                        <button class="btn btn-outline-secondary btn-sm kebab-menu"
+                                type="button"
+                                id="dropdownMenu@(Wishlist.PublicId)"
+                                data-bs-toggle="dropdown"
+                                aria-label="@UiText.Get("Web.ActionsFor", Wishlist.Name)"
+                                aria-expanded="false"
+                                @onclick:stopPropagation="true">
+                            <OpenWishIcon Name="three-dots-vertical" />
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenu@(Wishlist.PublicId)">
+                            @if (OnArchiveChanged.HasDelegate)
+                            {
+                                <li>
+                                    <button class="dropdown-item" type="button" disabled="@(!RendererInfo.IsInteractive)"
+                                            @onclick="ShowArchiveDialog">
+                                        <OpenWishIcon Name="@(Wishlist.IsArchived ? "arrow-clockwise" : "box-seam")" /> @ArchiveAction
+                                    </button>
+                                </li>
+                            }
+                            <li>
+                                <button class="dropdown-item text-danger"
+                                        type="button"
+                                        disabled="@(!RendererInfo.IsInteractive)"
+                                        @onclick:stopPropagation="true"
+                                        @onclick="ShowDeleteDialog">
+                                    <OpenWishIcon Name="trash3" /> @UiText.Get("Web.Delete")
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                }
+            </div>
+            <div class="wishlist-meta">
+                <span class="wishlist-meta-count"><strong>@DisplayItemCount</strong> @UiText.Plural("Count.IdeaNoun", DisplayItemCount)</span>
+                @if (Wishlist.IsCollaborative)
+                {
+                    <span class="wishlist-meta-chip"><OpenWishIcon Name="people" /> @UiText.Get("Web.Collaborative")</span>
+                }
+                @if (isCurrentUserOwner)
+                {
+                    <span class="wishlist-meta-chip" title="@PrivacyDescription"><OpenWishIcon Name="@PrivacyIcon" /> <span aria-hidden="true">@PrivacyLabel</span><span class="visually-hidden">@PrivacyDescription</span></span>
+                }
+            </div>
+            @if (Wishlist.Event is { PublicId: { Length: > 0 } eventPublicId } wishlistEvent)
+            {
+                <a class="wishlist-card-event" href="/events/@eventPublicId">
+                    <OpenWishIcon Name="calendar-event" />
+                    <span>@UiText.Get("Web.For2") <strong>@wishlistEvent.Name</strong></span>
+                </a>
+            }
+        </div>
+    </div>
+
+    <WishlistDeleteDialog @ref="deleteDialog" OnConfirm="HandleDelete" CloseOnConfirm="false"
+                          ConfirmLabel="@UiText.Get("Web.DeleteWishlist")" IsBusy="@_saving"
+                          ConfirmDisabled="@(_deletePreview is null)" ErrorMessage="@_deleteError">
+        <Preview>
+            @if (_deletePreview is null && _deleteError is null)
+            {
+                <p role="status">@UiText.Get("Web.LoadingGiftIdeas")</p>
+            }
+            else if (_deletePreview is not null)
+            {
+                <DeleteGiftPreview Wishlists="@_deletePreview" Heading="@UiText.Get("Web.GiftIdeasThatWillBeDeleted")" IncludeOwnerHistory="true" />
+            }
+        </Preview>
+    </WishlistDeleteDialog>
+
+    <Dialog @ref="_archiveDialog" Title="@ArchiveAction" ReturnFocusElementId="@($"dropdownMenu{Wishlist.PublicId}")"
+            CanClose="@(!_saving)">
+        <div class="modal-body">
+            @if (Wishlist.IsArchived)
+            {
+                <p>@UiText.Get("Web.Move") <strong>@Wishlist.Name</strong> @UiText.Get("Web.BackToMyWishlistsAnyoneWhoPreviouslyHadAccessCanSeeIt")</p>
+            }
+            else
+            {
+                <p>@UiText.Get("Web.Move") <strong>@Wishlist.Name</strong> @UiText.Get("Web.ToYourArchiveOnlyYouWillBeAbleToSeeItIncluding")</p>
+            }
+            @if (_archiveError is not null)
+            {
+                <p class="alert alert-danger mb-0" role="alert">@_archiveError</p>
+            }
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-dialog-initial-focus disabled="@_saving" @onclick="_archiveDialog.CloseAsync">@UiText.Get("Web.Cancel")</button>
+            <button type="button" class="btn btn-primary" disabled="@_saving" @onclick="ChangeArchiveStateAsync">
+                @(_saving ? (Wishlist.IsArchived ? "Restoring..." : "Archiving...") : ArchiveAction)
+            </button>
+        </div>
+    </Dialog>
+}
+
+@code {
+    [Parameter]
+    public WishlistModel? Wishlist { get; set; }
+    [Parameter]
+    public EventCallback<WishlistModel> OnDelete { get; set; }
+    [Parameter]
+    public EventCallback<WishlistModel> OnArchiveChanged { get; set; }
+    [Parameter]
+    public bool ShowOwner { get; set; } = true;
+    [Parameter]
+    public int? ItemCount { get; set; }
+
+    private WishlistDeleteDialog deleteDialog = default!;
+    private Dialog _archiveDialog = default!;
+    private string? _deleteError;
+    private string? _archiveError;
+    private IReadOnlyList<WishlistModel>? _deletePreview;
+    private int _previewVersion;
+    private bool _saving;
+    private string ArchiveAction => Wishlist?.IsArchived == true ? UiText.Get("Web.RestoreWishlist") : UiText.Get("Web.ArchiveWishlist");
+    private bool isCurrentUserOwner = false;
+    private int DisplayItemCount => ItemCount ?? Wishlist?.Items?.Count ?? Wishlist?.ItemCount ?? 0;
+
+    private bool HasEventAccess => Wishlist?.EventId is not null || Wishlist?.Event is not null;
+
+    private string PrivacyLabel => Wishlist switch
+    {
+        { IsArchived: true } => UiText.Get("Web.OnlyYou"),
+        { IsPublicByLink: true } => UiText.Get("PublicWishlist.Visibility"),
+        { IsPrivate: true } => UiText.Get("Web.Private"),
+        { IsFriendsOnly: true } => HasEventAccess ? UiText.Get("Web.SpecificFriendsEvent") : UiText.Get("Web.SpecificFriends"),
+        _ => HasEventAccess ? UiText.Get("Web.AllFriendsEvent") : UiText.Get("Web.AllFriends")
+    };
+
+    private string PrivacyDescription => Wishlist switch
+    {
+        { IsArchived: true } => UiText.Get("Web.ArchivedOnlyYouCanSeeThisWishlistUntilYouRestoreIt"),
+        { IsPublicByLink: true } => UiText.Get("PublicWishlist.VisibilityHelp"),
+        { IsPrivate: true } => UiText.Get("Web.PrivateOnlyYouAndPeopleYouShareItWithCanSeeIt"),
+        { IsFriendsOnly: true } => HasEventAccess ? UiText.Get("Web.SharedWithSpecificFriendsAndEventMembers") : UiText.Get("Web.SharedWithSpecificFriends"),
+        _ => HasEventAccess ? UiText.Get("Web.SharedWithAllFriendsAndEventMembers") : UiText.Get("Web.SharedWithAllFriends")
+    };
+
+    private string PrivacyIcon => Wishlist switch
+    {
+        { IsArchived: true } => "lock",
+        { IsPublicByLink: true } => "globe",
+        { IsPrivate: true } => "lock",
+        { IsFriendsOnly: true } => "person-check",
+        _ => "eye"
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Wishlist != null)
+        {
+            try
+            {
+                var currentUserId = await UserContextService.GetUserIdAsync();
+                isCurrentUserOwner = !string.IsNullOrEmpty(currentUserId) && currentUserId == Wishlist.OwnerId;
+            }
+            catch
+            {
+                // During SSR, authentication might not be available yet
+                isCurrentUserOwner = false;
+            }
+        }
+    }
+
+    private async Task ShowDeleteDialog()
+    {
+        if (Wishlist is not { } wishlist)
+        {
+            return;
+        }
+
+        var version = ++_previewVersion;
+        _deleteError = null;
+        _deletePreview = null;
+        await deleteDialog.ShowAsync(UiText.Get("Web.DeleteWishlist"),
+            UiText.Get("Web.DeleteWishlistPrompt", wishlist.Name),
+            $"dropdownMenu{wishlist.PublicId}");
+        try
+        {
+            var userId = await UserContextService.GetUserIdAsync() ?? throw new UnauthorizedAccessException();
+            var preview = await WishlistService.GetWishlistByPublicIdAsync(wishlist.PublicId, userId);
+            if (version == _previewVersion)
+            {
+                _deletePreview = [preview];
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not load delete preview for wishlist {WishlistId}", wishlist.PublicId);
+            if (version == _previewVersion)
+            {
+                _deleteError = UiText.Get("Web.WeCouldntLoadTheGiftIdeasCloseThisDialogAndTryAgain");
+            }
+        }
+    }
+
+    private async Task HandleDelete()
+    {
+        if (Wishlist is not { } wishlist || _saving || _deletePreview is null)
+        {
+            return;
+        }
+
+        _saving = true;
+        _deleteError = null;
+        try
+        {
+            var userId = await UserContextService.GetUserIdAsync() ?? throw new UnauthorizedAccessException();
+            await WishlistService.DeleteWishlistByPublicIdAsync(wishlist.PublicId, userId);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not delete wishlist {WishlistId}", wishlist.PublicId);
+            _deleteError = UiText.Get("Web.WeCouldntDeleteThisWishlistTryAgain");
+            return;
+        }
+        finally
+        {
+            _saving = false;
+        }
+
+        await deleteDialog.Close();
+        await OnDelete.InvokeAsync(wishlist);
+    }
+
+    private void ShowArchiveDialog()
+    {
+        _archiveError = null;
+        _archiveDialog.Show();
+    }
+
+    private async Task ChangeArchiveStateAsync()
+    {
+        if (Wishlist is not { } wishlist || _saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        _archiveError = null;
+        try
+        {
+            var userId = await UserContextService.GetUserIdAsync() ?? throw new UnauthorizedAccessException();
+            await WishlistService.SetWishlistArchivedAsync(wishlist.PublicId, userId, !wishlist.IsArchived);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Could not change archive state for wishlist {WishlistId}", wishlist.PublicId);
+            _archiveError = UiText.Get("Web.WeCouldntMoveThisWishlistTryAgain");
+            return;
+        }
+        finally
+        {
+            _saving = false;
+        }
+
+        await _archiveDialog.CloseAsync();
+        await OnArchiveChanged.InvokeAsync(wishlist);
+    }
+}

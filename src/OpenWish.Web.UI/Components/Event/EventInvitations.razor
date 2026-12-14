@@ -1,0 +1,675 @@
+@using System.Linq
+@using System.Net.Http
+@using System.Net.Mail
+@using OpenWish.Shared.Models
+@using OpenWish.Shared.RequestModels
+@using OpenWish.Shared.Services
+@implements IDisposable
+
+@inject IEventService EventService
+@inject IEventInvitationService EventInvitationService
+@inject IUserContextService UserContextService
+@inject IFriendService FriendService
+@inject ICircleService CircleService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+@inject ILogger<EventInvitations> Logger
+
+<section class="card shadow-sm event-invitations" aria-busy="@(_isLoading || IsInvitationActionBusy || _isSending ? "true" : "false")"
+         aria-labelledby="event-invitations-title">
+    <div class="card-body">
+        <div class="invitations-header">
+            <div>
+                <h2 id="event-invitations-title" class="h5 mb-1">@(IsOwner && !NamesDrawn ? UiText.Get("Web.InvitePeople") : UiText.Get("Web.Invitations"))</h2>
+                <p class="invitations-guidance mb-0">@InvitationGuidance</p>
+            </div>
+            @if (!_isLoading && _invitations.Any())
+            {
+                var waitingCount = _invitations.Count(i => HasStatus(i, "Pending"));
+                var declinedCount = _invitations.Count(i => HasStatus(i, "Rejected"));
+                <ul class="invitation-summary" aria-label="@UiText.Get("Web.InvitationResponses")" data-testid="invitation-summary">
+                    <li class="invitation-summary-item invitation-summary-accepted">
+                        <OpenWishIcon Name="check-circle-fill" />
+                        <span><strong>@_invitations.Count(IsAccepted)</strong> @UiText.Get("Web.Accepted")</span>
+                    </li>
+                    @if (waitingCount > 0)
+                    {
+                        <li class="invitation-summary-item invitation-summary-pending">
+                            <OpenWishIcon Name="hourglass-split" />
+                            <span><strong>@waitingCount</strong> @UiText.Get("Web.Waiting")</span>
+                        </li>
+                    }
+                    @if (declinedCount > 0)
+                    {
+                        <li class="invitation-summary-item invitation-summary-declined">
+                            <OpenWishIcon Name="x-circle" />
+                            <span><strong>@declinedCount</strong> @UiText.Get("Web.Declined")</span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+
+        @if (IsOwner && !NamesDrawn)
+        {
+            <div class="invite-composer" aria-busy="@(_isSending ? "true" : "false")">
+                <div class="invite-mode-tabs" role="tablist" aria-label="@UiText.Get("Web.HowToInvite")">
+                    <button class="invite-mode-tab @(_inviteMode == "email" ? "active" : "")"
+                            id="event-invite-email-tab"
+                            role="tab"
+                            aria-selected="@(_inviteMode == "email")"
+                            aria-controls="event-invite-email-panel"
+                            disabled="@ComposerDisabled"
+                            @onclick="SetInviteModeEmailAsync"
+                            type="button">
+                        <OpenWishIcon Name="envelope" />
+                        <span>@UiText.Get("Web.ByEmail")</span>
+                    </button>
+                    <button class="invite-mode-tab @(_inviteMode == "friends" ? "active" : "")"
+                            id="event-invite-friends-tab"
+                            role="tab"
+                            aria-selected="@(_inviteMode == "friends")"
+                            aria-controls="event-invite-friends-panel"
+                            disabled="@ComposerDisabled"
+                            @onclick="SetInviteModeFriendsAsync"
+                            type="button">
+                        <OpenWishIcon Name="people" />
+                        <span>@UiText.Get("Web.FromFriends")</span>
+                    </button>
+                </div>
+
+                <div id="event-invite-email-panel" role="tabpanel"
+                     aria-labelledby="event-invite-email-tab" hidden="@(_inviteMode != "email")">
+                    <label for="emailInput" class="form-label">@UiText.Get("Web.EmailAddresses")</label>
+                    <textarea class="form-control" id="emailInput" rows="3"
+                              @bind="_emailsToInvite"
+                              @bind:event="oninput"
+                              disabled="@_isSending"
+                              aria-describedby="emailInputHelp"
+                              placeholder="alex@example.com, jordan@example.com"></textarea>
+                    <div id="emailInputHelp" class="form-text">
+                        @UiText.Get("Web.PasteAsManyAddressesAsYouNeedSeparatedByCommasSemicolonsOr")
+                    </div>
+                </div>
+                <div id="event-invite-friends-panel" role="tabpanel"
+                     aria-labelledby="event-invite-friends-tab" hidden="@(_inviteMode != "friends")">
+                    @if (_friends == null || _pendingFriendInvites == null)
+                    {
+                        @if (!string.IsNullOrWhiteSpace(_friendsLoadError))
+                        {
+                            <div class="alert alert-danger" role="alert">
+                                <p class="mb-2">@_friendsLoadError</p>
+                                <button type="button" class="btn btn-outline-danger" disabled="@ComposerDisabled" @onclick="RetryFriendsAsync">
+                                    @UiText.Get("Web.TryAgain")
+                                </button>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted d-flex align-items-center gap-2 mb-0" role="status">
+                                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                <span>@UiText.Get("Web.LoadingYourFriends")</span>
+                            </p>
+                        }
+                    }
+                    else if (_friends.Count == 0 && _pendingFriendInvites.Count == 0)
+                    {
+                        <p class="text-muted mb-0">@UiText.Get("Web.YouDontHaveAnyFriendsOrPendingInvitesYetInvitePeopleBy")</p>
+                    }
+                    else
+                    {
+                        @if (_circles.Count > 0)
+                        {
+                            <div class="circle-picker mb-3" data-testid="invite-circles">
+                                <span class="form-label d-block" id="event-invite-circles-label">@UiText.Get("Web.InviteAWholeCircle")</span>
+                                <div class="d-flex flex-wrap gap-2" role="group" aria-labelledby="event-invite-circles-label">
+                                    @foreach (var circle in _circles)
+                                    {
+                                        var invitable = InvitableCircleMembers(circle).Count;
+                                        <button type="button" class="btn btn-outline-primary btn-sm circle-pick"
+                                                disabled="@(_isSending || invitable == 0)"
+                                                @onclick="() => SelectCircle(circle)">
+                                            <OpenWishIcon Name="people-fill" /> @circle.Name (@(invitable == 0 ? UiText.Get("Invitations.CircleAllInvited") : invitable == circle.Members.Count ? invitable.ToString() : UiText.Get("Invitations.CircleNotInvited", invitable, circle.Members.Count)))
+                                        </button>
+                                    }
+                                </div>
+                                @if (_circleSelectionMessage is not null)
+                                {
+                                    <p class="form-text mb-0" role="status" aria-live="polite" data-testid="invite-circle-status">@_circleSelectionMessage</p>
+                                }
+                            </div>
+                        }
+                        <label for="event-invite-friend-search" class="form-label">@UiText.Get("Web.SelectFriendsOrPendingInvites")</label>
+                        <input class="form-control form-control-sm mb-2"
+                               id="event-invite-friend-search"
+                               type="search"
+                               placeholder="@UiText.Get("Web.SearchFriends")"
+                               disabled="@_isSending"
+                               @bind="_friendSearchTerm"
+                               @bind:event="oninput" />
+                        var filteredFriends = FilteredFriends.ToList();
+                        var filteredPendingInvites = FilteredPendingInvites.ToList();
+                        @if (filteredFriends.Any() || filteredPendingInvites.Any())
+                        {
+                            <div class="friend-list border rounded overflow-auto">
+                                @foreach (var friend in filteredFriends)
+                                {
+                                    var isFriendSelected = _selectedFriendIds.Contains(friend.Id);
+                                    var alreadyInvited = IsAlreadyInvited(friend);
+                                    <label class="friend-option border-bottom" for="friend-@friend.Id">
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               id="friend-@friend.Id"
+                                               checked="@isFriendSelected"
+                                               disabled="@(_isSending || alreadyInvited)"
+                                               @onchange="args => ToggleFriendSelection(friend.Id, IsChecked(args.Value))" />
+                                        <div class="friend-option__content">
+                                            <span>@(friend.UserName ?? friend.Email ?? UiText.Get("Web.UnnamedFriend"))</span>
+                                            @if (alreadyInvited)
+                                            {
+                                                <small class="text-muted">@UiText.Get("Web.AlreadyInvited")</small>
+                                            }
+                                            else if (!string.IsNullOrWhiteSpace(friend.Email))
+                                            {
+                                                <small class="text-muted">@friend.Email</small>
+                                            }
+                                        </div>
+                                    </label>
+                                }
+                                @foreach (var pendingInvite in filteredPendingInvites)
+                                {
+                                    var isPendingInviteSelected = _selectedPendingInviteEmails.Contains(pendingInvite.Email);
+                                    <label class="friend-option border-bottom" for="pending-@pendingInvite.PublicId">
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               id="pending-@pendingInvite.PublicId"
+                                               checked="@isPendingInviteSelected"
+                                               disabled="@_isSending"
+                                               @onchange="args => TogglePendingInviteSelection(pendingInvite.Email, IsChecked(args.Value))" />
+                                        <div class="friend-option__content">
+                                            <span>@pendingInvite.Email</span>
+                                            <small class="text-muted"><OpenWishIcon Name="clock-history" /> @UiText.Get("Web.HasntJoinedOpenWishYet")</small>
+                                        </div>
+                                    </label>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-0">@UiText.Get("Web.NoFriendsMatchYourSearch")</p>
+                        }
+                    }
+                </div>
+
+                <div class="invite-composer-actions">
+                    <button type="button" class="btn btn-primary invite-send-button" @onclick="HandleSendInvitation" disabled="@(DisableSendButton || !RendererInfo.IsInteractive)">
+                        @if (_isSending)
+                        {
+                            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                            <span>@UiText.Get("Web.Sending")</span>
+                        }
+                        else
+                        {
+                            <OpenWishIcon Name="send" />
+                            <span>@SendButtonLabel</span>
+                        }
+                    </button>
+                    <span class="invite-validation" aria-live="polite">
+                        @if (!_isSending && _inviteMode == "email" && EmailAddressTokens.Count > ParsedEmailAddresses.Count)
+                        {
+                            <OpenWishIcon Name="exclamation-circle" />
+                            <span>@UiText.Plural("Invitations.InvalidAddresses", EmailAddressTokens.Count - ParsedEmailAddresses.Count)</span>
+                        }
+                    </span>
+                </div>
+
+                @if (_isSending && _sendTotal > 0)
+                {
+                    <div class="invite-progress" data-testid="invite-progress">
+                        <div class="invite-progress-label" role="status" aria-live="polite">
+                            <span>@UiText.Get("Invitations.SendingProgress", Math.Min(_sendCompleted + 1, _sendTotal), _sendTotal)</span>
+                            @if (!string.IsNullOrEmpty(_sendCurrent))
+                            {
+                                <span class="invite-progress-current">@_sendCurrent</span>
+                            }
+                        </div>
+                        <div class="progress" role="progressbar" aria-label="@UiText.Get("Web.InvitationsSent")"
+                             aria-valuemin="0" aria-valuemax="@_sendTotal" aria-valuenow="@_sendCompleted">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" style="width: @SendProgressPercent%"></div>
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(_errorMessage))
+                {
+                    <div class="alert alert-danger mt-3 mb-0" role="alert">@_errorMessage</div>
+                }
+                @if (!string.IsNullOrEmpty(_successMessage))
+                {
+                    <div class="alert alert-success mt-3 mb-0" role="status" aria-live="polite">@_successMessage</div>
+                }
+            </div>
+        }
+        else if (IsOwner && NamesDrawn)
+        {
+            <p class="invite-locked small text-muted">
+                <OpenWishIcon Name="lock" /> @UiText.Get("Web.NamesAreDrawnSoTheGroupIsLockedResetTheDrawTo")
+            </p>
+        }
+
+        @if (IsOwner && !NamesDrawn && _invitations.Any(i => HasStatus(i, "Pending")))
+        {
+            <p class="invite-hint small">
+                <OpenWishIcon Name="info-circle" />
+                <span>@UiText.Get("Web.OnlyAcceptedPeopleAreIncludedInTheDrawIfSomeoneWontGet") <strong>@UiText.Get("Web.MarkAsAccepted")</strong> @UiText.Get("Web.ToAddThemYourself")</span>
+            </p>
+        }
+
+        @if (!string.IsNullOrEmpty(_inlineErrorMessage))
+        {
+            <div class="alert alert-danger" role="alert">
+                @_inlineErrorMessage
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(_inlineSuccessMessage))
+        {
+            <div class="alert alert-success" role="status" aria-live="polite">
+                @_inlineSuccessMessage
+            </div>
+        }
+
+        @if (_isLoading)
+        {
+            <div class="text-center py-3">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">@UiText.Get("Web.LoadingInvitations")</span>
+                </div>
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(_loadErrorMessage))
+        {
+            <div class="alert alert-danger" role="alert">
+                <p class="mb-2">@_loadErrorMessage</p>
+                <button type="button" class="btn btn-outline-danger" @onclick="LoadInvitations">
+                    @UiText.Get("Web.TryAgain")
+                </button>
+            </div>
+        }
+        else if (_invitations.Any())
+        {
+            <div class="invitation-filters mb-3" role="group" aria-label="@UiText.Get("Web.FilterInvitationsByStatus")">
+                <button type="button" class="invitation-filter @(_filter == "All" ? "active" : string.Empty)"
+                        aria-pressed="@(_filter == "All")"
+                        aria-controls="event-invitations-list"
+                        disabled="@(!RendererInfo.IsInteractive)"
+                        @onclick="@(() => _filter = "All")">
+                    <span>@UiText.Get("Web.All")</span> <span class="invitation-filter-count">@_invitations.Count()</span>
+                </button>
+                <button type="button" class="invitation-filter @(_filter == "Pending" ? "active" : string.Empty)"
+                        aria-pressed="@(_filter == "Pending")"
+                        aria-controls="event-invitations-list"
+                        disabled="@(!RendererInfo.IsInteractive)"
+                        @onclick="@(() => _filter = "Pending")">
+                    <span>@UiText.Get("Web.Waiting2")</span> <span class="invitation-filter-count">@_invitations.Count(i => HasStatus(i, "Pending"))</span>
+                </button>
+                <button type="button" class="invitation-filter @(_filter == "Accepted" ? "active" : string.Empty)"
+                        aria-pressed="@(_filter == "Accepted")"
+                        aria-controls="event-invitations-list"
+                        disabled="@(!RendererInfo.IsInteractive)"
+                        @onclick="@(() => _filter = "Accepted")">
+                    <span>@UiText.Get("Web.Accepted2")</span> <span class="invitation-filter-count">@_invitations.Count(IsAccepted)</span>
+                </button>
+                <button type="button" class="invitation-filter @(_filter == "Rejected" ? "active" : string.Empty)"
+                        aria-pressed="@(_filter == "Rejected")"
+                        aria-controls="event-invitations-list"
+                        disabled="@(!RendererInfo.IsInteractive)"
+                        @onclick="@(() => _filter = "Rejected")">
+                    <span>@UiText.Get("Web.Declined2")</span> <span class="invitation-filter-count">@_invitations.Count(i => HasStatus(i, "Rejected"))</span>
+                </button>
+            </div>
+
+            <p class="visually-hidden" aria-live="polite">@FilteredInvitationCountMessage</p>
+            <div id="event-invitations-list" class="list-group invitation-list">
+                @if (!FilteredInvitations.Any())
+                {
+                    <p class="invitation-filter-empty mb-0">@UiText.Get($"Invitations.Empty.{FilterKey(_filter)}")</p>
+                }
+                @foreach (var invitation in FilteredInvitations)
+                {
+                    var displayName = GetInvitationDisplayName(invitation);
+                    var contactEmail = invitation.User?.Email ?? invitation.InviteeEmail;
+                    <div class="list-group-item invitation-row" data-status="@StatusKey(invitation.Status)">
+                        <div class="invitation-row-main">
+                            <div class="invitation-identity">
+                                <strong class="invitation-name">@displayName</strong>
+                                @if (!string.IsNullOrWhiteSpace(contactEmail) &&
+                                     !string.Equals(contactEmail, displayName, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <span class="invitation-detail">@contactEmail</span>
+                                }
+                                @if (invitation.User == null && !string.IsNullOrEmpty(invitation.InviteeEmail))
+                                {
+                                    <span class="invitation-detail">@GuestAccessStatus(invitation)</span>
+                                }
+                                <span class="invitation-detail invitation-date">@UiText.Get("Web.Invited") @invitation.InvitationDate.ToString(UiText.Get("Date.ShortDate"))</span>
+                            </div>
+                            <span class="invitation-status invitation-status-@StatusKey(invitation.Status)">
+                                <OpenWishIcon Name="@StatusIcon(invitation.Status)" />
+                                <span>@StatusLabel(invitation.Status)</span>
+                            </span>
+                        </div>
+                        @if (IsOwner && (AllowGuests || invitation.GuestDisplayName is not null || HasStatus(invitation, "Rejected")) &&
+                            invitation.UserId is null && invitation.Status is "Pending" or "Accepted" or "Rejected")
+                        {
+                            <div class="invitation-actions">
+                                @if (CanMarkAccepted(invitation))
+                                {
+                                    @MarkAcceptedButton(invitation)
+                                }
+                                @if ((AllowGuests && !HasStatus(invitation, "Rejected")) ||
+                                     invitation.HasGuestAccess ||
+                                     !NamesDrawn)
+                                {
+                                    <details class="invitation-actions-disclosure">
+                                        <summary aria-label="@(UiText.Get("Web.MoreActionsFor", GetInvitationDisplayName(invitation)))">@UiText.Get("Web.MoreActions")</summary>
+                                        <div class="invitation-actions-menu">
+                                            @if (AllowGuests && !HasStatus(invitation, "Rejected"))
+                                            {
+                                                <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                        disabled="@ActionsDisabled"
+                                                        @onclick="() => HandleGuestAccess(invitation, false)">
+                                                    <OpenWishIcon Name="send" />
+                                                    <span>@(IsProcessingGuest(invitation, "guest-send") ? "Sending..." : UiText.Get("Web.ResendPrivateAccess"))</span>
+                                                </button>
+                                            }
+                                            @if (invitation.HasGuestAccess)
+                                            {
+                                                <button type="button" class="btn btn-outline-danger btn-sm"
+                                                        id="@($"revoke-guest-{invitation.PublicId}")"
+                                                        disabled="@ActionsDisabled"
+                                                        @onclick="() => PromptGuestRevoke(invitation, false)">
+                                                    <OpenWishIcon Name="lock" />
+                                                    <span>@(IsProcessingGuest(invitation, "guest-revoke") ? "Revoking..." : UiText.Get("Web.RevokePrivateAccess"))</span>
+                                                </button>
+                                            }
+                                            @if (!NamesDrawn)
+                                            {
+                                                <button type="button" class="btn btn-outline-danger btn-sm" disabled="@ActionsDisabled"
+                                                        id="@($"remove-guest-{invitation.PublicId}")"
+                                                        @onclick="() => PromptGuestRevoke(invitation, true)">
+                                                    <OpenWishIcon Name="person-dash" />
+                                                    <span>@UiText.Get("Web.RemoveGuest")</span>
+                                                </button>
+                                            }
+                                        </div>
+                                    </details>
+                                }
+                            </div>
+                        }
+                        else if (IsOwner && HasStatus(invitation, "Pending"))
+                        {
+                            <div class="invitation-actions">
+                                @if (CanMarkAccepted(invitation))
+                                {
+                                    @MarkAcceptedButton(invitation)
+                                }
+                                <details class="invitation-actions-disclosure">
+                                    <summary aria-label="@(UiText.Get("Web.MoreActionsFor", GetInvitationDisplayName(invitation)))">@UiText.Get("Web.MoreActions")</summary>
+                                    <div class="invitation-actions-menu">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                disabled="@ActionsDisabled"
+                                                @onclick="() => CopyInvitationLinkAsync(invitation)"
+                                                aria-label="@(UiText.Get("Web.CopyInvitationLinkFor", displayName))">
+                                            @if (_copiedInvitationId == invitation.PublicId)
+                                            {
+                                                <OpenWishIcon Name="check-lg" />
+                                                <span>@UiText.Get("Web.LinkCopied")</span>
+                                            }
+                                            else
+                                            {
+                                                <OpenWishIcon Name="copy" />
+                                                <span>@UiText.Get("Web.CopyLink")</span>
+                                            }
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                disabled="@ActionsDisabled"
+                                                @onclick="() => HandleResendInvitation(invitation.PublicId)">
+                                            @if (IsProcessingInvitation(invitation.PublicId, "resend"))
+                                            {
+                                                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                                <span>@UiText.Get("Web.Resending")</span>
+                                            }
+                                            else
+                                            {
+                                                <OpenWishIcon Name="arrow-repeat" />
+                                                <span>@UiText.Get("Web.ResendEmail")</span>
+                                            }
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm"
+                                                id="@($"cancel-invitation-{invitation.PublicId}")"
+                                                disabled="@ActionsDisabled"
+                                                @onclick="() => PromptCancelInvitation(invitation)">
+                                            @if (IsProcessingInvitation(invitation.PublicId, "cancel"))
+                                            {
+                                                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                                <span>@UiText.Get("Web.Canceling")</span>
+                                            }
+                                            else
+                                            {
+                                                <OpenWishIcon Name="x-lg" />
+                                                <span>@UiText.Get("Web.CancelInvitation")</span>
+                                            }
+                                        </button>
+                                    </div>
+                                </details>
+                            </div>
+                        }
+                        else if (IsOwner &&
+                                 !NamesDrawn &&
+                                 IsAccepted(invitation) &&
+                                 !string.IsNullOrEmpty(invitation.UserId))
+                        {
+                            <div class="invitation-actions">
+                                <details class="invitation-actions-disclosure">
+                                    <summary aria-label="@(UiText.Get("Web.MoreActionsFor", GetInvitationDisplayName(invitation)))">@UiText.Get("Web.MoreActions")</summary>
+                                    <div class="invitation-actions-menu">
+                                        <button type="button" class="btn btn-outline-danger btn-sm"
+                                                disabled="@ActionsDisabled"
+                                                @onclick="() => PromptRemoveParticipant(invitation)">
+                                            <OpenWishIcon Name="person-dash" />
+                                            <span>@UiText.Get("Web.RemoveFromEvent")</span>
+                                        </button>
+                                    </div>
+                                </details>
+                            </div>
+                        }
+                        else if (!IsOwner && IsCurrentUserInvitee(invitation) && HasStatus(invitation, "Pending"))
+                        {
+                            <div class="invitation-actions">
+                                <button type="button" class="btn btn-primary btn-sm"
+                                        disabled="@ActionsDisabled"
+                                        @onclick="() => HandleAcceptInvitation(invitation.PublicId)">
+                                    @if (IsProcessingInvitation(invitation.PublicId, "accept"))
+                                    {
+                                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                        <span>@UiText.Get("Web.Accepting")</span>
+                                    }
+                                    else
+                                    {
+                                        <OpenWishIcon Name="check-lg" />
+                                        <span>@UiText.Get("Web.Accept")</span>
+                                    }
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm"
+                                        disabled="@ActionsDisabled"
+                                        @onclick="() => HandleRejectInvitation(invitation.PublicId)">
+                                    @if (IsProcessingInvitation(invitation.PublicId, "reject"))
+                                    {
+                                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                        <span>@UiText.Get("Web.Declining")</span>
+                                    }
+                                    else
+                                    {
+                                        <OpenWishIcon Name="x-lg" />
+                                        <span>@UiText.Get("Web.Decline")</span>
+                                    }
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        else if (!IsOwner)
+        {
+            <p class="text-muted mb-0">@UiText.Get("Web.NoOneHasBeenInvitedYet")</p>
+        }
+        else
+        {
+            <p class="invite-empty text-muted mb-0">@UiText.Get("Web.NoOneHasBeenInvitedYetAddAFewEmailAddressesAbove")</p>
+        }
+    </div>
+</section>
+
+<Dialog @ref="_cancelInvitationDialog" Title="@UiText.Get("Web.CancelInvitation2")"
+        DescriptionId="cancel-invitation-description"
+        ReturnFocusElementId="@(_invitationPendingCancel is null ? null : $"cancel-invitation-{_invitationPendingCancel.PublicId}")"
+        CanClose="@(!IsInvitationActionBusy)">
+    <p id="cancel-invitation-description">
+        <strong>@(_invitationPendingCancel is null ? UiText.Get("Web.ThisPerson") : GetInvitationDisplayName(_invitationPendingCancel))</strong>
+        @UiText.Get("Web.WontBeAbleToJoinWithTheirCurrentLinkYouCanInvite")
+    </p>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-secondary" data-dialog-initial-focus disabled="@IsInvitationActionBusy"
+                @onclick="CloseCancelInvitation">@UiText.Get("Web.KeepInvitation")</button>
+        <button type="button" class="btn btn-danger" disabled="@IsInvitationActionBusy" @onclick="ConfirmCancelInvitation">
+            @if (_invitationPendingCancel is not null && IsProcessingInvitation(_invitationPendingCancel.PublicId, "cancel"))
+            {
+                <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                <span>@UiText.Get("Web.Canceling")</span>
+            }
+            else
+            {
+                <span>@UiText.Get("Web.CancelInvitation")</span>
+            }
+        </button>
+    </div>
+</Dialog>
+
+<Dialog @ref="_guestRevokeDialog" Title="@(_removeGuest ? UiText.Get("Web.RemoveGuest2") : UiText.Get("Web.RevokePrivateGuestAccess"))"
+        DescriptionId="guest-revoke-description" ReturnFocusElementId="@(_guestPendingRevoke is null ? null : $"{(_removeGuest ? "remove" : "revoke")}-guest-{_guestPendingRevoke.PublicId}")"
+        CanClose="@(!IsInvitationActionBusy)">
+    <p id="guest-revoke-description">@UiText.Get("Web.ThisStopsThePrivateLinkAndAccessOnEveryDeviceFor") <strong>@(_guestPendingRevoke?.GuestDisplayName ?? _guestPendingRevoke?.InviteeEmail)</strong>. @(_removeGuest ? UiText.Get("Web.TheyWillNoLongerBeIncludedInTheDraw") : UiText.Get("Web.TheirPlaceInTheDrawIsUnchanged"))</p>
+    <p class="text-muted">@(_removeGuest ? UiText.Get("Web.SendANewInvitationIfYouWantThemToJoinAgain") : UiText.Get("Web.ResendPrivateAccessToRestoreItWithAFreshLink"))</p>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-secondary" data-dialog-initial-focus disabled="@IsInvitationActionBusy"
+                @onclick="CloseGuestRevoke">@(_removeGuest ? UiText.Get("Web.KeepGuest") : UiText.Get("Web.KeepPrivateAccess"))</button>
+        <button type="button" class="btn btn-danger" disabled="@IsInvitationActionBusy" @onclick="ConfirmGuestRevoke">
+            @(IsInvitationActionBusy ? (_removeGuest ? "Removing..." : "Revoking...") : (_removeGuest ? UiText.Get("Web.RemoveGuest") : UiText.Get("Web.RevokePrivateAccess")))
+        </button>
+    </div>
+</Dialog>
+
+@if (_showRemoveConfirmation && _invitationPendingRemoval != null)
+{
+    <div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" aria-busy="@(_isRemovingParticipant ? "true" : "false")"
+         aria-labelledby="remove-participant-dialog-title" aria-describedby="remove-participant-dialog-description">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 id="remove-participant-dialog-title" class="modal-title">@UiText.Get("Web.RemoveParticipant")</h5>
+                    <button type="button" class="btn-close" aria-label="@UiText.Get("Web.CloseRemovalConfirmation")"
+                            @onclick="CancelRemoveParticipant" disabled="@_isRemovingParticipant"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="remove-participant-dialog-description">
+                        @UiText.Get("Web.AreYouSureYouWantToRemove")
+                        <strong>@GetInvitationDisplayName(_invitationPendingRemoval)</strong>
+                        @UiText.Get("Web.FromThisEvent")
+                    </p>
+                    <p class="text-muted mb-0">
+                        @UiText.Get("Web.TheyWillLoseAccessToEventDetailsAndAnyAttachedWishlists")
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" @onclick="CancelRemoveParticipant" disabled="@_isRemovingParticipant">
+                        @UiText.Get("Web.Cancel")
+                    </button>
+                    <button type="button" class="btn btn-danger" @onclick="HandleRemoveParticipantAsync" disabled="@_isRemovingParticipant">
+                        @if (_isRemovingParticipant)
+                        {
+                            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                            @("Removing...")
+                        }
+                        else
+                        {
+                            <OpenWishIcon Name="person-dash" /> @(textContent: "Remove")
+                        }
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<Dialog @ref="_markAcceptedDialog" Title="@UiText.Get("Web.MarkAsAccepted")"
+        DescriptionId="mark-accepted-description"
+        ReturnFocusElementId="@(_invitationPendingAccept is null ? null : $"mark-accepted-{_invitationPendingAccept.PublicId}")"
+        CanClose="@(!_isMarkingAccepted)">
+    @if (_invitationPendingAccept is { } pendingAccept)
+    {
+        <form @onsubmit="ConfirmMarkAcceptedAsync" @onsubmit:preventDefault aria-busy="@(_isMarkingAccepted ? "true" : "false")">
+            <p id="mark-accepted-description">
+                @UiText.Get("Web.Add") <strong>@GetInvitationDisplayName(pendingAccept)</strong> @UiText.Get("Web.ToThisEventAsIfTheyAcceptedTheyllBeIncludedWhenYou")@(pendingAccept.UserId is null ? UiText.Get("Web.AndWillGetTheirMatchByEmail") : UiText.Get("Web.AndWillSeeTheEventInOpenWish")).
+            </p>
+            @if (pendingAccept.UserId is null)
+            {
+                <div class="mb-3">
+                    <label for="mark-accepted-name" class="form-label">@UiText.Get("Web.NameToShowTheGroup")</label>
+                    <input id="mark-accepted-name" class="form-control" maxlength="80" autocomplete="off"
+                           data-dialog-initial-focus
+                           disabled="@_isMarkingAccepted"
+                           aria-describedby="mark-accepted-name-help"
+                           @bind="_markAcceptedName" @bind:event="oninput" />
+                    <div id="mark-accepted-name-help" class="form-text">@UiText.Get("Web.GuestDisplayNameHelp")</div>
+                </div>
+            }
+            @if (!string.IsNullOrEmpty(_markAcceptedError))
+            {
+                <div class="alert alert-danger" role="alert">@_markAcceptedError</div>
+            }
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-secondary" disabled="@_isMarkingAccepted"
+                        data-dialog-initial-focus="@(pendingAccept.UserId is null ? null : "true")"
+                        @onclick="CloseMarkAcceptedAsync">@UiText.Get("Web.Cancel")</button>
+                <button type="submit" class="btn btn-primary" disabled="@(_isMarkingAccepted || (pendingAccept.UserId is null && string.IsNullOrWhiteSpace(_markAcceptedName)))">
+                    @if (_isMarkingAccepted)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                        <span>@UiText.Get("Web.AddingToEvent")</span>
+                    }
+                    else
+                    {
+                        <OpenWishIcon Name="person-check" Class="me-1" />
+                        <span>@UiText.Get("Web.MarkAsAccepted")</span>
+                    }
+                </button>
+            </div>
+        </form>
+    }
+</Dialog>
+
+@code {
+    private RenderFragment MarkAcceptedButton(EventUserModel invitation) => __builder =>
+    {
+        <button type="button" class="btn btn-outline-primary btn-sm invitation-mark-accepted"
+                id="@($"mark-accepted-{invitation.PublicId}")"
+                disabled="@ActionsDisabled"
+                aria-label="@(UiText.Get("Web.MarkAsAccepted2", GetInvitationDisplayName(invitation)))"
+                @onclick="() => PromptMarkAccepted(invitation)">
+            <OpenWishIcon Name="person-check" />
+            <span>@UiText.Get("Web.MarkAsAccepted")</span>
+        </button>
+    };
+}

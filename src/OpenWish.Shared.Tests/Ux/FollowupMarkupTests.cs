@@ -8,7 +8,7 @@ public class FollowupMarkupTests
     public void Dialogs_FocusTheHeadingInsteadOfATextFieldOnTouchScreens()
     {
         var script = Normalize(ReadComponent("OpenWish.Web", "wwwroot", "app.js"));
-        var modal = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistItemModal.razor");
+        var modal = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistItemModal.razor");
 
         Assert.Contains("window.matchMedia(\"(pointer: coarse)\")", script, StringComparison.Ordinal);
         Assert.Contains("window.openWishFocusDialogField = ", script, StringComparison.Ordinal);
@@ -20,7 +20,7 @@ public class FollowupMarkupTests
     [Fact]
     public void WishlistDeleteDialog_OnlyOpensWithANamedTitle()
     {
-        var dialog = ReadComponent("OpenWish.Web.Client", "Components", "Wishlist", "WishlistDeleteDialog.razor");
+        var dialog = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistDeleteDialog.razor");
 
         Assert.DoesNotContain("public void Show(", dialog, StringComparison.Ordinal);
         Assert.Contains("ArgumentException.ThrowIfNullOrWhiteSpace(title);", dialog, StringComparison.Ordinal);
@@ -34,8 +34,8 @@ public class FollowupMarkupTests
     [InlineData("Events", "NewEvent.razor")]
     public void PageHeaderBackLinks_AreCompactOnPhones(string folder, string page)
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", folder, page);
-        var styles = Normalize(ReadComponent("OpenWish.Web.Client", "Components", "Shared", "PageHeader.razor.css"));
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", folder, page);
+        var styles = Normalize(ReadComponent("OpenWish.Web.UI", "Components", "Shared", "PageHeader.razor.css"));
 
         Assert.Contains("page-header-back", markup, StringComparison.Ordinal);
         var phone = styles[styles.IndexOf("@media (max-width: 767.98px)", StringComparison.Ordinal)..];
@@ -45,8 +45,8 @@ public class FollowupMarkupTests
     [Fact]
     public void EventParticipants_UseQuietBadges()
     {
-        var manage = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "ManageEvent.razor");
-        var manager = Normalize(ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventWishlistManager.razor.css"));
+        var manage = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "ManageEvent.razor");
+        var manager = Normalize(ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventWishlistManager.razor.css"));
 
         Assert.Contains("@if (ShouldShowRole(participant))", manage, StringComparison.Ordinal);
         Assert.DoesNotContain("--color-info", manager[manager.IndexOf(".event-participant-badge-you {", StringComparison.Ordinal)..][..120], StringComparison.Ordinal);
@@ -55,8 +55,8 @@ public class FollowupMarkupTests
     [Fact]
     public void NewEventSidePanel_StacksBelowTheFormOnTablets()
     {
-        var page = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "NewEvent.razor");
-        var styles = Normalize(ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "NewEvent.razor.css"));
+        var page = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "NewEvent.razor");
+        var styles = Normalize(ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "NewEvent.razor.css"));
 
         Assert.Contains("col-lg-8", page, StringComparison.Ordinal);
         Assert.DoesNotContain("col-md-4", page, StringComparison.Ordinal);
@@ -75,7 +75,7 @@ public class FollowupMarkupTests
     public void StickyElements_RestBelowTheShellHeader()
     {
         var layout = Normalize(ReadComponent("OpenWish.Web", "Components", "Layout", "MainLayout.razor.css"));
-        var details = Normalize(ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css"));
+        var details = Normalize(ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor.css"));
 
         Assert.Contains("--shell-sticky-top: calc(var(--shell-header-height) + 0.75rem);", layout, StringComparison.Ordinal);
         var banner = details[details.IndexOf(".feedback-banner {", StringComparison.Ordinal)..];
@@ -85,7 +85,7 @@ public class FollowupMarkupTests
     [Fact]
     public void EmptyWishlist_OffersOneAddActionWithoutIdleControls()
     {
-        var details = Normalize(ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Wishlists", "WishlistDetails.razor"));
+        var details = Normalize(ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor"));
         var emptyState = details[details.IndexOf("<h2>No ideas in this wishlist yet</h2>", StringComparison.Ordinal)..];
 
         Assert.DoesNotContain("ShowAddItemModal", emptyState[..emptyState.IndexOf("else", StringComparison.Ordinal)], StringComparison.Ordinal);

@@ -1,0 +1,481 @@
+@page "/events/{EventId}/accept-invite"
+@attribute [AllowAnonymous]
+
+@using OpenWish.Shared.Models
+@using OpenWish.Shared.Services
+@using OpenWish.Web.UI.Components.Shared
+
+@inject IEventService EventService
+@inject IEventInvitationService EventInvitationService
+@inject IUserContextService UserContextService
+@inject ILogger<AcceptInvite> Logger
+@inject IJSRuntime JS
+@rendermode InteractiveServer
+
+<PageTitle>@UiText.Get("Web.EventInvitation")</PageTitle>
+
+<div class="accept-invite-page">
+    <section class="accept-invite" aria-labelledby="accept-invite-title">
+        <div class="accept-invite-mark" aria-hidden="true">
+            <OpenWishIcon Name="gift" />
+        </div>
+        <h1 id="accept-invite-title" class="accept-invite-title">@UiText.Get("Web.YoureAlmostIn")</h1>
+
+        @if (_isLoading)
+        {
+            <div class="accept-invite-loading">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">@UiText.Get("Web.LoadingInvitation")</span>
+                </div>
+            </div>
+        }
+        else
+        {
+            if (!string.IsNullOrEmpty(_errorMessage))
+            {
+                <div class="alert alert-danger" role="alert">
+                    @_errorMessage
+                    @if (_canRetry)
+                    {
+                        <button class="btn btn-outline-danger d-block mt-2" type="button" disabled="@_isLoading" @onclick="OnParametersSetAsync">@UiText.Get("Web.TryAgain")</button>
+                    }
+                </div>
+            }
+
+            @if (string.IsNullOrWhiteSpace(InviteEmail))
+            {
+                <div class="alert alert-warning" role="alert">
+                    @UiText.Get("Web.ThisInvitationLinkIsMissingTheEmailIdentifierWeNeedToMatch")
+                </div>
+            }
+            else if (!_isAuthenticated)
+            {
+                @if (_guestAccessToken is null)
+                {
+                    <p class="accept-invite-lead">
+                        @UiText.Get("Web.SignInOrCreateAnAccountWith") <strong class="accept-invite-email">@InviteEmail</strong> @UiText.Get("Web.ToAcceptYourInvitation")
+                    </p>
+                    <p class="accept-invite-muted">@UiText.Get("Web.WellBringYouStraightBackHereYouDontNeedToAddFriends")</p>
+                }
+                else
+                {
+                    <p class="accept-invite-lead accept-invite-email">@UiText.Get("Invite.JoinWithAccount", InviteEmail)</p>
+                    <p class="accept-invite-muted">@UiText.Get("Web.AnAccountLetsYouShareYourOwnWishlistAndKeepYourEvents")</p>
+                }
+                <div class="accept-invite-actions">
+                    <a class="btn btn-primary" href="@BuildIdentityUrl("Account/Register")" data-enhance-nav="false">
+                        @UiText.Get("Web.CreateAccount")
+                    </a>
+                    <a class="btn btn-outline-primary" href="@BuildIdentityUrl("Account/Login")" data-enhance-nav="false">
+                        @UiText.Get("Web.SignIn")
+                    </a>
+                </div>
+                @if (_guestAccessToken is not null)
+                {
+                    <div class="accept-invite-alt" data-testid="continue-without-account">
+                        <p class="accept-invite-muted mb-2">@UiText.Get("Web.RatherNotMakeAnAccountYouCanStillAcceptAndSeeYour")</p>
+                        <a class="btn btn-outline-secondary" href="/guest#access=@_guestAccessToken" data-enhance-nav="false">
+                            @UiText.Get("Web.ContinueWithoutAnAccount")
+                        </a>
+                    </div>
+                }
+            }
+            else if (_invitation == null)
+            {
+                @if (string.IsNullOrEmpty(_errorMessage))
+                {
+                    <div class="alert alert-warning" role="alert">
+                        @UiText.Get("Web.WeCouldntFindAPendingInvitationFor") <strong class="accept-invite-email">@InviteEmail</strong>.
+                        @UiText.Get("Web.SignInWithInvitedEmail")
+                    </div>
+                }
+                <div class="accept-invite-actions" data-testid="invitation-recovery">
+                    <a class="btn btn-primary" href="@BuildIdentityUrl("Account/Login")" data-enhance-nav="false" data-testid="invitation-switch-account">
+                        @UiText.Get("Web.SignInWithADifferentAccount")
+                    </a>
+                    <a class="btn btn-outline-secondary" href="/events">@UiText.Get("Web.BackToEvents")</a>
+                </div>
+            }
+            else
+            {
+                @if (_event != null)
+                {
+                    <div class="accept-invite-event">
+                        <h2 class="accept-invite-event-name">@_event.Name</h2>
+                        @if (!string.IsNullOrWhiteSpace(_event.Description))
+                        {
+                            <p class="accept-invite-muted mb-0">@_event.Description</p>
+                        }
+                        <ul class="accept-invite-facts" aria-label="@UiText.Get("Web.EventDetails")">
+                            <li>
+                                <OpenWishIcon Name="calendar-event" />
+                                <span>@_event.Date.ToString(UiText.Get("Date.FullDateAndTime"))</span>
+                            </li>
+                            <li>
+                                <OpenWishIcon Name="person-circle" />
+                                <span>@UiText.Get("Web.HostedBy") @HostName</span>
+                            </li>
+                            @if (_event.Budget is { } budget)
+                            {
+                                <li>
+                                    <OpenWishIcon Name="cash" />
+                                    <span><strong>@UiText.Money(budget, _event.BudgetCurrency)</strong> @UiText.Get("Web.GiftBudget")</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                <p class="accept-invite-invited-as">
+                    <OpenWishIcon Name="envelope" />
+                    <span>@UiText.Get("Web.InvitationFor") <strong class="accept-invite-email">@InviteEmail</strong></span>
+                </p>
+
+                @switch (NormalizeStatus(_invitation.Status))
+                {
+                    case "accepted":
+                        <div class="alert alert-success" role="status" data-testid="invitation-outcome">
+                            @(_successMessage ?? AcceptedMessage)
+                        </div>
+                        <div class="accept-invite-actions">
+                            <a class="btn btn-primary" href="@($"/events/{EventId}?section=event-wishlists")" @ref="_continueLink">
+                                @UiText.Get("Web.ContinueAndAddMyWishlist")
+                            </a>
+                        </div>
+                        break;
+                    case "rejected":
+                        <div class="alert alert-warning" role="status" data-testid="invitation-outcome">
+                            @(_successMessage ?? UiText.Get("Web.YouPreviouslyDeclinedThisInvitationAskTheHostToSendANew"))
+                        </div>
+                        <div class="accept-invite-actions">
+                            <a class="btn btn-outline-secondary" href="/events">@UiText.Get("Web.BackToEvents")</a>
+                        </div>
+                        break;
+                    default:
+                        <ul class="accept-invite-reassurance" aria-label="@UiText.Get("Web.WhatHappensWhenYouAccept")">
+                            <li>
+                                <OpenWishIcon Name="check-lg" />
+                                <span>@(_event?.IsGiftExchange == false
+                                    ? UiText.Get("Web.TheHostWillSeeYoureComing")
+                                    : UiText.Get("Web.YoullBeIncludedWhenNamesAreDrawn"))</span>
+                            </li>
+                            <li>
+                                <OpenWishIcon Name="gift" />
+                                <span>@UiText.Get("Web.NextAddAFewGiftIdeasSoPeopleKnowWhatYoudLove")</span>
+                            </li>
+                        </ul>
+                        <div class="accept-invite-actions" aria-busy="@_isProcessing">
+                            <button class="btn btn-primary accept-invite-primary" @onclick="AcceptInviteAsync" disabled="@(_isProcessing || !RendererInfo.IsInteractive)">
+                                @if (_isProcessing && _processingAction == "accept")
+                                {
+                                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                                    <span>@UiText.Get("Web.AcceptingInvitation")</span>
+                                }
+                                else
+                                {
+                                    <OpenWishIcon Name="check-lg" />
+                                    <span>@UiText.Get("Web.AcceptInvite")</span>
+                                }
+                            </button>
+                            <button id="decline-event-invitation"
+                                    class="btn btn-link accept-invite-decline"
+                                    @onclick="PromptRejectInvite"
+                                    disabled="@(_isProcessing || !RendererInfo.IsInteractive)">
+                                @UiText.Get("Web.DeclineInvite")
+                            </button>
+                        </div>
+                        break;
+                }
+            }
+        }
+    </section>
+</div>
+
+<Dialog @ref="_rejectDialog"
+        Title="@UiText.Get("Web.DeclineInvitation")"
+        DescriptionId="decline-invitation-description"
+        ReturnFocusElementId="decline-event-invitation"
+        CanClose="@(!_isProcessing)"
+        OnClose="ClearRejectDialog">
+    <div class="modal-body">
+        <p id="decline-invitation-description">
+            @UiText.Get("Web.DeclineThisInvitationTheHostWillSeeThatYouDeclinedAndYou")
+        </p>
+        @if (!string.IsNullOrWhiteSpace(_rejectErrorMessage))
+        {
+            <div class="alert alert-danger mb-0" role="alert">@_rejectErrorMessage</div>
+        }
+    </div>
+    <div class="modal-footer">
+        <button type="button"
+                class="btn btn-secondary"
+                data-dialog-initial-focus
+                disabled="@_isProcessing"
+                @onclick="CloseRejectDialogAsync">
+            @UiText.Get("Web.KeepInvitation")
+        </button>
+        <button type="button"
+                class="btn btn-danger"
+                disabled="@_isProcessing"
+                @onclick="RejectInviteAsync">
+            @if (_isProcessing && _processingAction == "reject")
+            {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                <span>@UiText.Get("Web.DecliningInvitation")</span>
+            }
+            else
+            {
+                <span>@UiText.Get("Web.DeclineInvitation")</span>
+            }
+        </button>
+    </div>
+</Dialog>
+
+@code {
+    [Parameter] public string EventId { get; set; } = string.Empty;
+
+    [SupplyParameterFromQuery(Name = "email")]
+    public string? InviteEmail { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationStateTask { get; set; } = default!;
+
+    private EventModel? _event;
+    private EventUserModel? _invitation;
+    private string? _currentUserId;
+    private bool _isAuthenticated;
+    private bool _isLoading = true;
+    private bool _isProcessing;
+    private string? _processingAction;
+    private string? _errorMessage;
+    private string? _successMessage;
+    private string? _rejectErrorMessage;
+    private Dialog _rejectDialog = default!;
+    private ElementReference _continueLink;
+    private bool _focusContinue;
+    private bool _canRetry;
+    private string? _guestAccessToken;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            try
+            {
+                _guestAccessToken = await JS.InvokeAsync<string?>("openWishGuestAccessToken");
+            }
+            catch (JSException)
+            {
+                _guestAccessToken = null;
+            }
+            if (_guestAccessToken is not null)
+            {
+                StateHasChanged();
+            }
+        }
+
+        if (_focusContinue)
+        {
+            _focusContinue = false;
+            await _continueLink.FocusAsync();
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+        _successMessage = null;
+        _invitation = null;
+        _event = null;
+        _canRetry = false;
+
+        var authState = await AuthenticationStateTask;
+        _isAuthenticated = authState.User.Identity?.IsAuthenticated ?? false;
+
+        if (!_isAuthenticated)
+        {
+            _isLoading = false;
+            return;
+        }
+
+        _currentUserId = await UserContextService.GetUserIdAsync();
+        if (string.IsNullOrEmpty(_currentUserId))
+        {
+            _errorMessage = UiText.Get("Web.WeCouldntDetermineYourAccountPleaseSignInAgain");
+            _isLoading = false;
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(InviteEmail))
+        {
+            try
+            {
+                _invitation = await EventInvitationService.ClaimEventInvitationByEmailAsync(EventId, _currentUserId, InviteEmail);
+            }
+            catch (InvalidOperationException ex)
+            {
+                Logger.LogWarning(ex, "Unable to claim invitation for event {EventId}", EventId);
+                _errorMessage = UiText.Get("Web.WeCouldntMatchThisInvitationToYourAccountCheckTheInvitedEmail");
+            }
+            catch (ArgumentException ex)
+            {
+                Logger.LogWarning(ex, "Invalid invitation claim for event {EventId}", EventId);
+                _errorMessage = UiText.Get("Web.ThisInvitationLinkIsntValidOpenTheLatestLinkFromYourInvitation");
+            }
+            catch (KeyNotFoundException ex)
+            {
+                Logger.LogWarning(ex, "Invitation event {EventId} is no longer available", EventId);
+                _errorMessage = UiText.Get("Web.ThisEventIsNoLongerAvailableAskTheHostForANew");
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError(ex, "Unable to load invitation for event {EventId}", EventId);
+                _errorMessage = UiText.Get("Web.WeCouldntLoadYourInvitationCheckYourConnectionAndTryAgain");
+                _canRetry = true;
+            }
+        }
+
+        try
+        {
+            if (_invitation is not null)
+            {
+                _event = await EventService.GetEventByPublicIdAsync(EventId, _currentUserId);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to load invitation event details for {EventId}", EventId);
+            _errorMessage ??= UiText.Get("Web.WeCouldntLoadTheEventDetailsCheckYourConnectionAndTryAgain");
+            _canRetry = true;
+        }
+
+        _isLoading = false;
+    }
+
+    private string HostName =>
+        !string.IsNullOrWhiteSpace(_event?.CreatedBy?.UserName) ? _event.CreatedBy.UserName
+        : !string.IsNullOrWhiteSpace(_event?.CreatedBy?.Email) ? _event.CreatedBy.Email
+        : UiText.Get("Web.AFriend");
+
+    private string AcceptedMessage => _event?.IsGiftExchange == false
+        ? UiText.Get("Web.YourePartOfThisEventAddAFewGiftIdeasAndYoure")
+        : UiText.Get("Web.YourePartOfTheGiftExchangeAddAFewGiftIdeasAnd");
+
+    private async Task AcceptInviteAsync()
+    {
+        if (_isProcessing || _invitation == null || string.IsNullOrEmpty(_currentUserId))
+        {
+            return;
+        }
+
+        _isProcessing = true;
+        _processingAction = "accept";
+        _errorMessage = null;
+        _successMessage = null;
+
+        try
+        {
+            var accepted = await EventInvitationService.AcceptEventInvitationByPublicIdAsync(_invitation.PublicId, _currentUserId);
+            if (accepted)
+            {
+                _invitation.Status = "Accepted";
+                _invitation.IsAccepted = true;
+                _focusContinue = true;
+                _successMessage = _event?.IsGiftExchange == false
+                    ? UiText.Get("Web.YoureInContinueToTheEventAndAddAFewGiftIdeas")
+                    : UiText.Get("Web.YoureInContinueToTheEventAndAddAFewGiftIdeas2");
+            }
+            else
+            {
+                _errorMessage = UiText.Get("Web.WeCouldntAcceptTheInvitationPleaseTryAgain");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to accept invitation {InvitationPublicId} for event {EventId}", _invitation.PublicId, EventId);
+            _errorMessage = UiText.Get("Web.WeCouldntAcceptTheInvitationCheckYourConnectionAndTryAgain");
+        }
+        finally
+        {
+            _isProcessing = false;
+            _processingAction = null;
+        }
+    }
+
+    private async Task RejectInviteAsync()
+    {
+        if (_isProcessing || _invitation == null || string.IsNullOrEmpty(_currentUserId))
+        {
+            return;
+        }
+
+        _isProcessing = true;
+        _processingAction = "reject";
+        _errorMessage = null;
+        _successMessage = null;
+        _rejectErrorMessage = null;
+
+        try
+        {
+            var rejected = await EventInvitationService.RejectEventInvitationByPublicIdAsync(_invitation.PublicId, _currentUserId);
+            if (rejected)
+            {
+                _invitation.Status = "Rejected";
+                _invitation.IsAccepted = false;
+                _successMessage = UiText.Get("Web.NoWorriesWeveLetTheHostKnow");
+                await _rejectDialog.CloseAsync();
+            }
+            else
+            {
+                _rejectErrorMessage = UiText.Get("Web.WeCouldntDeclineTheInvitationPleaseTryAgain");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to decline invitation {InvitationPublicId} for event {EventId}", _invitation.PublicId, EventId);
+            _rejectErrorMessage = UiText.Get("Web.WeCouldntDeclineTheInvitationCheckYourConnectionAndTryAgain");
+        }
+        finally
+        {
+            _isProcessing = false;
+            _processingAction = null;
+        }
+    }
+
+    private void PromptRejectInvite()
+    {
+        if (_invitation is null || _isProcessing)
+        {
+            return;
+        }
+
+        _rejectErrorMessage = null;
+        _rejectDialog.Show();
+    }
+
+    private Task CloseRejectDialogAsync() => _rejectDialog.CloseAsync();
+
+    private void ClearRejectDialog() => _rejectErrorMessage = null;
+
+    private static string NormalizeStatus(string? status)
+    {
+        return string.IsNullOrWhiteSpace(status)
+            ? "pending"
+            : status.Trim().ToLowerInvariant();
+    }
+
+    private string BuildIdentityUrl(string basePath)
+    {
+        var emailQuery = string.IsNullOrWhiteSpace(InviteEmail)
+            ? string.Empty
+            : $"?email={Uri.EscapeDataString(InviteEmail)}";
+        var returnUrl = $"/events/{EventId}/accept-invite{emailQuery}";
+        var encodedReturnUrl = Uri.EscapeDataString(returnUrl);
+        var accountEmailQuery = string.IsNullOrWhiteSpace(InviteEmail)
+            ? string.Empty
+            : $"&email={Uri.EscapeDataString(InviteEmail)}";
+        var access = _guestAccessToken is null ? string.Empty : $"#access={_guestAccessToken}";
+        return $"/{basePath}?returnUrl={encodedReturnUrl}{accountEmailQuery}{access}";
+    }
+}

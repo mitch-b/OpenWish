@@ -7,7 +7,7 @@ public class EventsIndexMarkupTests
     [Fact]
     public void EventsIndex_GroupsUpcomingBeforePastEvents()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "Index.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "Index.razor");
 
         Assert.Contains(".OrderBy(evt => evt.Date)", markup, StringComparison.Ordinal);
         Assert.Contains(".OrderByDescending(evt => evt.Date)", markup, StringComparison.Ordinal);
@@ -20,7 +20,7 @@ public class EventsIndexMarkupTests
     [Fact]
     public void EventsIndex_HidesPastEventsBehindAKeyboardAccessibleTab()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "Index.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "Index.razor");
 
         Assert.Contains("role=\"tablist\"", markup, StringComparison.Ordinal);
         Assert.Equal(2, CountOccurrences(markup, "role=\"tab\""));
@@ -35,8 +35,8 @@ public class EventsIndexMarkupTests
     [Fact]
     public void EventsIndex_HasOnePrimaryNewEventAction()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "Index.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Pages", "Events", "Index.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "Index.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Events", "Index.razor.css");
 
         Assert.Contains("class=\"btn btn-primary events-new-action\"", markup, StringComparison.Ordinal);
         Assert.Contains("class=\"btn btn-outline-secondary\" data-testid=\"events-download\"", markup, StringComparison.Ordinal);
@@ -48,7 +48,7 @@ public class EventsIndexMarkupTests
     [Fact]
     public void EventCard_ShowsRoleBudgetAndPastState()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "EventCard.razor");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "EventCard.razor");
 
         Assert.Contains("<span class=\"event-role\">Organizer</span>", markup, StringComparison.Ordinal);
         Assert.Contains("Hosted by @Event.CreatedBy?.UserName", markup, StringComparison.Ordinal);
@@ -60,8 +60,8 @@ public class EventsIndexMarkupTests
     [Fact]
     public void PendingInvitations_UseLargeHydrationGuardedActions()
     {
-        var markup = ReadComponent("OpenWish.Web.Client", "Components", "Event", "PendingInvitations.razor");
-        var styles = ReadComponent("OpenWish.Web.Client", "Components", "Event", "PendingInvitations.razor.css");
+        var markup = ReadComponent("OpenWish.Web.UI", "Components", "Event", "PendingInvitations.razor");
+        var styles = ReadComponent("OpenWish.Web.UI", "Components", "Event", "PendingInvitations.razor.css");
 
         Assert.DoesNotContain("btn-group-sm", markup, StringComparison.Ordinal);
         Assert.Equal(4, CountOccurrences(markup, "disabled=\"@(!RendererInfo.IsInteractive || IsProcessing(invitation.PublicId))\""));

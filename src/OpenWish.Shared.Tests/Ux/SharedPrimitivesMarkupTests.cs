@@ -7,8 +7,8 @@ public class SharedPrimitivesMarkupTests
     [Fact]
     public void Dialog_ScrollsTallContentWithStickyFooterAndTouchSizedClose()
     {
-        var markup = Read("OpenWish.Web.Client", "Components", "Shared", "Dialog.razor");
-        var css = Read("OpenWish.Web.Client", "Components", "Shared", "Dialog.razor.css");
+        var markup = Read("OpenWish.Web.UI", "Components", "Shared", "Dialog.razor");
+        var css = Read("OpenWish.Web.UI", "Components", "Shared", "Dialog.razor.css");
 
         Assert.Contains("<OpenWishIcon Name=\"x-lg\" />", markup, StringComparison.Ordinal);
         Assert.DoesNotContain("&times;", markup, StringComparison.Ordinal);
@@ -22,8 +22,8 @@ public class SharedPrimitivesMarkupTests
     [Fact]
     public void PageHeader_LetsLongTitlesWrapBesideActions()
     {
-        var markup = Read("OpenWish.Web.Client", "Components", "Shared", "PageHeader.razor");
-        var css = Read("OpenWish.Web.Client", "Components", "Shared", "PageHeader.razor.css");
+        var markup = Read("OpenWish.Web.UI", "Components", "Shared", "PageHeader.razor");
+        var css = Read("OpenWish.Web.UI", "Components", "Shared", "PageHeader.razor.css");
 
         Assert.Contains("class=\"page-header-text\"", markup, StringComparison.Ordinal);
         Assert.Contains("min-width: 0;", css, StringComparison.Ordinal);

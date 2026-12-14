@@ -75,7 +75,7 @@ public class QuickAddMarkupTests
     }
 
     private static string ReadComponent(params string[] parts) =>
-        MarkupSource.Read(Path.Combine([FindSolutionDirectory(), "OpenWish.Web.Client", "Components", .. parts]));
+        MarkupSource.Read(Path.Combine([FindSolutionDirectory(), "OpenWish.Web.UI", "Components", .. parts]));
 
     private static string FindSolutionDirectory()
     {

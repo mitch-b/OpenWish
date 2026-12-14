@@ -46,6 +46,7 @@ public class BirthdayService(IDbContextFactory<ApplicationDbContext> contextFact
     public async Task<IReadOnlyList<UpcomingBirthdayModel>> GetUpcomingBirthdaysAsync(string userId, int withinDays = 30)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        withinDays = Math.Clamp(withinDays, 1, 366);
 
         await using var context = await _contextFactory.CreateDbContextAsync();
         var friendIds = await context.Friends
@@ -77,7 +78,7 @@ public class BirthdayService(IDbContextFactory<ApplicationDbContext> contextFact
             .OrderBy(w => w.CreatedOn)
             .Select(w => new { w.Id, w.PublicId, w.OwnerId })
             .ToListAsync();
-        var accessible = await WishlistService.GetAccessibleWishlistIdsAsync(
+        var accessible = await WishlistAccess.GetAccessibleWishlistIdsAsync(
             context, userId, candidates.Select(c => c.Id).ToList());
         var firstOpenable = candidates
             .Where(c => accessible.Contains(c.Id))

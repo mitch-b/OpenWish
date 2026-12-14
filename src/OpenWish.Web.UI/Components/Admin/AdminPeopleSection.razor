@@ -1,0 +1,307 @@
+@inject IAdministrationService Administration
+@inject IUserContextService UserContext
+@inject NavigationManager Navigation
+@inject ILogger<AdminPeopleSection> Logger
+
+<div class="admin-heading">
+    <span class="admin-heading-icon" aria-hidden="true"><OpenWishIcon Name="people" /></span>
+    <div>
+        <h2>@UiText.Get("Admin.PeopleTitle")</h2>
+        <p>@UiText.Get("Admin.PeopleLead")</p>
+    </div>
+</div>
+
+<form class="admin-toolbar" role="search" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+    <div class="admin-search">
+        <label class="visually-hidden" for="admin-people-search">@UiText.Get("Admin.SearchPeople")</label>
+        <input id="admin-people-search" class="form-control" type="search" autocomplete="off"
+               placeholder="@UiText.Get("Admin.SearchPlaceholder")" @bind="_searchText" data-testid="admin-people-search" />
+        <button class="btn btn-outline-primary" type="submit" disabled="@(!RendererInfo.IsInteractive || _loading)">
+            <OpenWishIcon Name="search" /> <span>@UiText.Get("Admin.Search")</span>
+        </button>
+    </div>
+    @if (!string.IsNullOrEmpty(_activeSearch))
+    {
+        <button class="btn btn-quiet" type="button" disabled="@(!RendererInfo.IsInteractive || _loading)" @onclick="ClearSearchAsync">
+            <OpenWishIcon Name="x-lg" /> <span>@UiText.Get("Admin.ClearSearch")</span>
+        </button>
+    }
+</form>
+
+<div role="status" aria-live="polite" class="@(_status is null ? "visually-hidden" : $"alert alert-{_statusKind}")" data-testid="admin-people-status">@_status</div>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+else if (_page is null)
+{
+    <div class="admin-loading" role="status">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        <span>@UiText.Get("Admin.LoadingPeople")</span>
+    </div>
+}
+else
+{
+    <p class="admin-count" data-testid="admin-people-count">
+        @(string.IsNullOrEmpty(_activeSearch)
+            ? UiText.Plural("Admin.AccountCount", _page.TotalCount)
+            : UiText.Plural("Admin.MatchingAccounts", _page.TotalCount, _page.TotalCount, _activeSearch))
+    </p>
+
+    @if (_page.Users.Count == 0)
+    {
+        <p class="admin-prose">@UiText.Get("Admin.NoMatchingPeople")</p>
+    }
+    else
+    {
+        <ul class="admin-people" aria-busy="@(_loading ? "true" : "false")" data-testid="admin-people">
+            @foreach (var person in _page.Users)
+            {
+                <li class="admin-person" data-testid="admin-person" data-email="@person.Email">
+                    <div class="admin-person-identity">
+                        <span class="admin-person-name">
+                            @person.DisplayName
+                            @if (person.IsCurrentUser)
+                            {
+                                <span class="admin-person-email">@UiText.Get("Admin.You")</span>
+                            }
+                        </span>
+                        @if (!string.IsNullOrWhiteSpace(person.Email))
+                        {
+                            <span class="admin-person-email">@person.Email</span>
+                        }
+                        <span class="admin-person-signin">@SignInSummary(person)</span>
+                        <span class="admin-badges">
+                            @if (person.IsAdministrator)
+                            {
+                                <span class="admin-badge admin-badge-admin" data-testid="admin-badge-administrator"><OpenWishIcon Name="shield-check" /> @UiText.Get("Admin.Administrator")</span>
+                            }
+                            @if (!person.EmailConfirmed)
+                            {
+                                <span class="admin-badge admin-badge-warning"><OpenWishIcon Name="exclamation-circle" /> @UiText.Get("Admin.EmailNotConfirmed")</span>
+                            }
+                            @if (person.IsLockedOut)
+                            {
+                                <span class="admin-badge admin-badge-warning"><OpenWishIcon Name="lock" /> @UiText.Get("Admin.LockedOut")</span>
+                            }
+                            @if (person.TwoFactorEnabled)
+                            {
+                                <span class="admin-badge"><OpenWishIcon Name="shield-check" /> @UiText.Get("Admin.TwoStepOn")</span>
+                            }
+                        </span>
+                    </div>
+                    <div class="admin-person-action">
+                        @if (person.Administrator == AdministratorSource.Configuration)
+                        {
+                            <span class="admin-person-note">@UiText.Get("Admin.SetByConfiguration")</span>
+                        }
+                        else if (person.IsAdministrator)
+                        {
+                            <button class="btn btn-outline-danger" type="button" data-testid="admin-remove-administrator"
+                                    disabled="@(!RendererInfo.IsInteractive || _loading)" @onclick="() => Confirm(person, false)">
+                                @UiText.Get("Admin.RemoveAdministrator")
+                            </button>
+                        }
+                        else if (person.EmailConfirmed)
+                        {
+                            <button class="btn btn-outline-primary" type="button" data-testid="admin-make-administrator"
+                                    disabled="@(!RendererInfo.IsInteractive || _loading)" @onclick="() => Confirm(person, true)">
+                                @UiText.Get("Admin.MakeAdministrator")
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="admin-person-note">@UiText.Get("Admin.ConfirmEmailFirst")</span>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+
+        @if (_page.PageCount > 1)
+        {
+            <nav class="admin-pager" aria-label="@UiText.Get("Admin.PeoplePages")">
+                <span>@UiText.Get("Admin.PageOf", _page.Page, _page.PageCount)</span>
+                <span class="admin-pager-buttons">
+                    <button class="btn btn-outline-secondary" type="button" disabled="@(!RendererInfo.IsInteractive || _loading || _page.Page <= 1)"
+                            @onclick="() => LoadAsync(_page.Page - 1)">
+                        <OpenWishIcon Name="arrow-left" /> @UiText.Get("Admin.Previous")
+                    </button>
+                    <button class="btn btn-outline-secondary" type="button" disabled="@(!RendererInfo.IsInteractive || _loading || _page.Page >= _page.PageCount)"
+                            @onclick="() => LoadAsync(_page.Page + 1)">
+                        @UiText.Get("Admin.Next") <OpenWishIcon Name="arrow-right" />
+                    </button>
+                </span>
+            </nav>
+        }
+    }
+}
+
+<Dialog @ref="_dialog" Title="@DialogTitle" DescriptionId="admin-change-description" CanClose="@(!_changing)" OnClose="() => _pending = null">
+    <div class="modal-body">
+        <p id="admin-change-description" class="mb-0">@DialogMessage</p>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dialog-initial-focus disabled="@_changing" @onclick="() => _dialog.CloseAsync()">
+            @UiText.Get("Admin.Cancel")
+        </button>
+        <button type="button" class="btn @(_pendingGrant ? "btn-primary" : "btn-danger")" disabled="@_changing" data-testid="admin-confirm-change" @onclick="ApplyAsync">
+            @if (_changing)
+            {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                <span>@(_pendingGrant ? UiText.Get("Admin.Granting") : UiText.Get("Admin.Removing"))</span>
+            }
+            else
+            {
+                <span>@(_pendingGrant ? UiText.Get("Admin.MakeAdministrator") : UiText.Get("Admin.RemoveAdministrator"))</span>
+            }
+        </button>
+    </div>
+</Dialog>
+
+@code {
+    private const int PageSize = 25;
+
+    private Dialog _dialog = default!;
+    private AdminUserPage? _page;
+    private string? _userId;
+    private string? _searchText;
+    private string? _activeSearch;
+    private string? _error;
+    private string? _status;
+    private string _statusKind = "success";
+    private bool _loading;
+    private bool _changing;
+    private AdminUserModel? _pending;
+    private bool _pendingGrant;
+
+    private string DialogTitle => _pendingGrant ? UiText.Get("Admin.GrantTitle") : UiText.Get("Admin.RevokeTitle");
+
+    private string DialogMessage => _pending is null
+        ? string.Empty
+        : _pendingGrant
+            ? UiText.Get("Admin.GrantMessage", _pending.Email ?? _pending.DisplayName)
+            : _pending.IsCurrentUser
+                ? UiText.Get("Admin.RevokeSelfMessage")
+                : UiText.Get("Admin.RevokeMessage", _pending.Email ?? _pending.DisplayName);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _userId = await UserContext.GetUserIdAsync();
+        await LoadAsync(1);
+    }
+
+    private static string SignInSummary(AdminUserModel person)
+    {
+        var methods = new List<string>();
+        if (person.HasPassword)
+        {
+            methods.Add(UiText.Get("Admin.Password"));
+        }
+
+        methods.AddRange(person.ExternalSignIns);
+        return methods.Count == 0
+            ? UiText.Get("Admin.NoSignInMethod")
+            : UiText.Get("Admin.SignsInWith", string.Join(", ", methods));
+    }
+
+    private async Task SearchAsync()
+    {
+        _activeSearch = string.IsNullOrWhiteSpace(_searchText) ? null : _searchText.Trim();
+        _status = null;
+        await LoadAsync(1);
+    }
+
+    private async Task ClearSearchAsync()
+    {
+        _searchText = null;
+        await SearchAsync();
+    }
+
+    private async Task LoadAsync(int page)
+    {
+        _loading = true;
+        try
+        {
+            _page = await Administration.GetUsersAsync(_userId ?? string.Empty, _activeSearch, page, PageSize);
+            _error = null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _error = UiText.Get("Admin.NotAnAdministrator");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to load the operator console people list.");
+            _error = UiText.Get("Admin.PeopleLoadFailed");
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Confirm(AdminUserModel person, bool grant)
+    {
+        _pending = person;
+        _pendingGrant = grant;
+        StateHasChanged();
+        _dialog.Show();
+    }
+
+    private async Task ApplyAsync()
+    {
+        if (_pending is null || _changing)
+        {
+            return;
+        }
+
+        var person = _pending;
+        var grant = _pendingGrant;
+        _changing = true;
+        AdministratorChangeResult result;
+        try
+        {
+            result = await Administration.SetAdministratorAsync(_userId ?? string.Empty, person.Id, grant);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _changing = false;
+            await _dialog.CloseAsync();
+            _error = UiText.Get("Admin.NotAnAdministrator");
+            return;
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to change administrator access.");
+            result = (AdministratorChangeResult)(-1);
+        }
+        finally
+        {
+            _changing = false;
+        }
+
+        await _dialog.CloseAsync();
+        var name = person.Email ?? person.DisplayName;
+        (_statusKind, _status) = result switch
+        {
+            AdministratorChangeResult.Changed or AdministratorChangeResult.Unchanged => ("success",
+                grant ? UiText.Get("Admin.GrantedStatus", name) : UiText.Get("Admin.RevokedStatus", name)),
+            AdministratorChangeResult.LastAdministrator => ("warning", UiText.Get("Admin.LastAdministrator")),
+            AdministratorChangeResult.SetByConfiguration => ("warning", UiText.Get("Admin.SetByConfiguration")),
+            AdministratorChangeResult.EmailNotConfirmed => ("warning", UiText.Get("Admin.ConfirmEmailFirst")),
+            AdministratorChangeResult.UserNotFound => ("warning", UiText.Get("Admin.PersonNotFound")),
+            _ => ("danger", UiText.Get("Admin.ChangeFailed"))
+        };
+
+        if (!grant && person.IsCurrentUser && result == AdministratorChangeResult.Changed)
+        {
+            // The console is no longer available to this person.
+            Navigation.NavigateTo("/", forceLoad: true);
+            return;
+        }
+
+        await LoadAsync(_page?.Page ?? 1);
+    }
+}

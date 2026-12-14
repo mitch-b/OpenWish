@@ -15,4 +15,10 @@ public interface IAppEmailSender
     Task SendGiftExchangeDrawnEmailAsync(string toEmail, string eventName, string? recipientName, string eventLink);
     Task SendGiftExchangeResetEmailAsync(string toEmail, string eventName, string eventLink);
     Task SendEmailAsync(string toEmail, string subject, string message);
+
+    /// <summary>Tells someone who tried to sign up on an invite-only server that they need an invitation first.</summary>
+    Task SendRegistrationNeedsInvitationAsync(string toEmail, string signInLink);
+
+    /// <summary>Sends the operator console's test message. Returns whether the mail server accepted it.</summary>
+    Task<bool> SendOperatorTestEmailAsync(string toEmail, string? serverAddress);
 }

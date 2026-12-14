@@ -134,6 +134,19 @@ service discovery, resilience, health, logging, and OpenTelemetry defaults.
   method, rather than adding unrelated registrations directly to `Program.cs`.
   Server-side authentication state and user context have different Razor and
   controller implementations; retain that separation.
+- The operator console (`/admin`) is for server administrators only: the
+  Identity role `Administrator` or a confirmed email in
+  `OpenWishSettings:Administrators`. Pages use
+  `[Authorize(Policy = OpenWishAuthorization.AdministratorPolicy)]`, which
+  checks the database on every request, and every `IAdministrationService`
+  method rechecks the caller. Add administrator settings as a new
+  `AdminSection` in `OpenWish.Web.UI/Components/Admin/AdminSections.cs`.
+  Instance-wide settings live in the single-row `InstanceSettings` table;
+  missing or unknown values must fall back to the previous behavior.
+- Registration mode (open, invite-only, closed) is enforced through
+  `IRegistrationPolicyService` in both `Register.razor` and
+  `ExternalLogin.razor`. Keep sign-in for existing accounts and guest event
+  access working in every mode.
 - Connected apps (`OpenWish.Application/Integrations`, documented in
   `.docs/INTEGRATIONS.md`) authenticate with their own bearer scheme that only
   `IntegrationApiController` accepts. Keep app tokens off browser endpoints,

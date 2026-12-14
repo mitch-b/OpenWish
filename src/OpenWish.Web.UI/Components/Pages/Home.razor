@@ -13,6 +13,7 @@
 @inject IDashboardService DashboardService
 @inject IGiftPlanService GiftPlanService
 @inject IBirthdayService BirthdayService
+@inject IRegistrationPolicyService RegistrationPolicy
 @inject ILogger<Home> Logger
 @inject NavigationManager NavigationManager
 
@@ -374,8 +375,15 @@
                 <h1>@UiText.Get("Web.KeepGivingPersonal")</h1>
                 <p>@UiText.Get("Web.ShareIdeasPlanAnExchangeAndKeepEverySurpriseInYourGroup")</p>
                 <div class="hero-actions">
-                    <a href="/Account/Register" class="btn btn-primary btn-lg">@UiText.Get("Web.CreateYourAccount")</a>
-                    <a href="/Account/Login" class="btn btn-quiet btn-lg">@UiText.Get("Web.SignIn")</a>
+                    @if (_acceptsNewAccounts)
+                    {
+                        <a href="/Account/Register" class="btn btn-primary btn-lg">@UiText.Get("Web.CreateYourAccount")</a>
+                        <a href="/Account/Login" class="btn btn-quiet btn-lg">@UiText.Get("Web.SignIn")</a>
+                    }
+                    else
+                    {
+                        <a href="/Account/Login" class="btn btn-primary btn-lg">@UiText.Get("Web.SignIn")</a>
+                    }
                 </div>
             </div>
             <div class="hero-mark" aria-hidden="true"><OpenWishIcon Name="gift" /></div>
@@ -482,6 +490,8 @@
         NavigationManager.NavigateTo(text.Length == 0 ? "/add" : $"/add?text={Uri.EscapeDataString(text)}");
     }
 
+    private bool _acceptsNewAccounts = true;
+
     protected override async Task OnInitializedAsync()
     {
         _userId = await UserContextService.GetUserIdAsync();
@@ -517,6 +527,14 @@
         else
         {
             Welcome = DashboardWelcome.Unavailable;
+            try
+            {
+                _acceptsNewAccounts = (await RegistrationPolicy.GetAvailabilityAsync()).AcceptsNewAccounts;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "Unable to read the registration mode for the welcome page.");
+            }
             _isLoading = false;
         }
     }

@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212145703_AddCurrencies";
+    public override string LastMigrationId => "20261214033848_AddInstanceSettings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -987,6 +987,28 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ReceiverParticipantId");
 
                 b.ToTable("GiftExchanges");
+            });
+
+        modelBuilder.Entity("OpenWish.Data.Entities.InstanceSettings", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer");
+
+                b.Property<string>("RegistrationMode")
+                    .IsRequired()
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)");
+
+                b.Property<string>("UpdatedByUserId")
+                    .HasMaxLength(450)
+                    .HasColumnType("character varying(450)");
+
+                b.Property<DateTimeOffset>("UpdatedOn")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.ToTable("InstanceSettings");
             });
 
         modelBuilder.Entity("OpenWish.Data.Entities.IntegrationAuthorizationCode", b =>

@@ -11,4 +11,7 @@ public record OpenWishSettings
     public bool EnableDevelopmentLogin { get; set; }
     public IntegrationSettings? Integrations { get; set; }
     public AccountEmailSettings AccountEmails { get; set; } = new();
+
+    /// <summary>Email addresses that always administer this server once confirmed, for example on an existing instance.</summary>
+    public List<string> Administrators { get; set; } = [];
 }

@@ -1,0 +1,138 @@
+@inject IAdministrationService Administration
+@inject IUserContextService UserContext
+@inject ILogger<AdminEmailSection> Logger
+
+<div class="admin-heading">
+    <span class="admin-heading-icon" aria-hidden="true"><OpenWishIcon Name="envelope" /></span>
+    <div>
+        <h2>@UiText.Get("Admin.EmailTitle")</h2>
+        <p>@UiText.Get("Admin.EmailLead")</p>
+    </div>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+else if (_email is null)
+{
+    <div class="admin-loading" role="status">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        <span>@UiText.Get("Admin.LoadingEmail")</span>
+    </div>
+}
+else
+{
+    @if (_email.IsConfigured)
+    {
+        <dl class="admin-facts" data-testid="admin-smtp-settings">
+            <div class="admin-fact">
+                <dt>@UiText.Get("Admin.SmtpServer")</dt>
+                <dd class="admin-fact-value">@_email.Host@(_email.Port is { } port ? $":{port}" : string.Empty)</dd>
+            </div>
+            <div class="admin-fact">
+                <dt>@UiText.Get("Admin.SmtpFrom")</dt>
+                <dd class="admin-fact-value">@_email.FromAddress</dd>
+            </div>
+        </dl>
+        <p class="admin-prose mt-3">@UiText.Get("Admin.TestEmailHelp")</p>
+        <div class="admin-actions">
+            <button class="btn btn-primary" type="button" data-testid="admin-send-test-email"
+                    disabled="@(!RendererInfo.IsInteractive || _sending)" @onclick="SendAsync">
+                @if (_sending)
+                {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span>@UiText.Get("Admin.SendingTestEmail")</span>
+                }
+                else
+                {
+                    <OpenWishIcon Name="send" />
+                    <span>@UiText.Get("Admin.SendTestEmail")</span>
+                }
+            </button>
+        </div>
+    }
+    else
+    {
+        <div class="admin-callout" data-testid="admin-email-not-configured">
+            <OpenWishIcon Name="exclamation-triangle" />
+            <div>
+                <strong>@UiText.Get("Admin.EmailNotConfigured")</strong>
+                <p class="mb-1">@UiText.Get("Admin.EmailNotConfiguredHelp")</p>
+                <ul>
+                    <li><code>OpenWishSettings__EmailConfig__SmtpHost</code></li>
+                    <li><code>OpenWishSettings__EmailConfig__SmtpPort</code></li>
+                    <li><code>OpenWishSettings__EmailConfig__SmtpUser</code></li>
+                    <li><code>OpenWishSettings__EmailConfig__SmtpPass</code></li>
+                    <li><code>OpenWishSettings__EmailConfig__SmtpFrom</code></li>
+                </ul>
+            </div>
+        </div>
+    }
+}
+
+<div role="status" aria-live="polite" class="@(_status is null ? "visually-hidden" : $"alert alert-{_statusKind} mt-3")" data-testid="admin-email-result">@_status</div>
+
+@code {
+    private AdminEmailStatus? _email;
+    private string? _userId;
+    private string? _error;
+    private string? _status;
+    private string _statusKind = "success";
+    private bool _sending;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _userId = await UserContext.GetUserIdAsync() ?? throw new UnauthorizedAccessException();
+            _email = (await Administration.GetOverviewAsync(_userId)).Email;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _error = UiText.Get("Admin.NotAnAdministrator");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to load the email settings.");
+            _error = UiText.Get("Admin.EmailLoadFailed");
+        }
+    }
+
+    private async Task SendAsync()
+    {
+        if (_sending || _userId is null)
+        {
+            return;
+        }
+
+        _sending = true;
+        _status = null;
+        try
+        {
+            var result = await Administration.SendTestEmailAsync(_userId);
+            (_statusKind, _status) = result switch
+            {
+                AdminTestEmailResult.Sent => ("success", UiText.Get("Admin.TestEmailSent")),
+                AdminTestEmailResult.TooSoon => ("warning", UiText.Get("Admin.TestEmailTooSoon")),
+                AdminTestEmailResult.NoConfirmedAddress => ("warning", UiText.Get("Admin.TestEmailNoAddress")),
+                AdminTestEmailResult.NotConfigured => ("warning", UiText.Get("Admin.EmailNotConfiguredHelp")),
+                _ => ("danger", UiText.Get("Admin.TestEmailFailed"))
+            };
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _error = UiText.Get("Admin.NotAnAdministrator");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to send the operator console test email.");
+            _statusKind = "danger";
+            _status = UiText.Get("Admin.TestEmailFailed");
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+}

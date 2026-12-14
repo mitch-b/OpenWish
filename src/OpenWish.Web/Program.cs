@@ -9,6 +9,7 @@ using FluentEmail.Core;
 using FluentEmail.Core.Interfaces;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Google;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -24,6 +25,7 @@ using OpenWish.Data;
 using OpenWish.Data.Entities;
 using OpenWish.Shared.Extensions;
 using OpenWish.Shared.Localization;
+using OpenWish.Shared.Services;
 using OpenWish.Web.Components;
 using OpenWish.Web.Components.Account;
 using OpenWish.Web.Controllers;
@@ -76,7 +78,13 @@ builder.Services.AddAuthentication()
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy(IntegrationAuthenticationDefaults.McpPolicy, policy => policy
         .AddAuthenticationSchemes(IntegrationAuthenticationDefaults.McpScheme)
-        .RequireAuthenticatedUser());
+        .RequireAuthenticatedUser())
+    // Operator console pages and later administrator settings. Only the browser sign-in cookie qualifies.
+    .AddPolicy(OpenWishAuthorization.AdministratorPolicy, policy => policy
+        .AddAuthenticationSchemes(IdentityConstants.ApplicationScheme)
+        .RequireAuthenticatedUser()
+        .AddRequirements(new AdministratorRequirement()));
+builder.Services.AddScoped<IAuthorizationHandler, AdministratorAuthorizationHandler>();
 
 // AI assistants reach the same scoped idea tools through the Model Context Protocol at /mcp.
 builder.Services.AddHttpContextAccessor();

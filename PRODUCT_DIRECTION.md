@@ -360,7 +360,8 @@ Take these only through the major feature order or an `autowork` issue.
 
 - **E1 - Operator console** (Major). First-run administrator, user list,
   open, invite-only, or closed registration, SMTP test message, and version
-  and migration status.
+  and migration status. Shipped in 0.28.0; later administrator settings
+  (such as reminder rules) add sections to the console.
 - **E2 - Export your data** (Medium). Download your lists, ideas, and events
   as JSON or CSV, and import a previously exported file.
 

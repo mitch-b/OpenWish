@@ -22,6 +22,7 @@
 @inject IdentityRedirectManager RedirectManager
 @inject IBaseUriService BaseUriService
 @inject IFriendService FriendService
+@inject IRegistrationPolicyService RegistrationPolicy
 
 <PageTitle>@UiText.Get("Web.CreateYourAccount")</PageTitle>
 
@@ -36,14 +37,43 @@
 <div class="registration-main">
 <header class="auth-heading">
     <div>
-        <h1>@UiText.Get("Web.CreateYourAccount")</h1>
-        <p>@((_isInvitedRegistration || !string.IsNullOrWhiteSpace(InvitedEmail)) ? UiText.Get("Web.YourInvitationIsWaitingStartHereThenJoinYourGroup") : UiText.Get("Web.SaveYourGiftIdeasAndPlanSomethingThoughtfulTogether"))</p>
+        <h1>@(_availability.AcceptsNewAccounts ? UiText.Get("Web.CreateYourAccount") : UiText.Get("Registration.ClosedTitle"))</h1>
+        @if (_availability.AcceptsNewAccounts)
+        {
+            <p>@((_isInvitedRegistration || !string.IsNullOrWhiteSpace(InvitedEmail)) ? UiText.Get("Web.YourInvitationIsWaitingStartHereThenJoinYourGroup") : UiText.Get("Web.SaveYourGiftIdeasAndPlanSomethingThoughtfulTogether"))</p>
+        }
     </div>
 </header>
+@if (!_availability.AcceptsNewAccounts)
+{
+        <section class="auth-card" data-testid="registration-closed">
+            <p class="auth-card-text">@UiText.Get("Registration.ClosedBody")</p>
+            <p class="auth-card-text text-muted">@UiText.Get("Registration.ClosedGuestHint")</p>
+            <div class="auth-actions">
+                <a class="btn btn-primary" data-enhance-nav="false" data-carry-guest-access href="@SignInUrl">@UiText.Get("Web.SignIn")</a>
+            </div>
+        </section>
+}
+else
+{
 <p class="guest-access-choice" data-guest-access-choice data-testid="register-without-account" hidden>
     <OpenWishIcon Name="person-circle" />
     <span>@UiText.Get("Web.RatherNotMakeAnAccount") <a href="/guest" data-enhance-nav="false">@UiText.Get("Web.ContinueWithoutAnAccount")</a> @UiText.Get("Web.ToAcceptAndSeeYourOwnMatch")</span>
 </p>
+        @if (_availability.IsFirstRun)
+        {
+            <p class="registration-notice" data-testid="registration-first-run">
+                <OpenWishIcon Name="shield-check" />
+                <span>@UiText.Get("Registration.FirstRunNotice")</span>
+            </p>
+        }
+        else if (_availability.Mode == RegistrationMode.InviteOnly)
+        {
+            <p class="registration-notice" data-testid="registration-invite-only">
+                <OpenWishIcon Name="envelope" />
+                <span>@UiText.Get("Registration.InviteOnlyNotice")</span>
+            </p>
+        }
         <section class="auth-card">
           <ExternalLoginPicker />
           <StatusMessage Message="@Message" />
@@ -98,8 +128,9 @@
         </section>
         <p class="auth-switch">
             @UiText.Get("Web.AlreadyHaveAnAccount")
-            <a data-enhance-nav="false" data-carry-guest-access href="@(NavigationManager.GetUriWithQueryParameters("Account/Login", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl, ["email"] = InvitedEmail ?? (_isInvitedRegistration ? Input.Email : null) }))">@UiText.Get("Web.SignIn")</a>
+            <a data-enhance-nav="false" data-carry-guest-access href="@SignInUrl">@UiText.Get("Web.SignIn")</a>
         </p>
+}
 </div>
 </div>
 </div>
@@ -109,6 +140,7 @@
     private bool emailLimitReached;
     private string? inviterUserId;
     private bool _isInvitedRegistration;
+    private RegistrationAvailability _availability = new(RegistrationMode.Open, IsFirstRun: false);
     private InputModel _input = new();
 
     [SupplyParameterFromForm(FormName = "register")]
@@ -131,12 +163,20 @@
     [SupplyParameterFromQuery(Name = "invite")]
     private string? Invite { get; set; }
 
+    private string SignInUrl => NavigationManager.GetUriWithQueryParameters("Account/Login", new Dictionary<string, object?>
+    {
+        ["ReturnUrl"] = ReturnUrl,
+        ["email"] = InvitedEmail ?? (_isInvitedRegistration ? Input.Email : null)
+    });
+
     private string? Message => emailLimitReached
         ? "Error: " + UiText.Get("Web.TooManyEmailRequestsTryAgainLater")
         : identityErrors is null ? null : $"Error: {string.Join(", ", identityErrors.Select(error => error.Description))}";
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        _availability = await RegistrationPolicy.GetAvailabilityAsync();
+
         if (HttpMethods.IsGet(HttpContext.Request.Method) && !string.IsNullOrWhiteSpace(InvitedEmail))
         {
             Input.Email = InvitedEmail.Trim();
@@ -167,13 +207,17 @@
                 Logger.LogWarning(ex, "Invalid friend invitation parameter received.");
             }
         }
-        
-        base.OnInitialized();
     }
 
     public async Task RegisterUser(EditContext editContext)
     {
         Input.Email = Input.Email.Trim();
+        if (!_availability.AcceptsNewAccounts)
+        {
+            // The page now shows that registration is closed; no account is created.
+            return;
+        }
+
         // Reserve before creating the account, so a refused request leaves nothing half-registered
         // and looks the same whether or not the address is already registered.
         using var ticket = AccountEmailOutbox.TryAdmit(Input.Email, HttpContext.Connection.RemoteIpAddress);
@@ -181,6 +225,23 @@
         {
             emailLimitReached = true;
             return;
+        }
+
+        if (!await RegistrationPolicy.CanRegisterAsync(Input.Email))
+        {
+            // Invite-only and no pending invitation. Respond as a sign-up would, so the page never reveals which
+            // addresses were invited or registered; the address's owner gets an email explaining what to do instead.
+            if (await UserManager.FindByEmailAsync(Input.Email) is null)
+            {
+                var notInvitedEmail = Input.Email;
+                var signInLink = BaseUriService.ToAbsoluteUri("Account/Login").AbsoluteUri;
+                ticket.Send(sender => sender is IdentityEmailSenderAdapter adapter
+                    ? adapter.SendRegistrationNeedsInvitationAsync(notInvitedEmail, signInLink)
+                    : Task.CompletedTask);
+            }
+
+            Logger.LogInformation("Registration without an invitation was declined on an invite-only server.");
+            RedirectToConfirmation();
         }
 
         var user = CreateUser();
@@ -211,6 +272,7 @@
         Logger.LogInformation("User created a new account with password.");
 
         var userId = await UserManager.GetUserIdAsync(user);
+        await RegistrationPolicy.TryGrantFirstRunAdministratorAsync(userId);
         var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
         code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
         var callbackUrl = NavigationManager.GetUriWithQueryParameters(

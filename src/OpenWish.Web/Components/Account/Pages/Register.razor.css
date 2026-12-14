@@ -101,3 +101,24 @@
         display: none;
     }
 }
+
+.registration-notice {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    margin: 0 0 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--color-border-muted);
+    border-left: 3px solid var(--color-primary-bg);
+    border-radius: var(--control-radius);
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.registration-notice ::deep svg {
+    flex: 0 0 auto;
+    margin-top: 0.2rem;
+    color: var(--color-primary-bg);
+}

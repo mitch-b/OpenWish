@@ -6,6 +6,7 @@ using OpenWish.Application.Integrations;
 using OpenWish.Application.Models.Configuration;
 using OpenWish.Application.Products;
 using OpenWish.Application.Services;
+using OpenWish.Application.Services.Administration;
 using OpenWish.Shared.Services;
 
 namespace OpenWish.Application.Extensions;
@@ -77,6 +78,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IWishlistPortabilityService, WishlistPortabilityService>();
         services.AddScoped<IBirthdayService, BirthdayService>();
         services.AddScoped<IGiftProfileService, GiftProfileService>();
+
+        // Operator console
+        services.AddScoped<IAdministrationService, AdministrationService>();
+        services.AddScoped<IRegistrationPolicyService, RegistrationPolicyService>();
 
         // Social features
         services.AddScoped<IFriendService, FriendService>();

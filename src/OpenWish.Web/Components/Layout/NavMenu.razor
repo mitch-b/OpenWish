@@ -9,6 +9,7 @@
 @inject IBaseUriService BaseUriService
 @inject IEventInvitationService EventInvitationService
 @inject IUserContextService UserContextService
+@inject IRegistrationPolicyService RegistrationPolicy
 @inject ILogger<NavMenu> Logger
 
 <div class="top-row ps-3 navbar">
@@ -67,11 +68,14 @@
         </div>
       </Authorized>
       <NotAuthorized>
-        <div class="nav-item">
-          <NavLink class="nav-link" href="Account/Register">
-            <OpenWishIcon Name="person-plus" /> <span>@UiText.Get("Web.Register")</span>
-          </NavLink>
-        </div>
+        @if (_acceptsNewAccounts)
+        {
+          <div class="nav-item">
+            <NavLink class="nav-link" href="Account/Register">
+              <OpenWishIcon Name="person-plus" /> <span>@UiText.Get("Web.Register")</span>
+            </NavLink>
+          </div>
+        }
         <div class="nav-item">
           <NavLink class="nav-link" href="Account/Login">
             <OpenWishIcon Name="person-circle" /> <span>@UiText.Get("Web.SignIn")</span>
@@ -81,6 +85,11 @@
     </AuthorizeView>
 
     <div class="nav-footer mt-auto">
+      <AuthorizeView Policy="@OpenWishAuthorization.AdministratorPolicy">
+        <NavLink class="nav-link" href="admin" data-testid="nav-administration">
+          <OpenWishIcon Name="shield-check" /> <span>@UiText.Get("Admin.NavLink")</span>
+        </NavLink>
+      </AuthorizeView>
       <NavLink class="nav-link" href="whats-new">
         <OpenWishIcon Name="stars" /> <span>@UiText.Get("Web.WhatsNew")</span>
       </NavLink>
@@ -156,6 +165,7 @@
   private string? currentUrl;
   private string LanguageReturnUrl => new Uri(NavigationManager.Uri).PathAndQuery;
   private int _pendingInvitationCount;
+  private bool _acceptsNewAccounts = true;
   private bool IsIntegrationsPage => string.Equals(
     currentUrl?.TrimEnd('/'),
     "Account/Manage/ConnectedApps",
@@ -190,6 +200,10 @@
       {
         var invitations = await EventInvitationService.GetPendingInvitationsForUserAsync(userId);
         _pendingInvitationCount = invitations.Count();
+      }
+      else
+      {
+        _acceptsNewAccounts = (await RegistrationPolicy.GetAvailabilityAsync()).AcceptsNewAccounts;
       }
     }
     catch (Exception ex)

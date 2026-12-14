@@ -218,6 +218,33 @@ public class OpenWishEmailSender(ILogger<OpenWishEmailSender> logger, IFluentEma
         await TrySendEmailAsync(toEmail, subject, message);
     }
 
+    public Task SendRegistrationNeedsInvitationAsync(string toEmail, string signInLink) =>
+        SendEmailAsync(toEmail, UiText.Get("Email.InvitationNeededSubject"),
+            BuildEmail(
+                preheader: UiText.Get("Email.InvitationNeededPreview"),
+                title: UiText.Get("Email.InvitationNeededSubject"),
+                bodyHtml: Paragraph(UiText.Get("Email.InvitationNeededBody")) +
+                    Paragraph(UiText.Get("Email.InvitationNeededNext")),
+                actionText: UiText.Get("Email.InvitationNeededAction"),
+                actionUrl: signInLink,
+                footnoteHtml: UiText.Get("Email.ConfirmFootnote")));
+
+    public Task<bool> SendOperatorTestEmailAsync(string toEmail, string? serverAddress)
+    {
+        var body = Paragraph(UiText.Get("Email.OperatorTestBody"));
+        if (!string.IsNullOrWhiteSpace(serverAddress))
+        {
+            body += Highlight(UiText.Get("Email.OperatorTestServer"), Encode(serverAddress));
+        }
+
+        return TrySendEmailAsync(toEmail, UiText.Get("Email.OperatorTestSubject"),
+            BuildEmail(
+                preheader: UiText.Get("Email.OperatorTestPreview"),
+                title: UiText.Get("Email.OperatorTestSubject"),
+                bodyHtml: body,
+                footnoteHtml: UiText.Get("Email.OperatorTestFootnote")));
+    }
+
     private async Task<bool> TrySendEmailAsync(string toEmail, string subject, string message)
     {
         SendResponse response;

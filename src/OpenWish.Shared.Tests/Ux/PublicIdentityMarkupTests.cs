@@ -20,7 +20,10 @@ public partial class PublicIdentityMarkupTests
     private static readonly HashSet<(string File, string Receiver)> _fileSpecificStringIdReceivers =
     [
         ("FriendList.razor", "candidate"),
-        ("PageSections.razor", "item")
+        ("PageSections.razor", "item"),
+        ("AdminPeopleSection.razor", "person"),
+        ("AdminSections.cs", "section"),
+        ("Index.razor", "Active")
     ];
 
     [Fact]

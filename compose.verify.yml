@@ -21,6 +21,7 @@ services:
       ConnectionStrings__OpenWish: Host=db;Port=5432;Database=OpenWish;Username=openwish;Password=openwish-verification
       OpenWishSettings__OwnDatabaseUpgrades: "true"
       OpenWishSettings__EnableDevelopmentLogin: "true"
+      OpenWishSettings__Administrators__0: playwright-admin@openwish.local
       OpenWishSettings__BaseUri: http://web:8080
       OpenWishSettings__EmailConfig__SmtpHost: mail
       OpenWishSettings__EmailConfig__SmtpPort: "1025"

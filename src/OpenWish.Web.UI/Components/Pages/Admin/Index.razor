@@ -1,0 +1,26 @@
+@page "/admin"
+@attribute [Authorize(Policy = OpenWishAuthorization.AdministratorPolicy)]
+@using OpenWish.Web.UI.Components.Admin
+
+@rendermode InteractiveServer
+
+<PageTitle>@UiText.Get("Admin.Title")</PageTitle>
+
+<div class="container page-shell admin-console" data-testid="admin-console">
+    <PageHeader Title="@UiText.Get("Admin.Title")" Description="@UiText.Get("Admin.Description")" />
+
+    <PageSections Label="@UiText.Get("Admin.SectionsLabel")" Items="Sections" Active="@Active.Id">
+        <div class="page-section-panel" data-testid="@($"admin-section-{Active.Id}")">
+            <DynamicComponent @key="Active.Id" Type="Active.Component" />
+        </div>
+    </PageSections>
+</div>
+
+@code {
+    private static PageSection[] Sections =>
+        [.. AdminSections.All.Select(section => new PageSection(section.Id, UiText.Get(section.LabelKey), section.Icon))];
+
+    [SupplyParameterFromQuery(Name = "section")] public string? Section { get; set; }
+
+    private AdminSection Active => AdminSections.Find(Section);
+}

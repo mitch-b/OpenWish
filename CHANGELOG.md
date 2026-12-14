@@ -4,6 +4,21 @@ All notable user-facing changes to OpenWish are documented here.
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-14
+
+### Added
+
+- Operator console at **Administration** (`/admin`) for administrators:
+  version and database migration status, email configuration and a test
+  message, account list with search and administrator management, backup
+  guidance, and the registration mode.
+- Registration modes: open (default, unchanged), invite-only (pending friend
+  or event invitations), or closed. Existing accounts and guest event access
+  work in every mode.
+- The first account on a new server becomes its administrator.
+  `OpenWishSettings__Administrators__N` names administrators by confirmed
+  email, which is how existing servers get one after upgrading.
+
 ## [0.27.4] - 2026-12-13
 
 ### Changed

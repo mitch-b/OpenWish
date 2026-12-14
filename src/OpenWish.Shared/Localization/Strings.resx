@@ -7758,4 +7758,427 @@
   <data name="Web.ThemeSystem" xml:space="preserve">
     <value>System</value>
   </data>
+  <data name="Admin.Title" xml:space="preserve">
+    <value>Administration</value>
+  </data>
+  <data name="Admin.NavLink" xml:space="preserve">
+    <value>Administration</value>
+  </data>
+  <data name="Admin.Description" xml:space="preserve">
+    <value>Run this OpenWish server: who can join, who's here, and whether email and the database are working.</value>
+  </data>
+  <data name="Admin.SectionsLabel" xml:space="preserve">
+    <value>Administration sections</value>
+  </data>
+  <data name="Admin.SectionOverview" xml:space="preserve">
+    <value>Server health</value>
+  </data>
+  <data name="Admin.SectionPeople" xml:space="preserve">
+    <value>People</value>
+  </data>
+  <data name="Admin.SectionRegistration" xml:space="preserve">
+    <value>Registration</value>
+  </data>
+  <data name="Admin.SectionEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Admin.NotAnAdministrator" xml:space="preserve">
+    <value>You're no longer an administrator of this server. Go back to your dashboard to keep using OpenWish.</value>
+  </data>
+  <data name="Admin.OverviewTitle" xml:space="preserve">
+    <value>Server health</value>
+  </data>
+  <data name="Admin.OverviewLead" xml:space="preserve">
+    <value>The version you're running, the database, email, and who can sign up, at a glance.</value>
+  </data>
+  <data name="Admin.LoadingServerStatus" xml:space="preserve">
+    <value>Checking the server...</value>
+  </data>
+  <data name="Admin.OverviewLoadFailed" xml:space="preserve">
+    <value>We couldn't check the server. Refresh the page to try again.</value>
+  </data>
+  <data name="Admin.Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="Admin.SeeWhatsNew" xml:space="preserve">
+    <value>See what's new</value>
+  </data>
+  <data name="Admin.Database" xml:space="preserve">
+    <value>Database</value>
+  </data>
+  <data name="Admin.DatabaseUnknown" xml:space="preserve">
+    <value>Status unknown</value>
+  </data>
+  <data name="Admin.DatabaseUnknownHelp" xml:space="preserve">
+    <value>The migration history couldn't be read. Check the database connection and the server log.</value>
+  </data>
+  <data name="Admin.DatabaseUpToDate" xml:space="preserve">
+    <value>Up to date</value>
+  </data>
+  <data name="Admin.MigrationsApplied.One" xml:space="preserve">
+    <value>{0} update applied</value>
+  </data>
+  <data name="Admin.MigrationsApplied.Few" xml:space="preserve">
+    <value>{0} updates applied</value>
+  </data>
+  <data name="Admin.MigrationsApplied.Many" xml:space="preserve">
+    <value>{0} updates applied</value>
+  </data>
+  <data name="Admin.MigrationsApplied.Other" xml:space="preserve">
+    <value>{0} updates applied</value>
+  </data>
+  <data name="Admin.MigrationsPending.One" xml:space="preserve">
+    <value>{0} update waiting</value>
+  </data>
+  <data name="Admin.MigrationsPending.Few" xml:space="preserve">
+    <value>{0} updates waiting</value>
+  </data>
+  <data name="Admin.MigrationsPending.Many" xml:space="preserve">
+    <value>{0} updates waiting</value>
+  </data>
+  <data name="Admin.MigrationsPending.Other" xml:space="preserve">
+    <value>{0} updates waiting</value>
+  </data>
+  <data name="Admin.PendingRestart" xml:space="preserve">
+    <value>Restart OpenWish to apply these database updates. Back up the database first.</value>
+  </data>
+  <data name="Admin.PendingManual" xml:space="preserve">
+    <value>OpenWish doesn't update the database itself here. Apply these updates with your deployment's migration step, after a backup.</value>
+  </data>
+  <data name="Admin.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Admin.EmailConfigured" xml:space="preserve">
+    <value>Configured</value>
+  </data>
+  <data name="Admin.EmailNotConfigured" xml:space="preserve">
+    <value>Email isn't set up</value>
+  </data>
+  <data name="Admin.EmailNotConfiguredShort" xml:space="preserve">
+    <value>Confirmation links and invitations won't be sent.</value>
+  </data>
+  <data name="Admin.CheckEmail" xml:space="preserve">
+    <value>Check email</value>
+  </data>
+  <data name="Admin.Accounts" xml:space="preserve">
+    <value>Accounts</value>
+  </data>
+  <data name="Admin.AccountCount.One" xml:space="preserve">
+    <value>{0} account</value>
+  </data>
+  <data name="Admin.AccountCount.Few" xml:space="preserve">
+    <value>{0} accounts</value>
+  </data>
+  <data name="Admin.AccountCount.Many" xml:space="preserve">
+    <value>{0} accounts</value>
+  </data>
+  <data name="Admin.AccountCount.Other" xml:space="preserve">
+    <value>{0} accounts</value>
+  </data>
+  <data name="Admin.AdministratorCount.One" xml:space="preserve">
+    <value>{0} administrator</value>
+  </data>
+  <data name="Admin.AdministratorCount.Few" xml:space="preserve">
+    <value>{0} administrators</value>
+  </data>
+  <data name="Admin.AdministratorCount.Many" xml:space="preserve">
+    <value>{0} administrators</value>
+  </data>
+  <data name="Admin.AdministratorCount.Other" xml:space="preserve">
+    <value>{0} administrators</value>
+  </data>
+  <data name="Admin.ManagePeople" xml:space="preserve">
+    <value>Manage people</value>
+  </data>
+  <data name="Admin.Registration" xml:space="preserve">
+    <value>Registration</value>
+  </data>
+  <data name="Admin.ChangeRegistration" xml:space="preserve">
+    <value>Change who can sign up</value>
+  </data>
+  <data name="Admin.BackupsTitle" xml:space="preserve">
+    <value>Backups</value>
+  </data>
+  <data name="Admin.BackupsLead" xml:space="preserve">
+    <value>Everything people add to OpenWish lives in PostgreSQL. Back it up on a schedule with pg_dump, for example:</value>
+  </data>
+  <data name="Admin.BackupCommandLabel" xml:space="preserve">
+    <value>Example backup command</value>
+  </data>
+  <data name="Admin.BackupsKeys" xml:space="preserve">
+    <value>Keep the data protection keys folder with your backups, so people stay signed in and two-step verification keeps working after a restore.</value>
+  </data>
+  <data name="Admin.BackupGuide" xml:space="preserve">
+    <value>Read the backup and restore guide</value>
+  </data>
+  <data name="Admin.OpensInNewTab" xml:space="preserve">
+    <value>(opens in a new tab)</value>
+  </data>
+  <data name="Admin.ModeOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Admin.ModeOpenHelp" xml:space="preserve">
+    <value>Anyone who can reach this server can create an account.</value>
+  </data>
+  <data name="Admin.ModeInviteOnly" xml:space="preserve">
+    <value>Invite-only</value>
+  </data>
+  <data name="Admin.ModeInviteOnlyHelp" xml:space="preserve">
+    <value>Only people with a pending friend or event invitation can sign up, using the address the invitation was sent to.</value>
+  </data>
+  <data name="Admin.ModeClosed" xml:space="preserve">
+    <value>Closed</value>
+  </data>
+  <data name="Admin.ModeClosedHelp" xml:space="preserve">
+    <value>No one can create an account. Invited guests can still join events without one.</value>
+  </data>
+  <data name="Admin.PeopleTitle" xml:space="preserve">
+    <value>People</value>
+  </data>
+  <data name="Admin.PeopleLead" xml:space="preserve">
+    <value>Everyone with an account on this server. Administrators can open this console and change these settings.</value>
+  </data>
+  <data name="Admin.SearchPeople" xml:space="preserve">
+    <value>Search people by name or email</value>
+  </data>
+  <data name="Admin.SearchPlaceholder" xml:space="preserve">
+    <value>Name or email</value>
+  </data>
+  <data name="Admin.Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Admin.ClearSearch" xml:space="preserve">
+    <value>Clear search</value>
+  </data>
+  <data name="Admin.LoadingPeople" xml:space="preserve">
+    <value>Loading people...</value>
+  </data>
+  <data name="Admin.PeopleLoadFailed" xml:space="preserve">
+    <value>We couldn't load the people on this server. Refresh the page to try again.</value>
+  </data>
+  <data name="Admin.MatchingAccounts.One" xml:space="preserve">
+    <value>{0} account matches “{1}”</value>
+  </data>
+  <data name="Admin.MatchingAccounts.Few" xml:space="preserve">
+    <value>{0} accounts match “{1}”</value>
+  </data>
+  <data name="Admin.MatchingAccounts.Many" xml:space="preserve">
+    <value>{0} accounts match “{1}”</value>
+  </data>
+  <data name="Admin.MatchingAccounts.Other" xml:space="preserve">
+    <value>{0} accounts match “{1}”</value>
+  </data>
+  <data name="Admin.NoMatchingPeople" xml:space="preserve">
+    <value>No one matches that search. Try part of a name or email address.</value>
+  </data>
+  <data name="Admin.You" xml:space="preserve">
+    <value>(you)</value>
+  </data>
+  <data name="Admin.Administrator" xml:space="preserve">
+    <value>Administrator</value>
+  </data>
+  <data name="Admin.EmailNotConfirmed" xml:space="preserve">
+    <value>Email not confirmed</value>
+  </data>
+  <data name="Admin.LockedOut" xml:space="preserve">
+    <value>Locked out</value>
+  </data>
+  <data name="Admin.TwoStepOn" xml:space="preserve">
+    <value>Two-step verification</value>
+  </data>
+  <data name="Admin.Password" xml:space="preserve">
+    <value>password</value>
+  </data>
+  <data name="Admin.SignsInWith" xml:space="preserve">
+    <value>Signs in with {0}</value>
+  </data>
+  <data name="Admin.NoSignInMethod" xml:space="preserve">
+    <value>No sign-in method yet</value>
+  </data>
+  <data name="Admin.SetByConfiguration" xml:space="preserve">
+    <value>Administrator through the server configuration. Change OpenWishSettings:Administrators to remove.</value>
+  </data>
+  <data name="Admin.MakeAdministrator" xml:space="preserve">
+    <value>Make administrator</value>
+  </data>
+  <data name="Admin.RemoveAdministrator" xml:space="preserve">
+    <value>Remove administrator</value>
+  </data>
+  <data name="Admin.ConfirmEmailFirst" xml:space="preserve">
+    <value>They need to confirm their email before they can become an administrator.</value>
+  </data>
+  <data name="Admin.PeoplePages" xml:space="preserve">
+    <value>People pages</value>
+  </data>
+  <data name="Admin.PageOf" xml:space="preserve">
+    <value>Page {0} of {1}</value>
+  </data>
+  <data name="Admin.Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Admin.Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Admin.GrantTitle" xml:space="preserve">
+    <value>Make this person an administrator?</value>
+  </data>
+  <data name="Admin.GrantMessage" xml:space="preserve">
+    <value>{0} will be able to see everyone's account email, change who can sign up, and add or remove administrators.</value>
+  </data>
+  <data name="Admin.RevokeTitle" xml:space="preserve">
+    <value>Remove administrator access?</value>
+  </data>
+  <data name="Admin.RevokeMessage" xml:space="preserve">
+    <value>{0} will keep their account, lists, and events, but won't be able to open this console.</value>
+  </data>
+  <data name="Admin.RevokeSelfMessage" xml:space="preserve">
+    <value>You'll keep your account, lists, and events, but you won't be able to open this console again unless another administrator adds you back.</value>
+  </data>
+  <data name="Admin.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Admin.Granting" xml:space="preserve">
+    <value>Adding...</value>
+  </data>
+  <data name="Admin.Removing" xml:space="preserve">
+    <value>Removing...</value>
+  </data>
+  <data name="Admin.GrantedStatus" xml:space="preserve">
+    <value>{0} is now an administrator.</value>
+  </data>
+  <data name="Admin.RevokedStatus" xml:space="preserve">
+    <value>{0} is no longer an administrator.</value>
+  </data>
+  <data name="Admin.LastAdministrator" xml:space="preserve">
+    <value>This server needs at least one administrator. Make someone else an administrator first.</value>
+  </data>
+  <data name="Admin.PersonNotFound" xml:space="preserve">
+    <value>That account no longer exists. The list has been refreshed.</value>
+  </data>
+  <data name="Admin.ChangeFailed" xml:space="preserve">
+    <value>That change didn't save. Try again in a moment.</value>
+  </data>
+  <data name="Admin.RegistrationTitle" xml:space="preserve">
+    <value>Who can sign up</value>
+  </data>
+  <data name="Admin.RegistrationLead" xml:space="preserve">
+    <value>Choose whether new people can create accounts on this server.</value>
+  </data>
+  <data name="Admin.LoadingRegistration" xml:space="preserve">
+    <value>Loading registration settings...</value>
+  </data>
+  <data name="Admin.RegistrationLoadFailed" xml:space="preserve">
+    <value>We couldn't load the registration setting. Refresh the page to try again.</value>
+  </data>
+  <data name="Admin.WhoCanSignUp" xml:space="preserve">
+    <value>Who can sign up</value>
+  </data>
+  <data name="Admin.RegistrationAlways" xml:space="preserve">
+    <value>People who already have an account can always sign in, whichever you choose.</value>
+  </data>
+  <data name="Admin.SaveRegistration" xml:space="preserve">
+    <value>Save registration</value>
+  </data>
+  <data name="Admin.Saving" xml:space="preserve">
+    <value>Saving...</value>
+  </data>
+  <data name="Admin.RegistrationSaved" xml:space="preserve">
+    <value>Registration is now {0}.</value>
+  </data>
+  <data name="Admin.RegistrationSaveFailed" xml:space="preserve">
+    <value>Registration didn't change. Try again in a moment.</value>
+  </data>
+  <data name="Admin.EmailTitle" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Admin.EmailLead" xml:space="preserve">
+    <value>OpenWish sends confirmation links, password resets, and invitations through your mail server.</value>
+  </data>
+  <data name="Admin.LoadingEmail" xml:space="preserve">
+    <value>Loading email settings...</value>
+  </data>
+  <data name="Admin.EmailLoadFailed" xml:space="preserve">
+    <value>We couldn't load the email settings. Refresh the page to try again.</value>
+  </data>
+  <data name="Admin.SmtpServer" xml:space="preserve">
+    <value>Mail server</value>
+  </data>
+  <data name="Admin.SmtpFrom" xml:space="preserve">
+    <value>Sends from</value>
+  </data>
+  <data name="Admin.TestEmailHelp" xml:space="preserve">
+    <value>Send a test message to your own confirmed address to check that people will receive invitations and account emails.</value>
+  </data>
+  <data name="Admin.SendTestEmail" xml:space="preserve">
+    <value>Send test email</value>
+  </data>
+  <data name="Admin.SendingTestEmail" xml:space="preserve">
+    <value>Sending...</value>
+  </data>
+  <data name="Admin.TestEmailSent" xml:space="preserve">
+    <value>The mail server accepted the test message. If it isn't in your inbox in a few minutes, check spam and the server log.</value>
+  </data>
+  <data name="Admin.TestEmailTooSoon" xml:space="preserve">
+    <value>A test message was just sent. Wait 30 seconds before sending another.</value>
+  </data>
+  <data name="Admin.TestEmailNoAddress" xml:space="preserve">
+    <value>Confirm your own email address first, so the test message has somewhere to go.</value>
+  </data>
+  <data name="Admin.TestEmailFailed" xml:space="preserve">
+    <value>The mail server didn't accept the test message. Check the SMTP settings and the server log, then try again.</value>
+  </data>
+  <data name="Admin.EmailNotConfiguredHelp" xml:space="preserve">
+    <value>Set these environment variables and restart OpenWish to send email:</value>
+  </data>
+  <data name="Registration.ClosedTitle" xml:space="preserve">
+    <value>Registration is closed</value>
+  </data>
+  <data name="Registration.ClosedBody" xml:space="preserve">
+    <value>This OpenWish server isn't accepting new accounts right now.</value>
+  </data>
+  <data name="Registration.ClosedGuestHint" xml:space="preserve">
+    <value>Invited to an event? Open the link in your invitation to take part as a guest.</value>
+  </data>
+  <data name="Registration.InviteOnlyNotice" xml:space="preserve">
+    <value>This server is invite-only. Sign up with the email address your invitation was sent to.</value>
+  </data>
+  <data name="Registration.FirstRunNotice" xml:space="preserve">
+    <value>You're setting up this server. The first account becomes its administrator.</value>
+  </data>
+  <data name="Registration.ExternalClosed" xml:space="preserve">
+    <value>This OpenWish server isn't accepting new accounts.</value>
+  </data>
+  <data name="Registration.ExternalInviteOnly" xml:space="preserve">
+    <value>This server is invite-only, and {0} has no pending invitation. Ask someone here to invite that address.</value>
+  </data>
+  <data name="Email.InvitationNeededSubject" xml:space="preserve">
+    <value>You need an invitation to join</value>
+  </data>
+  <data name="Email.InvitationNeededPreview" xml:space="preserve">
+    <value>This OpenWish server only accepts invited sign-ups.</value>
+  </data>
+  <data name="Email.InvitationNeededBody" xml:space="preserve">
+    <value>Someone tried to create an OpenWish account with this address, but this server only accepts people who have been invited.</value>
+  </data>
+  <data name="Email.InvitationNeededNext" xml:space="preserve">
+    <value>Ask a friend who uses this server to invite this address, then open the link in their invitation. If you already have an account, sign in instead.</value>
+  </data>
+  <data name="Email.InvitationNeededAction" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Email.OperatorTestSubject" xml:space="preserve">
+    <value>OpenWish email is working</value>
+  </data>
+  <data name="Email.OperatorTestPreview" xml:space="preserve">
+    <value>A test message from your OpenWish administration console.</value>
+  </data>
+  <data name="Email.OperatorTestBody" xml:space="preserve">
+    <value>You sent this test from the administration console. Since it arrived, people on this server can receive confirmation links, password resets, and invitations.</value>
+  </data>
+  <data name="Email.OperatorTestServer" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="Email.OperatorTestFootnote" xml:space="preserve">
+    <value>Only administrators can send this message, and only to their own address.</value>
+  </data>
 </root>

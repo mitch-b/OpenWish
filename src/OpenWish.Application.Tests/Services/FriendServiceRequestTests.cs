@@ -701,5 +701,7 @@ public class FriendServiceRequestTests
             string? accountLink = null, string? inviterName = null) => Task.CompletedTask;
         public Task SendGiftExchangeResetEmailAsync(string toEmail, string eventName, string eventLink) => Task.CompletedTask;
         public Task SendEmailAsync(string toEmail, string subject, string message) => Task.CompletedTask;
+        public Task SendRegistrationNeedsInvitationAsync(string toEmail, string signInLink) => Task.CompletedTask;
+        public Task<bool> SendOperatorTestEmailAsync(string toEmail, string? serverAddress) => Task.FromResult(true);
     }
 }

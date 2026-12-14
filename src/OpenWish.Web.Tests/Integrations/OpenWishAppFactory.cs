@@ -70,6 +70,7 @@ public sealed class OpenWishAppFactory : WebApplicationFactory<Program>, IAsyncL
         builder.UseSetting("ConnectionStrings:OpenWish", _connectionString);
         builder.UseSetting("OpenWishSettings:OwnDatabaseUpgrades", "true");
         builder.UseSetting("OpenWishSettings:EnableDevelopmentLogin", "true");
+        builder.UseSetting("OpenWishSettings:Administrators:0", "playwright-admin@openwish.local");
         builder.UseSetting("OpenWishSettings:BaseUri", "https://wish.example.test/");
         builder.UseSetting("OpenWishSettings:Integrations:Mcp:Enabled", "true");
         builder.ConfigureServices(services => services.AddAuthentication()

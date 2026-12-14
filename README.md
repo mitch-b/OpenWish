@@ -90,6 +90,10 @@ profile.
 - Self-host the published Docker image with your own PostgreSQL database.
   Sign in with a password, optional Google sign-in, and two-factor
   authentication.
+- An operator console shows the version, database and email health, and
+  every account. Administrators choose open, invite-only, or closed
+  registration and can send a test email. The first account administers a
+  new server; see [the operator console](.docs/SELF_HOSTING_GUIDE.md#operator-console).
 - "What's new" in the app explains each release in plain language.
 
 ## A tour of one gift season
@@ -231,6 +235,12 @@ volumes:
 
 Keep the private `openwish-keys` volume across deployments so sign-ins and
 account links survive container replacement. See the [key storage guide](.docs/SELF_HOSTING_GUIDE.md#sign-in-and-key-storage).
+
+The first account registered on a new server becomes its administrator. When
+upgrading an existing server, add
+`- OpenWishSettings__Administrators__0=you@example.com` (a confirmed account
+email) to open **Administration**. See
+[who is an administrator](.docs/SELF_HOSTING_GUIDE.md#who-is-an-administrator).
 
 See [package versions](https://github.com/mitch-b/OpenWish/pkgs/container/openwish-web/versions) for published tags. Use `{year}{month}` tags (for example, `202601`) to manage upgrades.
 

@@ -1,0 +1,358 @@
+.admin-console ::deep .admin-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+}
+
+.admin-console ::deep .admin-heading-icon {
+    display: grid;
+    width: 2.7rem;
+    height: 2.7rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: var(--panel-radius);
+    background: var(--color-primary-soft);
+    color: var(--color-link);
+    font-size: 1.15rem;
+}
+
+.admin-console ::deep .admin-heading h2 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.admin-console ::deep .admin-heading p {
+    max-width: 62ch;
+    margin: 0.2rem 0 0;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+}
+
+.admin-console ::deep .admin-subheading {
+    margin: 2rem 0 0.75rem;
+    font-size: 1.05rem;
+}
+
+.admin-console ::deep .admin-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 0.75rem;
+    margin: 0;
+}
+
+.admin-console ::deep .admin-fact {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--color-border-muted);
+    border-radius: var(--panel-radius);
+    background: var(--color-surface-alt);
+}
+
+.admin-console ::deep .admin-fact dt {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-text-muted);
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+
+.admin-console ::deep .admin-fact dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.admin-console ::deep .admin-fact-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.admin-console ::deep .admin-fact-detail {
+    color: var(--color-text-muted);
+    font-size: 0.86rem;
+}
+
+.admin-console ::deep .admin-fact a {
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+
+.admin-console ::deep .admin-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 700;
+}
+
+.admin-console ::deep .admin-state-ok {
+    color: var(--color-success-text);
+}
+
+.admin-console ::deep .admin-state-warning {
+    color: var(--color-warning-text);
+}
+
+.admin-console ::deep .admin-callout {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    margin: 1rem 0 0;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--color-warning-border);
+    border-radius: var(--control-radius);
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+    font-size: 0.9rem;
+}
+
+.admin-console ::deep .admin-callout > svg {
+    flex: 0 0 auto;
+    margin-top: 0.2rem;
+}
+
+.admin-console ::deep .admin-callout ul {
+    margin: 0.35rem 0 0;
+    padding-left: 1.1rem;
+}
+
+.admin-console ::deep .admin-callout code {
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+
+.admin-console ::deep .admin-prose {
+    max-width: 68ch;
+    color: var(--color-text-muted);
+}
+
+.admin-console ::deep .admin-command {
+    max-width: 100%;
+    margin: 0.75rem 0;
+    padding: 0.85rem 1rem;
+    overflow-x: auto;
+    border: 1px solid var(--color-border-muted);
+    border-radius: var(--control-radius);
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+    font-size: 0.86rem;
+}
+
+.admin-console ::deep .admin-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.admin-console ::deep .admin-search {
+    display: flex;
+    flex: 1 1 18rem;
+    gap: 0.5rem;
+    max-width: 32rem;
+}
+
+.admin-console ::deep .admin-search .form-control {
+    min-width: 0;
+}
+
+.admin-console ::deep .admin-search .btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    white-space: nowrap;
+}
+
+.admin-console ::deep .admin-count {
+    margin: 0 0 0.75rem;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+}
+
+.admin-console ::deep .admin-people {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--color-border-muted);
+    border-radius: var(--panel-radius);
+    background: var(--color-surface);
+}
+
+.admin-console ::deep .admin-person {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.9rem 1rem;
+}
+
+.admin-console ::deep .admin-person + .admin-person {
+    border-top: 1px solid var(--color-border-muted);
+}
+
+.admin-console ::deep .admin-person-identity {
+    display: flex;
+    flex: 1 1 16rem;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.admin-console ::deep .admin-person-name {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.admin-console ::deep .admin-person-email,
+.admin-console ::deep .admin-person-signin {
+    color: var(--color-text-muted);
+    font-size: 0.86rem;
+    overflow-wrap: anywhere;
+}
+
+.admin-console ::deep .admin-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.25rem;
+}
+
+.admin-console ::deep .admin-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--badge-radius);
+    background: var(--color-surface-alt);
+    color: var(--color-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.admin-console ::deep .admin-badge-admin {
+    border-color: transparent;
+    background: var(--color-primary-soft);
+    color: var(--color-link);
+}
+
+.admin-console ::deep .admin-badge-warning {
+    border-color: var(--color-warning-border);
+    background: var(--color-warning-bg);
+    color: var(--color-warning-text);
+}
+
+.admin-console ::deep .admin-person-action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.25rem;
+    max-width: 18rem;
+}
+
+.admin-console ::deep .admin-person-note {
+    color: var(--color-text-muted);
+    font-size: 0.82rem;
+}
+
+.admin-console ::deep .admin-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+}
+
+.admin-console ::deep .admin-pager-buttons {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.admin-console ::deep .admin-modes {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0 0 1.25rem;
+    padding: 0;
+    border: 0;
+}
+
+.admin-console ::deep .admin-mode {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+    padding: 1rem;
+    border: 1px solid var(--color-border-muted);
+    border-radius: var(--panel-radius);
+    background: var(--color-surface);
+    cursor: pointer;
+}
+
+.admin-console ::deep .admin-mode:hover {
+    background: var(--color-surface-hover);
+}
+
+.admin-console ::deep .admin-mode:has(input:checked) {
+    border-color: var(--color-primary-bg);
+    background: var(--color-primary-soft);
+}
+
+.admin-console ::deep .admin-mode:has(input:focus-visible) {
+    outline: 2px solid var(--color-primary-bg);
+    outline-offset: 2px;
+}
+
+.admin-console ::deep .admin-mode input {
+    flex: 0 0 auto;
+    margin-top: 0.3rem;
+}
+
+.admin-console ::deep .admin-mode-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.admin-console ::deep .admin-mode-title {
+    font-weight: 700;
+}
+
+.admin-console ::deep .admin-mode-help {
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+}
+
+.admin-console ::deep .admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.admin-console ::deep .admin-loading {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.5rem 0;
+    color: var(--color-text-muted);
+}
+
+@media (max-width: 640px) {
+    .admin-console ::deep .admin-person-action {
+        align-items: stretch;
+        width: 100%;
+        max-width: none;
+    }
+
+    .admin-console ::deep .admin-search {
+        max-width: none;
+    }
+}

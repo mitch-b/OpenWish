@@ -5053,11 +5053,15 @@ async function verifyOccasionsJourney(browser, manifest, results) {
       try {
         await joinPage.goto(`${baseUrl}/friends/join/${encodeURIComponent(code)}`, { waitUntil: "domcontentloaded" });
         const states = ["join-confirm-title", "join-already", "join-own", "join-invalid", "join-error"];
-        await joinPage.locator(states.map(state => `[data-testid="${state}"]`).join(", ")).first().waitFor({ state: "visible" });
-        for (const state of states) {
-          if (await joinPage.getByTestId(state).count()) {
-            return { state, text: await joinPage.getByTestId("friend-join").innerText() };
+        // The prerendered state can be replaced while the page becomes interactive, so look again briefly.
+        for (let attempt = 0; attempt < 10; attempt++) {
+          await joinPage.locator(states.map(state => `[data-testid="${state}"]`).join(", ")).first().waitFor({ state: "visible" });
+          for (const state of states) {
+            if (await joinPage.getByTestId(state).count()) {
+              return { state, text: await joinPage.getByTestId("friend-join").innerText() };
+            }
           }
+          await joinPage.waitForTimeout(200);
         }
         return { state: "none", text: "" };
       } finally {
@@ -6846,6 +6850,275 @@ async function verifyAppInstall(browser, results) {
   ] });
 }
 
+async function verifyOperatorConsole(browser, results) {
+  const adminEmail = "playwright-admin@openwish.local";
+  const mailUrl = process.env.OPENWISH_MAIL_URL;
+  if (!mailUrl) throw new Error("Operator console verification requires an isolated mail capture service.");
+  const visitedRoutes = [];
+  const admin = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const member = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const anonymous = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await login(admin, "admin", adminEmail);
+  await login(member, "owner", ownerEmail);
+  const page = await admin.newPage();
+  const diagnostics = monitorPage(page);
+  const visitor = await anonymous.newPage();
+
+  const messagesTo = async recipient => {
+    const response = await admin.request.get(`${mailUrl}/api/v1/messages`);
+    if (!response.ok()) throw new Error(`Mail capture returned ${response.status()}.`);
+    const inbox = await response.json();
+    return inbox.messages.filter(message => message.To.some(to => to.Address.toLowerCase() === recipient.toLowerCase()));
+  };
+  const waitForMessage = async (recipient, subject) => {
+    for (let attempt = 0; attempt < 20; attempt++) {
+      if ((await messagesTo(recipient)).some(message => message.Subject === subject)) return;
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    throw new Error(`"${subject}" was not delivered to ${recipient}.`);
+  };
+  const openSection = async (name, testId) => {
+    await page.getByRole("navigation", { name: "Administration sections" }).getByRole("link", { name, exact: true }).click();
+    await page.getByTestId(`admin-section-${testId}`).waitFor({ state: "visible" });
+  };
+  const setRegistration = async (mode, label) => {
+    await page.goto(`${baseUrl}/admin?section=registration`);
+    const option = page.getByTestId(`admin-mode-${mode}`);
+    await option.waitFor({ state: "visible" });
+    await page.waitForFunction(selector => !document.querySelector(selector)?.disabled, `[data-testid="admin-mode-${mode}"]`);
+    if (await option.isChecked()) return;
+    await option.check();
+    const save = page.getByTestId("admin-registration-save");
+    await save.click();
+    await page.getByTestId("admin-registration-status").getByText(`Registration is now ${label}.`).waitFor({ state: "visible" });
+  };
+  const registerLinksFor = async () => {
+    await visitor.goto(`${baseUrl}/Account/Login`);
+    await visitor.getByRole("heading", { level: 1 }).waitFor({ state: "visible" });
+    return visitor.locator('a[href*="Account/Register"]').count();
+  };
+  const submitRegistration = async email => {
+    await visitor.goto(`${baseUrl}/Account/Register`);
+    await visitor.getByLabel("Email", { exact: true }).fill(email);
+    await visitor.getByLabel("Password", { exact: true }).fill("Console-Check-123!");
+    await visitor.getByLabel("Confirm password", { exact: true }).fill("Console-Check-123!");
+    await visitor.getByRole("button", { name: "Create account", exact: true }).click();
+    await visitor.waitForURL(/\/Account\/RegisterConfirmation/);
+  };
+  const searchPeople = async email => {
+    await page.goto(`${baseUrl}/admin?section=people`);
+    const search = page.getByTestId("admin-people-search");
+    await search.waitFor({ state: "visible" });
+    await page.waitForFunction(() => !document.querySelector('.admin-search button[type="submit"]')?.disabled);
+    await search.fill(email);
+    await search.press("Enter");
+    await page.getByTestId("admin-people-count").getByText(`“${email}”`).waitFor({ state: "visible" });
+    await page.waitForFunction(() => document.querySelector('[data-testid="admin-people"]')?.getAttribute("aria-busy") !== "true");
+    return page.getByTestId("admin-person").count();
+  };
+
+  try {
+    // A regular member sees no console link and cannot reach it directly.
+    const memberPage = await member.newPage();
+    await memberPage.goto(`${baseUrl}/`);
+    await memberPage.getByRole("link", { name: "What's new" }).first().waitFor({ state: "attached" });
+    if (await memberPage.getByTestId("nav-administration").count()) {
+      throw new Error("A non-administrator saw the administration link.");
+    }
+    await memberPage.goto(`${baseUrl}/admin`);
+    await memberPage.waitForURL(/\/Account\/AccessDenied/);
+    if (await memberPage.getByTestId("admin-console").count()) throw new Error("A non-administrator reached the console.");
+    await memberPage.goto(`${baseUrl}/admin?section=people`);
+    await memberPage.waitForURL(/\/Account\/AccessDenied/);
+    await visitor.goto(`${baseUrl}/admin`);
+    await visitor.waitForURL(/\/Account\/Login/);
+
+    // The administrator reaches it from navigation; overview shows health facts.
+    await visit(page, "/", "RowanDemo", visitedRoutes);
+    await page.getByTestId("nav-administration").click();
+    await page.waitForURL(`${baseUrl}/admin`);
+    await page.getByTestId("admin-section-overview").waitFor({ state: "visible" });
+    visitedRoutes.push("/admin");
+    for (const text of ["Server health", "Version", "Database", "Up to date", "Backups"]) {
+      await page.getByTestId("admin-console").getByText(text, { exact: true }).first().waitFor({ state: "visible" });
+    }
+    if (releaseVersion) await assertVisible(page, releaseVersion);
+    await assertNoEmptySpinnerStatuses(page, "/admin");
+    await assertNoHorizontalScroll(page, "operator console overview");
+    await screenshot(page, "admin-overview-desktop.png");
+
+    // People: search, badges, and configured administrators can't be removed here.
+    if (await searchPeople(adminEmail) !== 1) throw new Error("People search did not find the administrator.");
+    const self = page.locator(`[data-testid="admin-person"][data-email="${adminEmail}"]`);
+    await self.getByTestId("admin-badge-administrator").waitFor({ state: "visible" });
+    await self.getByText("Administrator through the server configuration", { exact: false }).waitFor({ state: "visible" });
+    if (await self.getByTestId("admin-remove-administrator").count()) throw new Error("A configured administrator could be removed in the console.");
+    if (await searchPeople(ownerEmail) !== 1) throw new Error("People search did not find the organizer.");
+    const owner = page.locator(`[data-testid="admin-person"][data-email="${ownerEmail}"]`);
+    await owner.getByTestId("admin-make-administrator").click();
+    const dialog = page.getByRole("dialog", { name: "Make this person an administrator?" });
+    await dialog.waitFor({ state: "visible" });
+    await page.waitForFunction(() => document.activeElement?.textContent?.trim() === "Cancel");
+    await screenshot(page, "admin-grant-dialog-desktop.png");
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await owner.getByTestId("admin-make-administrator").click();
+    await dialog.getByTestId("admin-confirm-change").click();
+    await page.getByTestId("admin-people-status").getByText("is now an administrator.", { exact: false }).waitFor({ state: "visible" });
+    await owner.getByTestId("admin-badge-administrator").waitFor({ state: "visible" });
+    // The promotion takes effect on the member's next request, without signing in again.
+    await memberPage.goto(`${baseUrl}/admin`);
+    await memberPage.getByTestId("admin-console").waitFor({ state: "visible" });
+    await owner.getByTestId("admin-remove-administrator").click();
+    await page.getByRole("dialog", { name: "Remove administrator access?" }).getByTestId("admin-confirm-change").click();
+    await page.getByTestId("admin-people-status").getByText("is no longer an administrator.", { exact: false }).waitFor({ state: "visible" });
+    await memberPage.goto(`${baseUrl}/admin`);
+    await memberPage.waitForURL(/\/Account\/AccessDenied/);
+    await memberPage.close();
+    await page.goto(`${baseUrl}/admin?section=people`);
+    await page.getByTestId("admin-people").waitFor({ state: "visible" });
+    await screenshot(page, "admin-people-desktop.png");
+
+    // SMTP test message reaches the administrator's own address only.
+    await openSection("Email", "email");
+    await page.getByTestId("admin-smtp-settings").getByText("mail:1025").waitFor({ state: "visible" });
+    const send = page.getByTestId("admin-send-test-email");
+    await page.waitForFunction(() => !document.querySelector('[data-testid="admin-send-test-email"]')?.disabled);
+    await send.click();
+    await page.getByTestId("admin-email-result").getByText("The mail server accepted the test message.", { exact: false }).waitFor({ state: "visible" });
+    await waitForMessage(adminEmail, "OpenWish email is working");
+    await send.click();
+    await page.getByTestId("admin-email-result").getByText("A test message was just sent.", { exact: false }).waitFor({ state: "visible" });
+    await screenshot(page, "admin-email-desktop.png");
+
+    // Open (default): sign-up links are offered and the form is available.
+    if (await registerLinksFor() === 0) throw new Error("Open registration hid the sign-up link.");
+    await visitor.goto(`${baseUrl}/Account/Register`);
+    await visitor.getByRole("button", { name: "Create account", exact: true }).waitFor({ state: "visible" });
+    if (await visitor.getByTestId("registration-invite-only").count()) throw new Error("Open registration showed the invite-only notice.");
+
+    // Invite-only: invited addresses can join, others get the same confirmation page and an explanatory email.
+    await setRegistration("InviteOnly", "Invite-only");
+    await screenshot(page, "admin-registration-desktop.png");
+    const stamp = Date.now();
+    const invited = `console-invited-${stamp}@example.test`;
+    const uninvited = `console-uninvited-${stamp}@example.test`;
+    // Seeded for the administrator so other journeys' dashboards are unchanged.
+    await devSeed(admin, "gift-exchange", {
+      name: "Console invitation check", date: "2026-12-24T18:00:00Z", budget: 20, inviteEmails: [invited]
+    });
+    if (await registerLinksFor() === 0) throw new Error("Invite-only registration hid the sign-up link.");
+    await visitor.goto(`${baseUrl}/Account/Register`);
+    await visitor.getByTestId("registration-invite-only").waitFor({ state: "visible" });
+    await screenshot(visitor, "registration-invite-only-desktop.png");
+    await submitRegistration(uninvited);
+    await waitForMessage(uninvited, "You need an invitation to join");
+    await submitRegistration(invited);
+    if (await searchPeople(uninvited) !== 0) throw new Error("Invite-only registration created an uninvited account.");
+    if (await searchPeople(invited) !== 1) throw new Error("Invite-only registration rejected an invited address.");
+
+    // Closed: no sign-up links or form; existing accounts still sign in.
+    await setRegistration("Closed", "Closed");
+    if (await registerLinksFor() !== 0) throw new Error("Closed registration still offered a sign-up link.");
+    await visitor.goto(`${baseUrl}/`);
+    await visitor.getByRole("heading", { level: 1 }).first().waitFor({ state: "visible" });
+    await visitor.waitForLoadState("networkidle");
+    if (await visitor.locator('a[href*="Account/Register"]').count()) throw new Error("Closed registration left a sign-up link on the home page.");
+    await visitor.goto(`${baseUrl}/Account/Register`);
+    await visitor.getByTestId("registration-closed").waitFor({ state: "visible" });
+    if (await visitor.getByRole("button", { name: "Create account", exact: true }).count()) throw new Error("Closed registration showed the sign-up form.");
+    await screenshot(visitor, "registration-closed-desktop.png");
+    await visitor.setViewportSize({ width: 390, height: 844 });
+    await assertNoHorizontalScroll(visitor, "closed registration");
+    await screenshot(visitor, "registration-closed-mobile.png");
+    await visitor.setViewportSize({ width: 1280, height: 800 });
+    const returning = await browser.newContext();
+    await login(returning, "friend", friendEmail);
+    await returning.close();
+
+    // Keyboard-only: move between sections and reopen registration.
+    await page.goto(`${baseUrl}/admin?section=registration`);
+    await page.waitForFunction(() => !document.querySelector('[data-testid="admin-mode-Open"]')?.disabled);
+    await page.getByTestId("admin-mode-Closed").focus();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("ArrowUp");
+    if (!(await page.getByTestId("admin-mode-Open").isChecked())) throw new Error("Arrow keys did not choose a registration mode.");
+    // Save enables once the server sees the new choice.
+    await page.waitForFunction(() => !document.querySelector('[data-testid="admin-registration-save"]')?.disabled);
+    await page.keyboard.press("Tab");
+    if (await page.evaluate(() => document.activeElement?.getAttribute("data-testid")) !== "admin-registration-save") {
+      throw new Error("Keyboard focus did not reach Save registration after the modes.");
+    }
+    await page.keyboard.press("Enter");
+    await page.getByTestId("admin-registration-status").getByText("Registration is now Open.").waitFor({ state: "visible" });
+    if (await registerLinksFor() === 0) throw new Error("Reopened registration did not restore the sign-up link.");
+
+    // Phone and dark theme.
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [section, fileName] of [["overview", "admin-overview-mobile"], ["people", "admin-people-mobile"], ["registration", "admin-registration-mobile"]]) {
+      await page.goto(`${baseUrl}/admin?section=${section}`);
+      await page.getByTestId(`admin-section-${section}`).waitFor({ state: "visible" });
+      await page.locator(".admin-loading").first().waitFor({ state: "detached" });
+      await assertNoHorizontalScroll(page, `operator console ${section} on a phone`);
+      await screenshot(page, `${fileName}.png`);
+    }
+    await page.evaluate(() => {
+      document.documentElement.setAttribute("data-theme", "dark");
+      document.documentElement.setAttribute("data-bs-theme", "dark");
+    });
+    await assertTextContrast(page.locator(".admin-mode-title").first(), "Dark registration mode title");
+    await assertTextContrast(page.locator(".admin-mode-help").first(), "Dark registration mode help");
+    await screenshot(page, "admin-registration-mobile-dark.png");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${baseUrl}/admin`);
+    await page.evaluate(() => {
+      document.documentElement.setAttribute("data-theme", "dark");
+      document.documentElement.setAttribute("data-bs-theme", "dark");
+    });
+    await page.locator(".admin-loading").first().waitFor({ state: "detached" });
+    await assertTextContrast(page.getByRole("heading", { name: "Server health", level: 2 }), "Dark console heading");
+    await screenshot(page, "admin-overview-desktop-dark.png");
+    await assertResponsiveWidths(page, [{ width: 320, height: 700 }, { width: 768, height: 900 }, { width: 1024, height: 800 }]);
+  } finally {
+    // Leave the shared stack open for later journeys even if an assertion failed midway.
+    try {
+      await setRegistration("Open", "Open");
+    } catch (error) {
+      console.error(`Unable to restore open registration: ${error.message}`);
+    }
+  }
+
+  if (diagnostics.browserErrors.length > 0) {
+    throw new Error(`Operator console browser errors: ${diagnostics.browserErrors.join(" | ")}`);
+  }
+  if (diagnostics.failedResponses.length > 0) {
+    throw new Error(`Operator console failed responses: ${diagnostics.failedResponses.join(" | ")}`);
+  }
+
+  results.push({
+    scenario: "operator-console",
+    visitedRoutes,
+    assertions: [
+      "non-administrators see no console link and are denied /admin",
+      "anonymous visitors are sent to sign in",
+      "configured administrator reaches the console from navigation",
+      "server health shows version, database, email, and backups",
+      "people search, badges, and confirmed grant and revoke",
+      "promotion and removal apply without signing in again",
+      "configured administrators cannot be removed in the console",
+      "SMTP test message delivered to the administrator only, with a cooldown",
+      "open registration offers sign-up",
+      "invite-only accepts invited addresses and declines others privately",
+      "closed registration hides sign-up while existing accounts sign in",
+      "keyboard-only registration change",
+      "phone, desktop, and dark theme layouts"
+    ]
+  });
+  await admin.close();
+  await member.close();
+  await anonymous.close();
+}
+
 async function verifyPageSections(browser, manifest, results) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   const page = await context.newPage();
@@ -7317,6 +7590,7 @@ try {
     await runJourney("app-install", () => verifyAppInstall(browser, results));
     await runJourney("section-navigation", () => verifyPageSections(browser, manifest, results));
     await runJourney("development-login", () => verifyDevelopmentLoginJourney(browser, results));
+    await runJourney("operator-console", () => verifyOperatorConsole(browser, results));
     await runJourney("external-login", () => verifyExternalLogin(browser, results));
     await runJourney("owner-desktop", () => verifyOwnerJourney(browser, manifest, results));
     await runJourney("product-capture", () => verifyProductCaptureJourney(browser, results));

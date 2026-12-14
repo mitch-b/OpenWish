@@ -15,6 +15,7 @@ public sealed class DevelopmentDataSeeder(
     private const string GuestPersona = "guest";
     private const string FriendPersona = "friend";
     private const string SecondFriendPersona = "friend2";
+    private const string AdministratorPersona = "admin";
     private const string WishlistPublicId = "demo-family-gift-ideas";
     private const string PrivateWishlistPublicId = "demo-private-ideas";
     private const string FriendWishlistPublicId = "demo-jordan-favorites";
@@ -27,7 +28,9 @@ public sealed class DevelopmentDataSeeder(
             [OwnerPersona] = new(OwnerEmail, "AlexDemo"),
             [GuestPersona] = new("playwright-guest@openwish.local", "TaylorDemo"),
             [FriendPersona] = new("playwright-friend@openwish.local", "JordanDemo"),
-            [SecondFriendPersona] = new("playwright-friend2@openwish.local", "CaseyDemo")
+            [SecondFriendPersona] = new("playwright-friend2@openwish.local", "CaseyDemo"),
+            // Administers the server only when listed in OpenWishSettings:Administrators, as verification configures.
+            [AdministratorPersona] = new("playwright-admin@openwish.local", "RowanDemo")
         };
 
     public async Task<ApplicationUser?> EnsureUserAsync(string? persona)

@@ -15,6 +15,7 @@
 @inject IdentityRedirectManager RedirectManager
 @inject IWebHostEnvironment Environment
 @inject IOptions<OpenWishSettings> OpenWishSettings
+@inject IRegistrationPolicyService RegistrationPolicy
 
 <PageTitle>@UiText.Get("Web.SignIn")</PageTitle>
 
@@ -69,10 +70,13 @@
                 </div>
             </EditForm>
         </section>
-        <p class="auth-switch">
-            @UiText.Get("Web.NewToOpenWish")
-            <a data-enhance-nav="false" data-carry-guest-access href="@(NavigationManager.GetUriWithQueryParameters("Account/Register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl, ["email"] = InvitedEmail }))">@UiText.Get("Web.CreateAnAccount")</a>
-        </p>
+        @if (_acceptsNewAccounts)
+        {
+            <p class="auth-switch">
+                @UiText.Get("Web.NewToOpenWish")
+                <a data-enhance-nav="false" data-carry-guest-access href="@(NavigationManager.GetUriWithQueryParameters("Account/Register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl, ["email"] = InvitedEmail }))">@UiText.Get("Web.CreateAnAccount")</a>
+            </p>
+        }
 
 @if (Environment.IsDevelopment() && OpenWishSettings.Value.EnableDevelopmentLogin)
 {
@@ -114,9 +118,12 @@
     [SupplyParameterFromQuery(Name = "email")]
     private string? InvitedEmail { get; set; }
 
+    private bool _acceptsNewAccounts = true;
+
     protected override async Task OnInitializedAsync()
     {
         Input ??= new();
+        _acceptsNewAccounts = (await RegistrationPolicy.GetAvailabilityAsync()).AcceptsNewAccounts;
         
         if (HttpMethods.IsGet(HttpContext.Request.Method))
         {

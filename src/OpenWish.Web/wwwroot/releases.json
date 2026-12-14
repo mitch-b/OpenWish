@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.28.0",
+    "date": "2026-12-14",
+    "title": "Run your server from OpenWish",
+    "summary": "Administrators get a console for server health, people, sign-up rules, and email. Everyone else sees no change.",
+    "highlights": [
+      "Check the version, database updates, and email setup, and find backup guidance.",
+      "Search accounts and choose who else can administer the server.",
+      "Keep sign-up open, limit it to invited people, or close it.",
+      "Send a test email to your own address to confirm invitations will arrive."
+    ]
+  },
+  {
     "version": "0.27.4",
     "date": "2026-12-13",
     "title": "A leaner, server-only foundation",

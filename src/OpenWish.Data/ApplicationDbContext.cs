@@ -47,6 +47,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<IntegrationAuthorizationCode> IntegrationAuthorizationCodes { get; set; }
     public DbSet<IntegrationClientRegistration> IntegrationClientRegistrations { get; set; }
 
+    // Operator console
+    public DbSet<InstanceSettings> InstanceSettings { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

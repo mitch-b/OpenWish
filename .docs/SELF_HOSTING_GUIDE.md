@@ -120,7 +120,84 @@ restarts. The 30-day ticket renews with activity. Sign out on shared devices.
    docker-compose up -d
    ```
 
-4. **Verify the upgrade** by checking the version in the OpenWish UI (footer or settings)
+4. **Verify the upgrade** in **Administration > Server health**: the version
+   should match the new release and the database should be up to date. If it
+   lists waiting updates, back up the database and apply them (restart with
+   `OpenWishSettings__OwnDatabaseUpgrades=true`).
+
+## Operator Console
+
+Administrators manage the server at **Administration** in the sidebar
+(`/admin`). Everyone else sees no link, and the page refuses them. The console
+has four sections:
+
+- **Server health**: the running version, applied and waiting database
+  migrations, whether email is configured, account and administrator counts,
+  the registration mode, and backup guidance.
+- **People**: every account with its email, sign-in methods, confirmation,
+  lockout, and two-step status. Search by name or email, and make or remove
+  administrators. The server always keeps at least one administrator.
+- **Registration**: choose who can create accounts (see below).
+- **Email**: the SMTP host, port, and sender, plus **Send test email**, which
+  sends one message to your own confirmed address (at most once every 30
+  seconds).
+
+### Who is an administrator
+
+An account is an administrator when either is true:
+
+1. **It was the first account.** On a new, empty server, the first account to
+   register (with a password or an external provider) becomes the
+   administrator. Two simultaneous first sign-ups promote neither; use the
+   configuration below instead.
+2. **The configuration names it.** List confirmed email addresses in
+   `OpenWishSettings__Administrators__N`:
+
+   ```bash
+   OpenWishSettings__Administrators__0=you@example.com
+   OpenWishSettings__Administrators__1=partner@example.com
+   ```
+
+   The address must belong to an account whose email is confirmed. These
+   administrators can't be removed in the console; remove them from the
+   configuration and restart.
+
+Administrators can make any account with a confirmed email an administrator
+from **People**. Changes apply on the next page load, without signing in again.
+
+**Upgrading an existing server:** upgrades never promote anyone
+automatically, because the first account on an older server may not be the
+operator. Add your own address to `OpenWishSettings__Administrators__0`,
+restart, and open **Administration**. From there you can make other people
+administrators. To move your own access out of the configuration, have
+another administrator grant it in the console, then remove the setting.
+
+### Registration modes
+
+| Mode | Who can create an account |
+|------|---------------------------|
+| **Open** (default) | Anyone who can reach the server. This is how earlier versions behaved. |
+| **Invite-only** | Only addresses with a pending friend invitation, or with an event invitation that hasn't been declined (including guests who joined without an account). They must register with the invited address and confirm it. |
+| **Closed** | No one, except the first account on a brand-new server. |
+
+In every mode:
+
+- Existing accounts sign in normally, with a password or a linked provider.
+- Invited guests can join events without an account through their private
+  invitation link.
+- Friend join codes and QR codes connect existing accounts; they don't count
+  as invitations for invite-only registration.
+
+In invite-only mode, a sign-up from an address without an invitation shows the
+same "check your email" page as a successful one, so the form can't reveal who
+has been invited. If that address has no account, OpenWish emails it to
+explain that it needs an invitation. New external-provider sign-ups without
+an invitation return to the sign-in page with an explanation. When
+registration is closed, sign-up links are hidden and the registration page
+explains that the server isn't accepting new accounts.
+
+The mode is stored in the database (`InstanceSettings`), so it survives
+restarts and applies to every replica.
 
 ## Environment Configuration
 
@@ -139,6 +216,12 @@ Set `OpenWishSettings__DefaultCurrency` to a three-letter ISO 4217 currency code
 such as `UAH` or `EUR`. It defaults to `USD` and applies to newly priced items and
 budgets. Changing the setting keeps the currency of saved amounts. Upgrading
 records prices and budgets from older versions as USD.
+
+#### Administrators
+
+`OpenWishSettings__Administrators__0`, `__1`, and so on name the confirmed
+email addresses that are always administrators. See
+[Who is an administrator](#who-is-an-administrator).
 
 #### Email (SMTP)
 
@@ -251,6 +334,11 @@ Server=db.example.com;Port=5432;Database=OpenWish;User Id=openwish;Password=Your
 ```
 
 ### Backup Strategy
+
+Back up two things: the PostgreSQL database, which holds every account, list,
+event, and setting, and the Data Protection key volume (`/key-ring` in the
+Compose example), which keeps people signed in and two-step verification
+working after a restore. **Administration > Server health** links here.
 
 > Members can also copy their own lists out of OpenWish without operator help:
 > **Account > Personal data > Download my wishlists** saves a JSON file that the
@@ -475,6 +563,9 @@ docker-compose logs web | grep -i smtp
 # Test SMTP connection
 docker exec openwish-postgres telnet smtp.gmail.com 587
 ```
+
+Administrators can also send a test message from **Administration > Email**.
+It reports whether the mail server accepted the message.
 
 ### Users Unable to Log In
 

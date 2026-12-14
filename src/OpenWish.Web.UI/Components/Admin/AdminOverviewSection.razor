@@ -1,0 +1,129 @@
+@inject IAdministrationService Administration
+@inject IUserContextService UserContext
+@inject ILogger<AdminOverviewSection> Logger
+
+<div class="admin-heading">
+    <span class="admin-heading-icon" aria-hidden="true"><OpenWishIcon Name="info-circle" /></span>
+    <div>
+        <h2>@UiText.Get("Admin.OverviewTitle")</h2>
+        <p>@UiText.Get("Admin.OverviewLead")</p>
+    </div>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+else if (_overview is null)
+{
+    <div class="admin-loading" role="status">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        <span>@UiText.Get("Admin.LoadingServerStatus")</span>
+    </div>
+}
+else
+{
+    <dl class="admin-facts" data-testid="admin-overview">
+        <div class="admin-fact" data-testid="admin-version">
+            <dt><OpenWishIcon Name="stars" /> @UiText.Get("Admin.Version")</dt>
+            <dd class="admin-fact-value">@_overview.AppVersion</dd>
+            <dd><a href="whats-new">@UiText.Get("Admin.SeeWhatsNew")</a></dd>
+        </div>
+        <div class="admin-fact" data-testid="admin-database">
+            <dt><OpenWishIcon Name="box-seam" /> @UiText.Get("Admin.Database")</dt>
+            @if (!_overview.Database.IsAvailable)
+            {
+                <dd class="admin-state admin-state-warning"><OpenWishIcon Name="exclamation-triangle" /> @UiText.Get("Admin.DatabaseUnknown")</dd>
+                <dd class="admin-fact-detail">@UiText.Get("Admin.DatabaseUnknownHelp")</dd>
+            }
+            else if (_overview.Database.IsUpToDate)
+            {
+                <dd class="admin-state admin-state-ok"><OpenWishIcon Name="check-circle" /> @UiText.Get("Admin.DatabaseUpToDate")</dd>
+                <dd class="admin-fact-detail">@UiText.Plural("Admin.MigrationsApplied", _overview.Database.AppliedMigrationCount)</dd>
+            }
+            else
+            {
+                <dd class="admin-state admin-state-warning"><OpenWishIcon Name="exclamation-triangle" /> @UiText.Plural("Admin.MigrationsPending", _overview.Database.PendingMigrations.Count)</dd>
+                <dd class="admin-fact-detail">@UiText.Plural("Admin.MigrationsApplied", _overview.Database.AppliedMigrationCount)</dd>
+            }
+        </div>
+        <div class="admin-fact" data-testid="admin-email-status">
+            <dt><OpenWishIcon Name="envelope" /> @UiText.Get("Admin.Email")</dt>
+            @if (_overview.Email.IsConfigured)
+            {
+                <dd class="admin-state admin-state-ok"><OpenWishIcon Name="check-circle" /> @UiText.Get("Admin.EmailConfigured")</dd>
+                <dd class="admin-fact-detail">@_overview.Email.Host</dd>
+            }
+            else
+            {
+                <dd class="admin-state admin-state-warning"><OpenWishIcon Name="exclamation-triangle" /> @UiText.Get("Admin.EmailNotConfigured")</dd>
+                <dd class="admin-fact-detail">@UiText.Get("Admin.EmailNotConfiguredShort")</dd>
+            }
+            <dd><a href="admin?section=email">@UiText.Get("Admin.CheckEmail")</a></dd>
+        </div>
+        <div class="admin-fact" data-testid="admin-accounts">
+            <dt><OpenWishIcon Name="people" /> @UiText.Get("Admin.Accounts")</dt>
+            <dd class="admin-fact-value">@UiText.Plural("Admin.AccountCount", _overview.AccountCount)</dd>
+            <dd class="admin-fact-detail">@UiText.Plural("Admin.AdministratorCount", _overview.AdministratorCount)</dd>
+            <dd><a href="admin?section=people">@UiText.Get("Admin.ManagePeople")</a></dd>
+        </div>
+        <div class="admin-fact" data-testid="admin-registration-status">
+            <dt><OpenWishIcon Name="person-plus" /> @UiText.Get("Admin.Registration")</dt>
+            <dd class="admin-fact-value">@AdminText.ModeName(_overview.RegistrationMode)</dd>
+            <dd class="admin-fact-detail">@AdminText.ModeHelp(_overview.RegistrationMode)</dd>
+            <dd><a href="admin?section=registration">@UiText.Get("Admin.ChangeRegistration")</a></dd>
+        </div>
+    </dl>
+
+    @if (_overview.Database.IsAvailable && !_overview.Database.IsUpToDate)
+    {
+        <div class="admin-callout" role="status" data-testid="admin-pending-migrations">
+            <OpenWishIcon Name="exclamation-triangle" />
+            <div>
+                <strong>@(_overview.Database.AppliesMigrationsAtStartup ? UiText.Get("Admin.PendingRestart") : UiText.Get("Admin.PendingManual"))</strong>
+                <ul>
+                    @foreach (var migration in _overview.Database.PendingMigrations)
+                    {
+                        <li><code>@migration</code></li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+
+    <h3 class="admin-subheading">@UiText.Get("Admin.BackupsTitle")</h3>
+    <p class="admin-prose">@UiText.Get("Admin.BackupsLead")</p>
+    <pre class="admin-command" aria-label="@UiText.Get("Admin.BackupCommandLabel")"><code>docker compose exec -T db pg_dump -U openwish OpenWish | gzip &gt; openwish-$(date +%F).sql.gz</code></pre>
+    <p class="admin-prose">@UiText.Get("Admin.BackupsKeys")</p>
+    <p class="mb-0">
+        <a href="@BackupGuideUrl" target="_blank" rel="noopener noreferrer" data-testid="admin-backup-guide">
+            @UiText.Get("Admin.BackupGuide") <OpenWishIcon Name="box-arrow-up-right" />
+            <span class="visually-hidden">@UiText.Get("Admin.OpensInNewTab")</span>
+        </a>
+    </p>
+}
+
+@code {
+    public const string BackupGuideUrl = "https://github.com/mitch-b/OpenWish/blob/main/.docs/SELF_HOSTING_GUIDE.md#backup-strategy";
+
+    private AdminOverviewModel? _overview;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var userId = await UserContext.GetUserIdAsync() ?? throw new UnauthorizedAccessException();
+            _overview = await Administration.GetOverviewAsync(userId);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _error = UiText.Get("Admin.NotAnAdministrator");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to load the operator console overview.");
+            _error = UiText.Get("Admin.OverviewLoadFailed");
+        }
+    }
+}

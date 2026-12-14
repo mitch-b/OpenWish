@@ -8,6 +8,7 @@
 @inject IEventService EventService
 @inject IEventInvitationService EventInvitationService
 @inject IUserContextService UserContextService
+@inject IRegistrationPolicyService RegistrationPolicy
 @inject ILogger<AcceptInvite> Logger
 @inject IJSRuntime JS
 @rendermode InteractiveServer
@@ -63,10 +64,13 @@
                     <p class="accept-invite-muted">@UiText.Get("Web.AnAccountLetsYouShareYourOwnWishlistAndKeepYourEvents")</p>
                 }
                 <div class="accept-invite-actions">
-                    <a class="btn btn-primary" href="@BuildIdentityUrl("Account/Register")" data-enhance-nav="false">
-                        @UiText.Get("Web.CreateAccount")
-                    </a>
-                    <a class="btn btn-outline-primary" href="@BuildIdentityUrl("Account/Login")" data-enhance-nav="false">
+                    @if (_acceptsNewAccounts)
+                    {
+                        <a class="btn btn-primary" href="@BuildIdentityUrl("Account/Register")" data-enhance-nav="false">
+                            @UiText.Get("Web.CreateAccount")
+                        </a>
+                    }
+                    <a class="btn @(_acceptsNewAccounts ? "btn-outline-primary" : "btn-primary")" href="@BuildIdentityUrl("Account/Login")" data-enhance-nav="false">
                         @UiText.Get("Web.SignIn")
                     </a>
                 </div>
@@ -244,6 +248,7 @@
     private EventUserModel? _invitation;
     private string? _currentUserId;
     private bool _isAuthenticated;
+    private bool _acceptsNewAccounts = true;
     private bool _isLoading = true;
     private bool _isProcessing;
     private string? _processingAction;
@@ -295,6 +300,15 @@
 
         if (!_isAuthenticated)
         {
+            try
+            {
+                _acceptsNewAccounts = (await RegistrationPolicy.GetAvailabilityAsync()).AcceptsNewAccounts;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogWarning(ex, "Unable to read the registration mode for an invitation page.");
+            }
+
             _isLoading = false;
             return;
         }

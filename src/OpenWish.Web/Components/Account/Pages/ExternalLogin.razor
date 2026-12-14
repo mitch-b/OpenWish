@@ -18,6 +18,7 @@
 @inject UserManager<ApplicationUser> UserManager
 @inject IUserStore<ApplicationUser> UserStore
 @inject IFriendService FriendService
+@inject IRegistrationPolicyService RegistrationPolicy
 @inject IDbContextFactory<ApplicationDbContext> ContextFactory
 @inject AccountEmailOutbox AccountEmailOutbox
 @inject NavigationManager NavigationManager
@@ -260,8 +261,36 @@
             }
         }
 
+        await RequireRegistrationAllowedAsync(providerEmail!);
+
         // If the user does not have an account, then ask the user to create an account.
         Input.Email = providerEmail!;
+    }
+
+    // Only a brand-new account depends on the registration mode. Confirmed accounts sign in above, and an
+    // unconfirmed one this provider created continues to sign-up, which resends its confirmation link.
+    private async Task RequireRegistrationAllowedAsync(string email)
+    {
+        if (await RegistrationPolicy.CanRegisterAsync(email))
+        {
+            return;
+        }
+
+        if (externalLoginInfo is not null &&
+            await UserManager.FindByLoginAsync(externalLoginInfo.LoginProvider, externalLoginInfo.ProviderKey) is { } linkedUser &&
+            await IsCreatedByThisProviderAsync(linkedUser))
+        {
+            return;
+        }
+
+        var availability = await RegistrationPolicy.GetAvailabilityAsync();
+        Logger.LogInformation("External sign-up was declined by the registration mode {RegistrationMode}.", availability.Mode);
+        RedirectManager.RedirectToWithStatus(
+            "Account/Login",
+            "Error: " + (availability.Mode == RegistrationMode.Closed
+                ? UiText.Get("Registration.ExternalClosed")
+                : UiText.Get("Registration.ExternalInviteOnly", email)),
+            HttpContext);
     }
 
     private async Task OnValidSubmitAsync()
@@ -282,6 +311,7 @@
 
         var email = providerEmail!;
         Input.Email = email;
+        await RequireRegistrationAllowedAsync(email);
 
         // Reserve before creating or looking up the account, so a refused request leaves nothing
         // half-registered and looks the same whether or not the address is already registered.
@@ -324,6 +354,7 @@
             if (result.Succeeded)
             {
                 Logger.LogInformation("User created an account using {Name} provider.", externalLoginInfo.LoginProvider);
+                await RegistrationPolicy.TryGrantFirstRunAdministratorAsync(user.Id);
                 await SendConfirmationLinkAsync(user, email, ticket);
 
                 // If account confirmation is required, we need to show the link if we don't have a real email sender

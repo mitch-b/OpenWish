@@ -22,4 +22,7 @@ public class IdentityEmailSenderAdapter(IAppEmailSender appEmailSender) : IEmail
 
     public Task SendEmailAsync(string toEmail, string subject, string message)
         => _appEmailSender.SendEmailAsync(toEmail, subject, message);
+
+    public Task SendRegistrationNeedsInvitationAsync(string email, string signInLink)
+        => _appEmailSender.SendRegistrationNeedsInvitationAsync(email, signInLink);
 }

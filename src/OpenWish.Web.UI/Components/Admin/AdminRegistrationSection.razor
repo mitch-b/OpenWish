@@ -1,0 +1,129 @@
+@inject IAdministrationService Administration
+@inject IUserContextService UserContext
+@inject ILogger<AdminRegistrationSection> Logger
+
+<div class="admin-heading">
+    <span class="admin-heading-icon" aria-hidden="true"><OpenWishIcon Name="person-plus" /></span>
+    <div>
+        <h2>@UiText.Get("Admin.RegistrationTitle")</h2>
+        <p>@UiText.Get("Admin.RegistrationLead")</p>
+    </div>
+</div>
+
+@if (_error is not null)
+{
+    <div class="alert alert-danger" role="alert">@_error</div>
+}
+else if (_saved is null)
+{
+    <div class="admin-loading" role="status">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        <span>@UiText.Get("Admin.LoadingRegistration")</span>
+    </div>
+}
+else
+{
+    <form @onsubmit="SaveAsync" @onsubmit:preventDefault data-testid="admin-registration-form">
+        <fieldset class="admin-modes">
+            <legend class="visually-hidden">@UiText.Get("Admin.WhoCanSignUp")</legend>
+            @foreach (var mode in Enum.GetValues<RegistrationMode>())
+            {
+                var id = $"registration-mode-{mode}";
+                <label class="admin-mode" for="@id">
+                    <input id="@id" class="form-check-input" type="radio" name="registration-mode" value="@mode"
+                           checked="@(_selected == mode)" disabled="@(!RendererInfo.IsInteractive || _saving)"
+                           aria-describedby="@($"{id}-help")" data-testid="@($"admin-mode-{mode}")"
+                           @onchange="() => Select(mode)" />
+                    <span class="admin-mode-text">
+                        <span class="admin-mode-title">@AdminText.ModeName(mode)</span>
+                        <span class="admin-mode-help" id="@($"{id}-help")">@AdminText.ModeHelp(mode)</span>
+                    </span>
+                </label>
+            }
+        </fieldset>
+        <p class="admin-prose">@UiText.Get("Admin.RegistrationAlways")</p>
+        <div class="admin-actions">
+            <button class="btn btn-primary" type="submit" data-testid="admin-registration-save"
+                    disabled="@(!RendererInfo.IsInteractive || _saving || _selected == _saved)">
+                @if (_saving)
+                {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span>@UiText.Get("Admin.Saving")</span>
+                }
+                else
+                {
+                    <span>@UiText.Get("Admin.SaveRegistration")</span>
+                }
+            </button>
+        </div>
+    </form>
+}
+
+<div role="status" aria-live="polite" class="@(_status is null ? "visually-hidden" : $"alert alert-{_statusKind} mt-3")" data-testid="admin-registration-status">@_status</div>
+
+@code {
+    private RegistrationMode? _saved;
+    private RegistrationMode _selected;
+    private string? _userId;
+    private string? _error;
+    private string? _status;
+    private string _statusKind = "success";
+    private bool _saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _userId = await UserContext.GetUserIdAsync() ?? throw new UnauthorizedAccessException();
+            _saved = await Administration.GetRegistrationModeAsync(_userId);
+            _selected = _saved.Value;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _error = UiText.Get("Admin.NotAnAdministrator");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to load the registration mode.");
+            _error = UiText.Get("Admin.RegistrationLoadFailed");
+        }
+    }
+
+    private void Select(RegistrationMode mode)
+    {
+        _selected = mode;
+        _status = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_saving || _selected == _saved || _userId is null)
+        {
+            return;
+        }
+
+        _saving = true;
+        _status = null;
+        try
+        {
+            await Administration.SetRegistrationModeAsync(_userId, _selected);
+            _saved = _selected;
+            _statusKind = "success";
+            _status = UiText.Get("Admin.RegistrationSaved", AdminText.ModeName(_selected));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _error = UiText.Get("Admin.NotAnAdministrator");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Unable to save the registration mode.");
+            _statusKind = "danger";
+            _status = UiText.Get("Admin.RegistrationSaveFailed");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

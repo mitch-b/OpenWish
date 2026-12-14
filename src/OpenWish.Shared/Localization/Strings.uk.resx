@@ -7758,4 +7758,427 @@
   <data name="Web.ThemeSystem" xml:space="preserve">
     <value>Системна</value>
   </data>
+  <data name="Admin.Title" xml:space="preserve">
+    <value>Адміністрування</value>
+  </data>
+  <data name="Admin.NavLink" xml:space="preserve">
+    <value>Адміністрування</value>
+  </data>
+  <data name="Admin.Description" xml:space="preserve">
+    <value>Керуйте цим сервером OpenWish: хто може приєднатися, хто вже тут і чи працюють пошта та база даних.</value>
+  </data>
+  <data name="Admin.SectionsLabel" xml:space="preserve">
+    <value>Розділи адміністрування</value>
+  </data>
+  <data name="Admin.SectionOverview" xml:space="preserve">
+    <value>Стан сервера</value>
+  </data>
+  <data name="Admin.SectionPeople" xml:space="preserve">
+    <value>Люди</value>
+  </data>
+  <data name="Admin.SectionRegistration" xml:space="preserve">
+    <value>Реєстрація</value>
+  </data>
+  <data name="Admin.SectionEmail" xml:space="preserve">
+    <value>Пошта</value>
+  </data>
+  <data name="Admin.NotAnAdministrator" xml:space="preserve">
+    <value>Ви більше не адміністратор цього сервера. Поверніться на головну, щоб і далі користуватися OpenWish.</value>
+  </data>
+  <data name="Admin.OverviewTitle" xml:space="preserve">
+    <value>Стан сервера</value>
+  </data>
+  <data name="Admin.OverviewLead" xml:space="preserve">
+    <value>Версія, база даних, пошта та хто може зареєструватися — з першого погляду.</value>
+  </data>
+  <data name="Admin.LoadingServerStatus" xml:space="preserve">
+    <value>Перевіряємо сервер...</value>
+  </data>
+  <data name="Admin.OverviewLoadFailed" xml:space="preserve">
+    <value>Не вдалося перевірити сервер. Оновіть сторінку, щоб спробувати ще раз.</value>
+  </data>
+  <data name="Admin.Version" xml:space="preserve">
+    <value>Версія</value>
+  </data>
+  <data name="Admin.SeeWhatsNew" xml:space="preserve">
+    <value>Що нового</value>
+  </data>
+  <data name="Admin.Database" xml:space="preserve">
+    <value>База даних</value>
+  </data>
+  <data name="Admin.DatabaseUnknown" xml:space="preserve">
+    <value>Стан невідомий</value>
+  </data>
+  <data name="Admin.DatabaseUnknownHelp" xml:space="preserve">
+    <value>Не вдалося прочитати історію міграцій. Перевірте підключення до бази даних і журнал сервера.</value>
+  </data>
+  <data name="Admin.DatabaseUpToDate" xml:space="preserve">
+    <value>Актуальна</value>
+  </data>
+  <data name="Admin.MigrationsApplied.One" xml:space="preserve">
+    <value>Застосовано {0} оновлення</value>
+  </data>
+  <data name="Admin.MigrationsApplied.Few" xml:space="preserve">
+    <value>Застосовано {0} оновлення</value>
+  </data>
+  <data name="Admin.MigrationsApplied.Many" xml:space="preserve">
+    <value>Застосовано {0} оновлень</value>
+  </data>
+  <data name="Admin.MigrationsApplied.Other" xml:space="preserve">
+    <value>Застосовано {0} оновлення</value>
+  </data>
+  <data name="Admin.MigrationsPending.One" xml:space="preserve">
+    <value>{0} оновлення очікує</value>
+  </data>
+  <data name="Admin.MigrationsPending.Few" xml:space="preserve">
+    <value>{0} оновлення очікують</value>
+  </data>
+  <data name="Admin.MigrationsPending.Many" xml:space="preserve">
+    <value>{0} оновлень очікують</value>
+  </data>
+  <data name="Admin.MigrationsPending.Other" xml:space="preserve">
+    <value>{0} оновлення очікують</value>
+  </data>
+  <data name="Admin.PendingRestart" xml:space="preserve">
+    <value>Перезапустіть OpenWish, щоб застосувати ці оновлення бази даних. Спершу створіть резервну копію.</value>
+  </data>
+  <data name="Admin.PendingManual" xml:space="preserve">
+    <value>Тут OpenWish не оновлює базу даних самостійно. Застосуйте ці оновлення на етапі міграції вашого розгортання після резервного копіювання.</value>
+  </data>
+  <data name="Admin.Email" xml:space="preserve">
+    <value>Пошта</value>
+  </data>
+  <data name="Admin.EmailConfigured" xml:space="preserve">
+    <value>Налаштовано</value>
+  </data>
+  <data name="Admin.EmailNotConfigured" xml:space="preserve">
+    <value>Пошту не налаштовано</value>
+  </data>
+  <data name="Admin.EmailNotConfiguredShort" xml:space="preserve">
+    <value>Посилання для підтвердження та запрошення не надсилатимуться.</value>
+  </data>
+  <data name="Admin.CheckEmail" xml:space="preserve">
+    <value>Перевірити пошту</value>
+  </data>
+  <data name="Admin.Accounts" xml:space="preserve">
+    <value>Облікові записи</value>
+  </data>
+  <data name="Admin.AccountCount.One" xml:space="preserve">
+    <value>{0} обліковий запис</value>
+  </data>
+  <data name="Admin.AccountCount.Few" xml:space="preserve">
+    <value>{0} облікові записи</value>
+  </data>
+  <data name="Admin.AccountCount.Many" xml:space="preserve">
+    <value>{0} облікових записів</value>
+  </data>
+  <data name="Admin.AccountCount.Other" xml:space="preserve">
+    <value>{0} облікового запису</value>
+  </data>
+  <data name="Admin.AdministratorCount.One" xml:space="preserve">
+    <value>{0} адміністратор</value>
+  </data>
+  <data name="Admin.AdministratorCount.Few" xml:space="preserve">
+    <value>{0} адміністратори</value>
+  </data>
+  <data name="Admin.AdministratorCount.Many" xml:space="preserve">
+    <value>{0} адміністраторів</value>
+  </data>
+  <data name="Admin.AdministratorCount.Other" xml:space="preserve">
+    <value>{0} адміністратора</value>
+  </data>
+  <data name="Admin.ManagePeople" xml:space="preserve">
+    <value>Керувати людьми</value>
+  </data>
+  <data name="Admin.Registration" xml:space="preserve">
+    <value>Реєстрація</value>
+  </data>
+  <data name="Admin.ChangeRegistration" xml:space="preserve">
+    <value>Змінити, хто може зареєструватися</value>
+  </data>
+  <data name="Admin.BackupsTitle" xml:space="preserve">
+    <value>Резервні копії</value>
+  </data>
+  <data name="Admin.BackupsLead" xml:space="preserve">
+    <value>Усе, що люди додають до OpenWish, зберігається в PostgreSQL. Регулярно створюйте резервну копію за допомогою pg_dump, наприклад:</value>
+  </data>
+  <data name="Admin.BackupCommandLabel" xml:space="preserve">
+    <value>Приклад команди резервного копіювання</value>
+  </data>
+  <data name="Admin.BackupsKeys" xml:space="preserve">
+    <value>Зберігайте теку ключів захисту даних разом із резервними копіями, щоб після відновлення люди не виходили з облікових записів, а двоетапна перевірка працювала.</value>
+  </data>
+  <data name="Admin.BackupGuide" xml:space="preserve">
+    <value>Посібник із резервного копіювання та відновлення</value>
+  </data>
+  <data name="Admin.OpensInNewTab" xml:space="preserve">
+    <value>(відкриється в новій вкладці)</value>
+  </data>
+  <data name="Admin.ModeOpen" xml:space="preserve">
+    <value>Відкрита</value>
+  </data>
+  <data name="Admin.ModeOpenHelp" xml:space="preserve">
+    <value>Будь-хто, хто має доступ до цього сервера, може створити обліковий запис.</value>
+  </data>
+  <data name="Admin.ModeInviteOnly" xml:space="preserve">
+    <value>За запрошенням</value>
+  </data>
+  <data name="Admin.ModeInviteOnlyHelp" xml:space="preserve">
+    <value>Зареєструватися можуть лише люди з чинним запрошенням у друзі чи на подію — з адресою, на яку надійшло запрошення.</value>
+  </data>
+  <data name="Admin.ModeClosed" xml:space="preserve">
+    <value>Закрита</value>
+  </data>
+  <data name="Admin.ModeClosedHelp" xml:space="preserve">
+    <value>Ніхто не може створити обліковий запис. Запрошені гості й далі можуть долучатися до подій без нього.</value>
+  </data>
+  <data name="Admin.PeopleTitle" xml:space="preserve">
+    <value>Люди</value>
+  </data>
+  <data name="Admin.PeopleLead" xml:space="preserve">
+    <value>Усі, хто має обліковий запис на цьому сервері. Адміністратори можуть відкривати цю консоль і змінювати ці налаштування.</value>
+  </data>
+  <data name="Admin.SearchPeople" xml:space="preserve">
+    <value>Шукати людей за іменем або поштою</value>
+  </data>
+  <data name="Admin.SearchPlaceholder" xml:space="preserve">
+    <value>Ім'я або пошта</value>
+  </data>
+  <data name="Admin.Search" xml:space="preserve">
+    <value>Шукати</value>
+  </data>
+  <data name="Admin.ClearSearch" xml:space="preserve">
+    <value>Очистити пошук</value>
+  </data>
+  <data name="Admin.LoadingPeople" xml:space="preserve">
+    <value>Завантажуємо людей...</value>
+  </data>
+  <data name="Admin.PeopleLoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити людей на цьому сервері. Оновіть сторінку, щоб спробувати ще раз.</value>
+  </data>
+  <data name="Admin.MatchingAccounts.One" xml:space="preserve">
+    <value>{0} обліковий запис відповідає «{1}»</value>
+  </data>
+  <data name="Admin.MatchingAccounts.Few" xml:space="preserve">
+    <value>{0} облікові записи відповідають «{1}»</value>
+  </data>
+  <data name="Admin.MatchingAccounts.Many" xml:space="preserve">
+    <value>{0} облікових записів відповідають «{1}»</value>
+  </data>
+  <data name="Admin.MatchingAccounts.Other" xml:space="preserve">
+    <value>{0} облікового запису відповідають «{1}»</value>
+  </data>
+  <data name="Admin.NoMatchingPeople" xml:space="preserve">
+    <value>Нікого не знайдено. Спробуйте частину імені або адреси пошти.</value>
+  </data>
+  <data name="Admin.You" xml:space="preserve">
+    <value>(ви)</value>
+  </data>
+  <data name="Admin.Administrator" xml:space="preserve">
+    <value>Адміністратор</value>
+  </data>
+  <data name="Admin.EmailNotConfirmed" xml:space="preserve">
+    <value>Пошту не підтверджено</value>
+  </data>
+  <data name="Admin.LockedOut" xml:space="preserve">
+    <value>Заблоковано</value>
+  </data>
+  <data name="Admin.TwoStepOn" xml:space="preserve">
+    <value>Двоетапна перевірка</value>
+  </data>
+  <data name="Admin.Password" xml:space="preserve">
+    <value>пароль</value>
+  </data>
+  <data name="Admin.SignsInWith" xml:space="preserve">
+    <value>Вхід: {0}</value>
+  </data>
+  <data name="Admin.NoSignInMethod" xml:space="preserve">
+    <value>Способу входу ще немає</value>
+  </data>
+  <data name="Admin.SetByConfiguration" xml:space="preserve">
+    <value>Адміністратор згідно з конфігурацією сервера. Щоб скасувати, змініть OpenWishSettings:Administrators.</value>
+  </data>
+  <data name="Admin.MakeAdministrator" xml:space="preserve">
+    <value>Зробити адміністратором</value>
+  </data>
+  <data name="Admin.RemoveAdministrator" xml:space="preserve">
+    <value>Скасувати права адміністратора</value>
+  </data>
+  <data name="Admin.ConfirmEmailFirst" xml:space="preserve">
+    <value>Щоб стати адміністратором, спершу потрібно підтвердити пошту.</value>
+  </data>
+  <data name="Admin.PeoplePages" xml:space="preserve">
+    <value>Сторінки списку людей</value>
+  </data>
+  <data name="Admin.PageOf" xml:space="preserve">
+    <value>Сторінка {0} з {1}</value>
+  </data>
+  <data name="Admin.Previous" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Admin.Next" xml:space="preserve">
+    <value>Далі</value>
+  </data>
+  <data name="Admin.GrantTitle" xml:space="preserve">
+    <value>Зробити цю людину адміністратором?</value>
+  </data>
+  <data name="Admin.GrantMessage" xml:space="preserve">
+    <value>{0} зможе бачити пошту всіх облікових записів, змінювати, хто може зареєструватися, і додавати чи вилучати адміністраторів.</value>
+  </data>
+  <data name="Admin.RevokeTitle" xml:space="preserve">
+    <value>Скасувати права адміністратора?</value>
+  </data>
+  <data name="Admin.RevokeMessage" xml:space="preserve">
+    <value>{0} збереже обліковий запис, списки та події, але не зможе відкривати цю консоль.</value>
+  </data>
+  <data name="Admin.RevokeSelfMessage" xml:space="preserve">
+    <value>Ви збережете обліковий запис, списки та події, але не зможете знову відкрити цю консоль, доки інший адміністратор не поверне вам права.</value>
+  </data>
+  <data name="Admin.Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Admin.Granting" xml:space="preserve">
+    <value>Додаємо...</value>
+  </data>
+  <data name="Admin.Removing" xml:space="preserve">
+    <value>Вилучаємо...</value>
+  </data>
+  <data name="Admin.GrantedStatus" xml:space="preserve">
+    <value>{0} тепер адміністратор.</value>
+  </data>
+  <data name="Admin.RevokedStatus" xml:space="preserve">
+    <value>{0} більше не адміністратор.</value>
+  </data>
+  <data name="Admin.LastAdministrator" xml:space="preserve">
+    <value>Серверу потрібен принаймні один адміністратор. Спершу призначте адміністратором когось іншого.</value>
+  </data>
+  <data name="Admin.PersonNotFound" xml:space="preserve">
+    <value>Цього облікового запису більше немає. Список оновлено.</value>
+  </data>
+  <data name="Admin.ChangeFailed" xml:space="preserve">
+    <value>Не вдалося зберегти зміну. Спробуйте ще раз за мить.</value>
+  </data>
+  <data name="Admin.RegistrationTitle" xml:space="preserve">
+    <value>Хто може зареєструватися</value>
+  </data>
+  <data name="Admin.RegistrationLead" xml:space="preserve">
+    <value>Виберіть, чи можуть нові люди створювати облікові записи на цьому сервері.</value>
+  </data>
+  <data name="Admin.LoadingRegistration" xml:space="preserve">
+    <value>Завантажуємо налаштування реєстрації...</value>
+  </data>
+  <data name="Admin.RegistrationLoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити налаштування реєстрації. Оновіть сторінку, щоб спробувати ще раз.</value>
+  </data>
+  <data name="Admin.WhoCanSignUp" xml:space="preserve">
+    <value>Хто може зареєструватися</value>
+  </data>
+  <data name="Admin.RegistrationAlways" xml:space="preserve">
+    <value>Люди, які вже мають обліковий запис, завжди можуть увійти, хоч що ви оберете.</value>
+  </data>
+  <data name="Admin.SaveRegistration" xml:space="preserve">
+    <value>Зберегти реєстрацію</value>
+  </data>
+  <data name="Admin.Saving" xml:space="preserve">
+    <value>Зберігаємо...</value>
+  </data>
+  <data name="Admin.RegistrationSaved" xml:space="preserve">
+    <value>Реєстрація тепер: {0}.</value>
+  </data>
+  <data name="Admin.RegistrationSaveFailed" xml:space="preserve">
+    <value>Реєстрацію не змінено. Спробуйте ще раз за мить.</value>
+  </data>
+  <data name="Admin.EmailTitle" xml:space="preserve">
+    <value>Пошта</value>
+  </data>
+  <data name="Admin.EmailLead" xml:space="preserve">
+    <value>OpenWish надсилає посилання для підтвердження, скидання пароля та запрошення через ваш поштовий сервер.</value>
+  </data>
+  <data name="Admin.LoadingEmail" xml:space="preserve">
+    <value>Завантажуємо налаштування пошти...</value>
+  </data>
+  <data name="Admin.EmailLoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити налаштування пошти. Оновіть сторінку, щоб спробувати ще раз.</value>
+  </data>
+  <data name="Admin.SmtpServer" xml:space="preserve">
+    <value>Поштовий сервер</value>
+  </data>
+  <data name="Admin.SmtpFrom" xml:space="preserve">
+    <value>Адреса відправника</value>
+  </data>
+  <data name="Admin.TestEmailHelp" xml:space="preserve">
+    <value>Надішліть тестовий лист на свою підтверджену адресу, щоб переконатися, що люди отримуватимуть запрошення та листи щодо облікового запису.</value>
+  </data>
+  <data name="Admin.SendTestEmail" xml:space="preserve">
+    <value>Надіслати тестовий лист</value>
+  </data>
+  <data name="Admin.SendingTestEmail" xml:space="preserve">
+    <value>Надсилаємо...</value>
+  </data>
+  <data name="Admin.TestEmailSent" xml:space="preserve">
+    <value>Поштовий сервер прийняв тестовий лист. Якщо за кілька хвилин його немає у вхідних, перевірте спам і журнал сервера.</value>
+  </data>
+  <data name="Admin.TestEmailTooSoon" xml:space="preserve">
+    <value>Тестовий лист щойно надіслано. Зачекайте 30 секунд перед наступним.</value>
+  </data>
+  <data name="Admin.TestEmailNoAddress" xml:space="preserve">
+    <value>Спершу підтвердьте власну адресу пошти, щоб тестовому листу було куди надійти.</value>
+  </data>
+  <data name="Admin.TestEmailFailed" xml:space="preserve">
+    <value>Поштовий сервер не прийняв тестовий лист. Перевірте налаштування SMTP і журнал сервера, а потім спробуйте ще раз.</value>
+  </data>
+  <data name="Admin.EmailNotConfiguredHelp" xml:space="preserve">
+    <value>Щоб надсилати пошту, задайте ці змінні середовища та перезапустіть OpenWish:</value>
+  </data>
+  <data name="Registration.ClosedTitle" xml:space="preserve">
+    <value>Реєстрацію закрито</value>
+  </data>
+  <data name="Registration.ClosedBody" xml:space="preserve">
+    <value>Цей сервер OpenWish зараз не приймає нових облікових записів.</value>
+  </data>
+  <data name="Registration.ClosedGuestHint" xml:space="preserve">
+    <value>Вас запросили на подію? Відкрийте посилання із запрошення, щоб долучитися як гість.</value>
+  </data>
+  <data name="Registration.InviteOnlyNotice" xml:space="preserve">
+    <value>Цей сервер працює за запрошеннями. Зареєструйтеся з адресою, на яку надійшло запрошення.</value>
+  </data>
+  <data name="Registration.FirstRunNotice" xml:space="preserve">
+    <value>Ви налаштовуєте цей сервер. Перший обліковий запис стане його адміністратором.</value>
+  </data>
+  <data name="Registration.ExternalClosed" xml:space="preserve">
+    <value>Цей сервер OpenWish не приймає нових облікових записів.</value>
+  </data>
+  <data name="Registration.ExternalInviteOnly" xml:space="preserve">
+    <value>Цей сервер працює за запрошеннями, а для {0} немає чинного запрошення. Попросіть когось із користувачів запросити цю адресу.</value>
+  </data>
+  <data name="Email.InvitationNeededSubject" xml:space="preserve">
+    <value>Щоб приєднатися, потрібне запрошення</value>
+  </data>
+  <data name="Email.InvitationNeededPreview" xml:space="preserve">
+    <value>Цей сервер OpenWish приймає лише запрошених.</value>
+  </data>
+  <data name="Email.InvitationNeededBody" xml:space="preserve">
+    <value>Хтось спробував створити обліковий запис OpenWish із цією адресою, але цей сервер приймає лише запрошених людей.</value>
+  </data>
+  <data name="Email.InvitationNeededNext" xml:space="preserve">
+    <value>Попросіть друга, який користується цим сервером, запросити цю адресу, а потім відкрийте посилання із запрошення. Якщо у вас уже є обліковий запис, просто увійдіть.</value>
+  </data>
+  <data name="Email.InvitationNeededAction" xml:space="preserve">
+    <value>Увійти</value>
+  </data>
+  <data name="Email.OperatorTestSubject" xml:space="preserve">
+    <value>Пошта OpenWish працює</value>
+  </data>
+  <data name="Email.OperatorTestPreview" xml:space="preserve">
+    <value>Тестовий лист із консолі адміністрування OpenWish.</value>
+  </data>
+  <data name="Email.OperatorTestBody" xml:space="preserve">
+    <value>Ви надіслали цей тест із консолі адміністрування. Він надійшов, тож люди на цьому сервері можуть отримувати посилання для підтвердження, скидання пароля та запрошення.</value>
+  </data>
+  <data name="Email.OperatorTestServer" xml:space="preserve">
+    <value>Сервер</value>
+  </data>
+  <data name="Email.OperatorTestFootnote" xml:space="preserve">
+    <value>Цей лист можуть надсилати лише адміністратори і лише на власну адресу.</value>
+  </data>
 </root>

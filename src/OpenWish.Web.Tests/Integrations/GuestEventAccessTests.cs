@@ -1,5 +1,5 @@
 using System.Net;
-using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,6 +8,7 @@ using OpenWish.Data;
 using OpenWish.Data.Entities;
 using OpenWish.Shared.Models;
 using OpenWish.Shared.RequestModels;
+using OpenWish.Shared.Services;
 using Xunit;
 
 namespace OpenWish.Web.Tests.Integrations;
@@ -25,20 +26,18 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         factory.Emails.FailGuestDelivery = true;
         try
         {
-            var failed = await owner.Client.PostAsJsonAsync($"api/events/{evt.PublicId}/invitations/email", new { Email = email });
-            Assert.Equal(HttpStatusCode.BadGateway, failed.StatusCode);
-            Assert.Contains("could not be delivered", await failed.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+            var failed = await Assert.ThrowsAsync<HttpRequestException>(() => Events(owner, (events, userId) =>
+                events.InviteByEmailToEventByPublicIdAsync(evt.PublicId, userId, email)));
+            Assert.Contains("could not be delivered", failed.Message, StringComparison.Ordinal);
         }
         finally
         {
             factory.Emails.FailGuestDelivery = false;
         }
-        var invitations = await owner.Client.GetFromJsonAsync<List<EventUserModel>>($"api/events/{evt.PublicId}/invitations");
-        var invitation = Assert.Single(invitations!);
+        var invitation = Assert.Single(await Events(owner, (events, userId) => events.GetEventInvitationsByPublicIdAsync(evt.PublicId, userId)));
         Assert.True(invitation.HasGuestAccess);
         Assert.Null(invitation.GuestEmailSentOn);
-        (await owner.Client.PostAsync($"api/events/{evt.PublicId}/invitations/{invitation.PublicId}/guest-access/send", null))
-            .EnsureSuccessStatusCode();
+        await Events(owner, (events, userId) => events.SendGuestAccessAsync(evt.PublicId, invitation.PublicId, userId));
         using var guest = factory.CreateBrowser();
         await ConnectAsync(guest, TokenFor(email));
         Assert.Contains("Your name for the group", await guest.GetPageAsync("guest"));
@@ -76,7 +75,7 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         using (var forcedCookieApi = factory.CreateApiClient())
         {
             forcedCookieApi.DefaultRequestHeaders.Add("Cookie", cookie.Split(';')[0]);
-            Assert.Equal(HttpStatusCode.Unauthorized, (await forcedCookieApi.GetAsync("api/events")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await forcedCookieApi.GetAsync("api/portability/wishlists.json")).StatusCode);
         }
         var accepted = await PostFormAsync(guest, "guest/respond",
             new("displayName", "Morgan <Guest>"), new("response", "accept"));
@@ -84,7 +83,7 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         await ConnectAsync(otherGuest, otherToken);
         await PostFormAsync(otherGuest, "guest/respond", new("displayName", "Robin Guest"), new("response", "accept"));
 
-        (await owner.Client.PostAsync($"api/events/{evt.PublicId}/draw-names", null)).EnsureSuccessStatusCode();
+        await DrawAsync(owner, evt);
         var freshToken = TokenFor(invite.InviteeEmail!);
         Assert.NotEqual(firstToken, freshToken);
         Assert.Contains("unavailable", await guest.GetPageAsync("guest"));
@@ -125,8 +124,7 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
 
         foreach (var endpoint in new[]
         {
-            $"api/events/{evt.PublicId}", $"api/events/{evt.PublicId}/my-gift-exchange",
-            $"api/events/{evt.PublicId}/invitations", "api/wishlists", "api/notifications"
+            $"api/events/{evt.PublicId}/calendar.ics", "api/birthdays/calendar.ics", "api/portability/wishlists.json"
         })
         {
             Assert.Equal(HttpStatusCode.Unauthorized, (await guest.Client.GetAsync(endpoint)).StatusCode);
@@ -136,10 +134,10 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         Assert.Equal("no-referrer", guestPage.Headers.GetValues("Referrer-Policy").Single());
         Assert.Equal("noindex, nofollow", guestPage.Headers.GetValues("X-Robots-Tag").Single());
         evt.UseGiftBoxReveal = false;
-        (await owner.Client.PutAsJsonAsync($"api/events/{evt.PublicId}", evt)).EnsureSuccessStatusCode();
+        await UpdateAsync(owner, evt);
         Assert.DoesNotContain("Open my gift", await otherGuest.GetPageAsync("guest"));
         evt.UseGiftBoxReveal = true;
-        (await owner.Client.PutAsJsonAsync($"api/events/{evt.PublicId}", evt)).EnsureSuccessStatusCode();
+        await UpdateAsync(owner, evt);
         Assert.Contains("Open my gift", await otherGuest.GetPageAsync("guest"));
     }
 
@@ -155,29 +153,30 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         var (invite, token) = await InviteAsync(owner, evt, $"revoke-{Guid.NewGuid():N}@example.test");
         await ConnectAsync(guest, token);
         await PostFormAsync(guest, "guest/respond", new("displayName", "Guest name"), new("response", "accept"));
-        var route = $"api/events/{evt.PublicId}/invitations/{invite.PublicId}/guest-access";
-        Assert.Equal(HttpStatusCode.Forbidden, (await outsider.Client.PostAsync($"{route}/revoke", null)).StatusCode);
-        (await owner.Client.PostAsync($"{route}/revoke", null)).EnsureSuccessStatusCode();
+        Task<bool> revoke(OpenWishBrowser browser) =>
+            Events(browser, (events, userId) => events.RevokeGuestAccessAsync(evt.PublicId, invite.PublicId, userId));
+        Task<bool> send() => Events(owner, (events, userId) => events.SendGuestAccessAsync(evt.PublicId, invite.PublicId, userId));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => revoke(outsider));
+        await revoke(owner);
         Assert.Contains("unavailable", await guest.GetPageAsync("guest"));
         await ConnectAsync(guest, token, succeeds: false);
-        (await owner.Client.PostAsync($"{route}/send", null)).EnsureSuccessStatusCode();
+        await send();
         var newToken = TokenFor(invite.InviteeEmail!);
         await ConnectAsync(guest, newToken);
 
         evt.AllowGuestParticipants = null;
-        (await owner.Client.PutAsJsonAsync($"api/events/{evt.PublicId}", evt)).EnsureSuccessStatusCode();
-        Assert.True((await owner.Client.GetFromJsonAsync<EventModel>($"api/events/{evt.PublicId}"))!.AllowGuestParticipants);
-        var copy = await owner.Client.PostAsJsonAsync($"api/events/{evt.PublicId}/run-again",
-            new RunEventAgainRequest { Name = "Guest event again", Date = DateTimeOffset.UtcNow.AddDays(45) });
-        copy.EnsureSuccessStatusCode();
-        Assert.True((await copy.Content.ReadFromJsonAsync<EventModel>())!.AllowGuestParticipants);
+        await UpdateAsync(owner, evt);
+        Assert.True((await Events(owner, (events, userId) => events.GetEventByPublicIdAsync(evt.PublicId, userId))).AllowGuestParticipants);
+        var copy = await Events(owner, (events, userId) => events.RunEventAgainByPublicIdAsync(evt.PublicId,
+            new RunEventAgainRequest { Name = "Guest event again", Date = DateTimeOffset.UtcNow.AddDays(45) }, userId));
+        Assert.True(copy.AllowGuestParticipants);
         evt.AllowGuestParticipants = false;
-        (await owner.Client.PutAsJsonAsync($"api/events/{evt.PublicId}", evt)).EnsureSuccessStatusCode();
+        await UpdateAsync(owner, evt);
         Assert.Contains("unavailable", await guest.GetPageAsync("guest"));
         evt.AllowGuestParticipants = true;
-        (await owner.Client.PutAsJsonAsync($"api/events/{evt.PublicId}", evt)).EnsureSuccessStatusCode();
+        await UpdateAsync(owner, evt);
         await ConnectAsync(guest, newToken, succeeds: false);
-        (await owner.Client.PostAsync($"{route}/send", null)).EnsureSuccessStatusCode();
+        await send();
         await ConnectAsync(guest, TokenFor(invite.InviteeEmail!));
 
         await using (var context = OpenContext())
@@ -188,10 +187,11 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         }
         Assert.Contains("unavailable", await guest.GetPageAsync("guest"));
         await ConnectAsync(guest, TokenFor(invite.InviteeEmail!), succeeds: false);
-        (await owner.Client.PostAsync($"api/events/{evt.PublicId}/draw-names", null)).EnsureSuccessStatusCode();
+        await DrawAsync(owner, evt);
         await ConnectAsync(guest, TokenFor(invite.InviteeEmail!));
-        Assert.Equal(HttpStatusCode.BadRequest, (await owner.Client.PostAsync($"{route}/remove", null)).StatusCode);
-        (await owner.Client.PostAsync($"api/events/{evt.PublicId}/reset-gift-exchange", null)).EnsureSuccessStatusCode();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Events(owner, (events, userId) => events.RemoveGuestParticipantAsync(evt.PublicId, invite.PublicId, userId)));
+        await Events(owner, (events, userId) => events.ResetGiftExchangeByPublicIdAsync(evt.PublicId, userId));
         Assert.Contains("unavailable", await guest.GetPageAsync("guest"));
     }
 
@@ -209,7 +209,7 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         var emailName = await PostFormAsync(guest, "guest/respond", new("displayName", invite.InviteeEmail!), new("response", "accept"));
         Assert.Equal("/guest?error=name", emailName.Headers.Location!.OriginalString);
         await PostFormAsync(guest, "guest/respond", new("displayName", "Guest person"), new("response", "accept"));
-        (await owner.Client.PostAsync($"api/events/{evt.PublicId}/draw-names", null)).EnsureSuccessStatusCode();
+        await DrawAsync(owner, evt);
         var freshToken = TokenFor(invite.InviteeEmail!);
         await ConnectAsync(guest, freshToken);
         string assignmentPublicId;
@@ -232,11 +232,11 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         Assert.StartsWith("/Account/Register?email=", registration.Headers.Location!.OriginalString, StringComparison.Ordinal);
         Assert.Contains("ReturnUrl=", registration.Headers.Location.OriginalString);
         using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<OpenWish.Shared.Services.IEventService>();
+        var service = scope.ServiceProvider.GetRequiredService<IEventService>();
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             service.ClaimEventInvitationByEmailAsync(evt.PublicId, "claim-" + invite.PublicId, invite.InviteeEmail));
         evt.AllowGuestParticipants = false;
-        (await owner.Client.PutAsJsonAsync($"api/events/{evt.PublicId}", evt)).EnsureSuccessStatusCode();
+        await UpdateAsync(owner, evt);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             service.ClaimEventInvitationByEmailAsync(evt.PublicId, "claim-" + invite.PublicId, invite.InviteeEmail));
         await using (var context = OpenContext())
@@ -261,19 +261,17 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         Assert.Equal("/guest?declined=true", declined.Headers.Location!.OriginalString);
         await ConnectAsync(decliningGuest, declineToken, succeeds: false);
         var (removed, removedToken) = await InviteAsync(owner, declineEvt, $"remove-{Guid.NewGuid():N}@example.test");
-        (await owner.Client.PostAsync($"api/events/{declineEvt.PublicId}/invitations/{removed.PublicId}/guest-access/remove", null))
-            .EnsureSuccessStatusCode();
+        await Events(owner, (events, userId) => events.RemoveGuestParticipantAsync(declineEvt.PublicId, removed.PublicId, userId));
         await ConnectAsync(decliningGuest, removedToken, succeeds: false);
-        var noGuests = await owner.Client.PostAsJsonAsync("api/events", new EventModel
+        var noGuests = await CreateEventAsync(owner, new EventModel
         {
             Name = "Invitees choose their path",
             Date = DateTimeOffset.UtcNow.AddDays(30),
             IsGiftExchange = true,
             EventUsers = []
         });
-        noGuests.EnsureSuccessStatusCode();
-        Assert.True((await noGuests.Content.ReadFromJsonAsync<EventModel>())!.AllowGuestParticipants);
-        var celebration = await owner.Client.PostAsJsonAsync("api/events", new EventModel
+        Assert.True(noGuests.AllowGuestParticipants);
+        var savedCelebration = await CreateEventAsync(owner, new EventModel
         {
             Name = "Birthday celebration",
             Date = DateTimeOffset.UtcNow.AddDays(30),
@@ -281,14 +279,10 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
             AllowGuestParticipants = true,
             EventUsers = []
         });
-        celebration.EnsureSuccessStatusCode();
-        var savedCelebration = (await celebration.Content.ReadFromJsonAsync<EventModel>())!;
         Assert.False(savedCelebration.AllowGuestParticipants);
         savedCelebration.IsGiftExchange = true;
         savedCelebration.AllowGuestParticipants = null;
-        var converted = await owner.Client.PutAsJsonAsync($"api/events/{savedCelebration.PublicId}", savedCelebration);
-        converted.EnsureSuccessStatusCode();
-        Assert.True((await converted.Content.ReadFromJsonAsync<EventModel>())!.AllowGuestParticipants);
+        Assert.True((await UpdateAsync(owner, savedCelebration)).AllowGuestParticipants);
     }
 
     private ApplicationDbContext OpenContext() =>
@@ -304,7 +298,7 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         await owner.SignInAsync("owner");
         var evt = await CreateEventAsync(owner);
         using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<OpenWish.Shared.Services.IEventService>();
+        var service = scope.ServiceProvider.GetRequiredService<IEventService>();
         var email = $"racing-claim-{Guid.NewGuid():N}@example.test";
         var invitation = await service.InviteByEmailToEventByPublicIdAsync(evt.PublicId, evt.CreatedBy!.Id, email);
         await ConnectAsync(guest, TokenFor(email));
@@ -350,7 +344,7 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         await owner.SignInAsync("owner");
         var evt = await CreateEventAsync(owner);
         using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<OpenWish.Shared.Services.IEventService>();
+        var service = scope.ServiceProvider.GetRequiredService<IEventService>();
         var firstEmail = $"first-draw-{Guid.NewGuid():N}@example.test";
         var secondEmail = $"second-draw-{Guid.NewGuid():N}@example.test";
         var first = await service.InviteByEmailToEventByPublicIdAsync(evt.PublicId, evt.CreatedBy!.Id, firstEmail);
@@ -362,9 +356,8 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         factory.Emails.FailGuestAddress = firstEmail;
         try
         {
-            var result = await owner.Client.PostAsync($"api/events/{evt.PublicId}/draw-names", null);
-            Assert.Equal(HttpStatusCode.BadGateway, result.StatusCode);
-            Assert.Contains("Names were drawn", await result.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+            var result = await Assert.ThrowsAsync<HttpRequestException>(() => DrawAsync(owner, evt));
+            Assert.Contains("Names were drawn", result.Message, StringComparison.Ordinal);
         }
         finally
         {
@@ -377,9 +370,9 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         Assert.Null(firstParticipant.GuestEmailSentOn);
         Assert.NotNull(secondParticipant.GuestEmailSentOn);
         Assert.NotNull((await context.Events.SingleAsync(e => e.PublicId == evt.PublicId)).NamesDrawnOn);
-        var cancellation = await owner.Client.DeleteAsync($"api/events/invitations/{firstParticipant.Id}");
-        Assert.Equal(HttpStatusCode.BadRequest, cancellation.StatusCode);
-        Assert.Contains("Reset the gift exchange", await cancellation.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        var cancellation = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Events(owner, (events, userId) => events.CancelEventInvitationAsync(firstParticipant.Id, userId)));
+        Assert.Contains("Reset the gift exchange", cancellation.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -390,7 +383,7 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         await owner.SignInAsync("owner");
         var evt = await CreateEventAsync(owner);
         using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<OpenWish.Shared.Services.IEventService>();
+        var service = scope.ServiceProvider.GetRequiredService<IEventService>();
         var email = $"recipient-name-{Guid.NewGuid():N}@example.test";
         await service.InviteByEmailToEventByPublicIdAsync(evt.PublicId, evt.CreatedBy!.Id, email);
         await ConnectAsync(guest, TokenFor(email));
@@ -418,9 +411,20 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         }
     }
 
-    private static async Task<EventModel> CreateEventAsync(OpenWishBrowser owner)
-    {
-        var response = await owner.Client.PostAsJsonAsync("api/events", new EventModel
+    private static Task<TResult> Events<TResult>(OpenWishBrowser browser, Func<IEventService, string, Task<TResult>> action) =>
+        browser.UseAsync(action);
+
+    private static Task DrawAsync(OpenWishBrowser owner, EventModel evt) =>
+        Events(owner, (events, userId) => events.DrawNamesByPublicIdAsync(evt.PublicId, userId));
+
+    private static Task<EventModel> UpdateAsync(OpenWishBrowser owner, EventModel evt) =>
+        Events(owner, (events, userId) => events.UpdateEventByPublicIdAsync(evt.PublicId, evt, userId));
+
+    private static Task<EventModel> CreateEventAsync(OpenWishBrowser owner, EventModel evt) =>
+        Events(owner, (events, userId) => events.CreateEventAsync(evt, userId));
+
+    private static Task<EventModel> CreateEventAsync(OpenWishBrowser owner) =>
+        CreateEventAsync(owner, new EventModel
         {
             Name = $"Private guest event {Guid.NewGuid():N}",
             Date = DateTimeOffset.UtcNow.AddDays(30),
@@ -431,16 +435,11 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
             UseGiftBoxReveal = true,
             EventUsers = []
         });
-        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
-        return (await response.Content.ReadFromJsonAsync<EventModel>())!;
-    }
 
     private async Task<(EventUserModel Invitation, string Token)> InviteAsync(OpenWishBrowser owner, EventModel evt, string email)
     {
-        var response = await owner.Client.PostAsJsonAsync($"api/events/{evt.PublicId}/invitations/email", new { Email = email });
-        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
-        var json = await response.Content.ReadAsStringAsync();
-        var invitation = (await response.Content.ReadFromJsonAsync<EventUserModel>())!;
+        var invitation = await Events(owner, (events, userId) => events.InviteByEmailToEventByPublicIdAsync(evt.PublicId, userId, email));
+        var json = JsonSerializer.Serialize(invitation, OpenWishBrowser.Json);
         var token = TokenFor(email);
         Assert.DoesNotContain(token, json);
         Assert.DoesNotContain("guestTokenHash", json);

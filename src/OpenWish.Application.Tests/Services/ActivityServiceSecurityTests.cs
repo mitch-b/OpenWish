@@ -24,6 +24,28 @@ public class ActivityServiceSecurityTests
     }
 
     [Fact]
+    public async Task GetWishlistActivityAsync_ReturnsNothingToUsersWithoutWishlistAccess()
+    {
+        var factory = CreateFactory();
+        var (wishlistId, _) = await SeedActivityDataAsync(factory);
+
+        Assert.Empty(await new ActivityService(factory).GetWishlistActivityAsync(wishlistId, "stranger"));
+    }
+
+    [Fact]
+    public async Task GetWishlistActivityAsync_ClampsPaging()
+    {
+        var factory = CreateFactory();
+        var (wishlistId, actorId) = await SeedActivityDataAsync(factory);
+        var service = new ActivityService(factory);
+
+        Assert.Single(await service.GetWishlistActivityAsync(wishlistId, actorId, count: 0));
+        Assert.Equal(
+            (await service.GetWishlistActivityAsync(wishlistId, actorId)).Select(activity => activity.Id),
+            (await service.GetWishlistActivityAsync(wishlistId, actorId, count: 1000, skip: -5)).Select(activity => activity.Id));
+    }
+
+    [Fact]
     public async Task GetWishlistActivityAsync_ExcludesRemovedItemsBeforePagination()
     {
         var factory = CreateFactory();
@@ -363,6 +385,7 @@ public class ActivityServiceSecurityTests
             Wishlist = wishlist
         };
         context.AddRange(owner, actor, wishlist, hiddenItem, reservedItem, visibleReservedItem);
+        context.WishlistPermissions.Add(new WishlistPermission { Wishlist = wishlist, UserId = actorId, PermissionType = "View" });
         context.ActivityLogs.AddRange(
             new ActivityLog
             {

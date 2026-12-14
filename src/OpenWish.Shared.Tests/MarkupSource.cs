@@ -7,7 +7,25 @@ namespace OpenWish.Shared.Tests;
 // Resolve localization calls to that copy while leaving surrounding markup intact.
 internal static partial class MarkupSource
 {
-    public static string Read(string path) => LocalizationCall().Replace(File.ReadAllText(path), ExpandEnglish);
+    public static string Read(string path) => LocalizationCall().Replace(ReadWithCodeBehind(path), ExpandEnglish);
+
+    // A component's code can live in partial-class files beside it (Name.razor.cs, Name.Feature.cs).
+    private static string ReadWithCodeBehind(string path)
+    {
+        var source = File.ReadAllText(path);
+        if (!path.EndsWith(".razor", StringComparison.Ordinal))
+        {
+            return source;
+        }
+
+        var directory = Path.GetDirectoryName(path)!;
+        var component = Path.GetFileNameWithoutExtension(path);
+        var codeBehind = Directory.EnumerateFiles(directory, $"{component}.*.cs")
+            .Where(file => file.EndsWith(".cs", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)
+            .Select(File.ReadAllText);
+        return string.Join("\n", [source, .. codeBehind]);
+    }
 
     private static string ExpandEnglish(Match match)
     {

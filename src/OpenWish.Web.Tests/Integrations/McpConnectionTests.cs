@@ -16,6 +16,7 @@ using OpenWish.Data;
 using OpenWish.Data.Entities;
 using OpenWish.Shared.Integrations;
 using OpenWish.Shared.Models;
+using OpenWish.Shared.Services;
 using Xunit;
 
 namespace OpenWish.Web.Tests.Integrations;
@@ -158,7 +159,12 @@ public sealed class McpConnectionTests(OpenWishAppFactory factory)
         Assert.Equal(HttpStatusCode.Redirect, signIn.StatusCode);
         Assert.Equal(returnUrl, new Uri(browser.Client.BaseAddress!, signIn.Headers.Location!).PathAndQuery);
 
-        var list = await browser.CreateWishlistAsync(Unique("Authenticated user list"));
+        WishlistModel list;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            list = await scope.ServiceProvider.GetRequiredService<IWishlistService>()
+                .CreateWishlistAsync(new WishlistModel { Name = Unique("Authenticated user list"), IsPrivate = true }, expectedUserId);
+        }
         var consent = await browser.GetPageAsync(flow.AuthorizeUrl);
         Assert.Contains(list.Name, consent);
         Assert.DoesNotContain(otherList.Name, consent);

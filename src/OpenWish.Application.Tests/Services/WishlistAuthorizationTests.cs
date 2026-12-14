@@ -72,6 +72,106 @@ public class WishlistAuthorizationTests
     }
 
     [Fact]
+    public async Task OwnerOnlyPublicIdOperations_RejectUsersWhoCanOnlyView()
+    {
+        var factory = CreateFactory();
+        var wishlist = CreateWishlist();
+        var item = new WishlistItem { Name = "Tea infuser", Wishlist = wishlist };
+        await using (var context = factory.CreateDbContext())
+        {
+            context.WishlistItems.Add(item);
+            context.WishlistPermissions.Add(new WishlistPermission { Wishlist = wishlist, UserId = "viewer", PermissionType = "View" });
+            await context.SaveChangesAsync();
+        }
+
+        var service = CreateService(factory);
+        var id = wishlist.PublicId;
+        Func<Task>[] operations =
+        [
+            () => service.DeleteWishlistByPublicIdAsync(id, "viewer"),
+            () => service.UpdateWishlistItemPinByPublicIdAsync(id, item.PublicId, true, "viewer"),
+            () => service.ReorderWishlistItemsByPublicIdAsync(
+                id, new ReorderWishlistItemsRequest { OrderedItemPublicIds = [item.PublicId] }, "viewer"),
+            () => service.ShareWishlistByPublicIdAsync(id, "viewer", "Admin", "viewer"),
+            () => service.CreateSharingLinkByPublicIdAsync(id, "View", "viewer"),
+            () => service.GetWishlistPermissionsByPublicIdAsync(id, "viewer"),
+            () => service.RemoveWishlistPermissionByPublicIdAsync(id, "viewer", "viewer"),
+            () => service.GetFriendsWithAccessByPublicIdAsync(id, "viewer"),
+            () => service.AddItemToWishlistByPublicIdAsync(id, new WishlistItemModel { Name = "Sneaky" }, "viewer"),
+        ];
+        foreach (var operation in operations)
+        {
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(operation);
+        }
+
+        await using var verificationContext = factory.CreateDbContext();
+        var stored = await verificationContext.Wishlists.Include(w => w.Items).SingleAsync();
+        Assert.False(stored.Deleted);
+        Assert.Equal(["Tea infuser"], stored.Items.Select(i => i.Name));
+        Assert.False(stored.Items.Single().IsPinned);
+        Assert.Equal("View", (await verificationContext.WishlistPermissions.SingleAsync()).PermissionType);
+        Assert.Empty(verificationContext.WishlistPermissions.Where(p => p.Deleted));
+    }
+
+    [Fact]
+    public async Task OwnerOnlyPublicIdOperations_AllowTheOwner()
+    {
+        var factory = CreateFactory();
+        var wishlist = CreateWishlist();
+        await using (var context = factory.CreateDbContext())
+        {
+            context.Wishlists.Add(wishlist);
+            context.Users.Add(new ApplicationUser { Id = "friend", UserName = "friend" });
+            await context.SaveChangesAsync();
+        }
+
+        var service = CreateService(factory);
+        await service.ShareWishlistByPublicIdAsync(wishlist.PublicId, "friend", "View", "owner");
+        Assert.Single(await service.GetWishlistPermissionsByPublicIdAsync(wishlist.PublicId, "owner"));
+        Assert.True(await service.RemoveWishlistPermissionByPublicIdAsync(wishlist.PublicId, "friend", "owner"));
+        await service.DeleteWishlistByPublicIdAsync(wishlist.PublicId, "owner");
+
+        await using var verificationContext = factory.CreateDbContext();
+        Assert.True((await verificationContext.Wishlists.SingleAsync()).Deleted);
+    }
+
+    [Fact]
+    public async Task AddItemToWishlistByPublicIdAsync_AllowsUsersWithEditPermission()
+    {
+        var factory = CreateFactory();
+        var wishlist = CreateWishlist();
+        await using (var context = factory.CreateDbContext())
+        {
+            context.WishlistPermissions.Add(new WishlistPermission { Wishlist = wishlist, UserId = "editor", PermissionType = "Edit" });
+            await context.SaveChangesAsync();
+        }
+
+        var added = await CreateService(factory).AddItemToWishlistByPublicIdAsync(
+            wishlist.PublicId, new WishlistItemModel { Name = "Tea infuser" }, "editor");
+
+        Assert.Equal("Tea infuser", added.Name);
+    }
+
+    [Fact]
+    public async Task GetWishlistItemsByPublicIdAsync_RejectsUsersWithoutAccess()
+    {
+        var factory = CreateFactory();
+        var wishlist = CreateWishlist();
+        var item = new WishlistItem { Name = "Tea infuser", Wishlist = wishlist };
+        await using (var context = factory.CreateDbContext())
+        {
+            context.WishlistItems.Add(item);
+            await context.SaveChangesAsync();
+        }
+
+        var service = CreateService(factory);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            service.GetWishlistItemsByPublicIdAsync(wishlist.PublicId, "stranger"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            service.GetWishlistItemByPublicIdAsync(wishlist.PublicId, item.Id, "stranger"));
+    }
+
+    [Fact]
     public async Task CreateWishlistAsync_IgnoresInlinePermissions()
     {
         var factory = CreateFactory();
@@ -139,8 +239,8 @@ public class WishlistAuthorizationTests
             IsPrivate = true
         };
 
-        var firstResult = await service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, item);
-        var retryResult = await service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, item);
+        var firstResult = await service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, item, "owner");
+        var retryResult = await service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, item, "owner");
 
         Assert.Equal(firstResult.Id, retryResult.Id);
         await using var verificationContext = factory.CreateDbContext();
@@ -169,10 +269,10 @@ public class WishlistAuthorizationTests
             NullLogger<WishlistService>.Instance);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            failingService.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, item));
+            failingService.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, item, "owner"));
 
         var retryResult = await CreateService(factory)
-            .AddItemToWishlistByPublicIdAsync(wishlist.PublicId, item);
+            .AddItemToWishlistByPublicIdAsync(wishlist.PublicId, item, "owner");
 
         Assert.Equal(item.PublicId, retryResult.PublicId);
         await using var verificationContext = factory.CreateDbContext();
@@ -194,12 +294,12 @@ public class WishlistAuthorizationTests
         var requestKey = Guid.NewGuid().ToString();
         await service.AddItemToWishlistByPublicIdAsync(
             wishlist.PublicId,
-            new WishlistItemModel { PublicId = requestKey, Name = "Tea infuser" });
+            new WishlistItemModel { PublicId = requestKey, Name = "Tea infuser" }, "owner");
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             service.AddItemToWishlistByPublicIdAsync(
                 wishlist.PublicId,
-                new WishlistItemModel { PublicId = requestKey, Name = "Different item" }));
+                new WishlistItemModel { PublicId = requestKey, Name = "Different item" }, "owner"));
 
         Assert.Equal("The item request key is already in use.", exception.Message);
     }
@@ -224,7 +324,7 @@ public class WishlistAuthorizationTests
                 PublicId = requestKey,
                 Name = "Tea infuser",
                 Image = "https://example.com/first.jpg"
-            });
+            }, "owner");
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
             service.AddItemToWishlistByPublicIdAsync(
@@ -234,7 +334,7 @@ public class WishlistAuthorizationTests
                     PublicId = requestKey,
                     Name = "Tea infuser",
                     Image = "https://example.com/second.jpg"
-                }));
+                }, "owner"));
     }
 
     [Fact]
@@ -255,13 +355,13 @@ public class WishlistAuthorizationTests
             Name = "Tea infuser",
             Price = 12m
         };
-        var createdItem = await service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, originalRequest);
+        var createdItem = await service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, originalRequest, "owner");
         await service.UpdateWishlistItemAsync(
             wishlist.Id,
             createdItem.Id,
             new WishlistItemModel { Id = createdItem.Id, Name = "Updated tea infuser", Price = 950m, PriceCurrency = "JPY", IsPrivate = true });
 
-        var retryResult = await service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, originalRequest);
+        var retryResult = await service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, originalRequest, "owner");
 
         Assert.Equal(createdItem.Id, retryResult.Id);
         Assert.Equal("Tea infuser", retryResult.Name);
@@ -274,7 +374,7 @@ public class WishlistAuthorizationTests
                 {
                     PublicId = originalRequest.PublicId,
                     Name = "Updated tea infuser"
-                }));
+                }, "owner"));
     }
 
     [Fact]
@@ -294,7 +394,7 @@ public class WishlistAuthorizationTests
             PublicId = Guid.NewGuid().ToString(),
             Name = "Tea infuser"
         };
-        var createdItem = await service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, request);
+        var createdItem = await service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, request, "owner");
         await using (var context = factory.CreateDbContext())
         {
             var item = await context.WishlistItems.SingleAsync(existingItem => existingItem.Id == createdItem.Id);
@@ -303,7 +403,7 @@ public class WishlistAuthorizationTests
         }
 
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
-            service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, request));
+            service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, request, "owner"));
 
         Assert.Equal("The item request key is already in use.", exception.Message);
     }
@@ -322,7 +422,7 @@ public class WishlistAuthorizationTests
         var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             CreateService(factory).AddItemToWishlistByPublicIdAsync(
                 wishlist.PublicId,
-                new WishlistItemModel { Name = "Tea infuser", Price = 12.345m }));
+                new WishlistItemModel { Name = "Tea infuser", Price = 12.345m }, "owner"));
 
         Assert.Contains("two decimal places", exception.Message, StringComparison.Ordinal);
     }
@@ -341,9 +441,9 @@ public class WishlistAuthorizationTests
         var request = new WishlistItemModel { PublicId = Guid.NewGuid().ToString(), Name = "Tea infuser", Price = 12.50m };
         var uah = new WishlistService(factory, new NoOpActivityService(), NullLogger<WishlistService>.Instance, new CurrencySettings("UAH"));
         var eur = new WishlistService(factory, new NoOpActivityService(), NullLogger<WishlistService>.Instance, new CurrencySettings("EUR"));
-        var saved = await uah.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, request);
+        var saved = await uah.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, request, "owner");
         Assert.Equal("UAH", saved.PriceCurrency);
-        Assert.Equal(saved.Id, (await eur.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, request)).Id);
+        Assert.Equal(saved.Id, (await eur.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, request, "owner")).Id);
         await using (var context = factory.CreateDbContext())
         {
             Assert.Equal("UAH", (await context.WishlistItems.SingleAsync(item => item.Id == saved.Id)).PriceCurrency);
@@ -377,12 +477,12 @@ public class WishlistAuthorizationTests
         var service = CreateService(factory);
         var invalid = new WishlistItemModel { Name = name, Price = price is null ? null : decimal.Parse(price, CultureInfo.InvariantCulture) };
         var added = await Assert.ThrowsAsync<ArgumentException>(() =>
-            service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, invalid));
+            service.AddItemToWishlistByPublicIdAsync(wishlist.PublicId, invalid, "owner"));
         Assert.StartsWith(expectedMessage, added.Message, StringComparison.Ordinal);
 
         var existing = await service.AddItemToWishlistByPublicIdAsync(
             wishlist.PublicId,
-            new WishlistItemModel { Name = "Valid idea", Price = 0m });
+            new WishlistItemModel { Name = "Valid idea", Price = 0m }, "owner");
         var updated = await Assert.ThrowsAsync<ArgumentException>(() =>
             service.UpdateWishlistItemAsync(wishlist.Id, existing.Id, invalid));
         Assert.StartsWith(expectedMessage, updated.Message, StringComparison.Ordinal);
@@ -629,17 +729,18 @@ public class WishlistAuthorizationTests
         await using (var context = factory.CreateDbContext())
         {
             context.WishlistItems.AddRange(first, second, privateItem);
+            context.WishlistPermissions.Add(new WishlistPermission { Wishlist = wishlist, UserId = "shopper", PermissionType = "View" });
             await context.SaveChangesAsync();
         }
 
         var service = CreateService(factory);
         var reordered = await service.ReorderWishlistItemsByPublicIdAsync(
             wishlist.PublicId,
-            new ReorderWishlistItemsRequest { OrderedItemPublicIds = [second.PublicId, first.PublicId, privateItem.PublicId] });
+            new ReorderWishlistItemsRequest { OrderedItemPublicIds = [second.PublicId, first.PublicId, privateItem.PublicId] }, "owner");
 
         Assert.Equal([second.Id, first.Id, privateItem.Id], reordered.Select(item => item.Id));
 
-        var pinned = await service.UpdateWishlistItemPinByPublicIdAsync(wishlist.PublicId, privateItem.PublicId, true);
+        var pinned = await service.UpdateWishlistItemPinByPublicIdAsync(wishlist.PublicId, privateItem.PublicId, true, "owner");
         Assert.True(pinned.IsPinned);
 
         var shopperItems = await service.GetWishlistItemsByPublicIdAsync(wishlist.PublicId, "shopper");
@@ -669,7 +770,7 @@ public class WishlistAuthorizationTests
         var service = CreateService(factory);
         await Assert.ThrowsAsync<ArgumentException>(() => service.ReorderWishlistItemsByPublicIdAsync(
             wishlist.PublicId,
-            new ReorderWishlistItemsRequest { OrderedItemPublicIds = [first.PublicId, first.PublicId] }));
+            new ReorderWishlistItemsRequest { OrderedItemPublicIds = [first.PublicId, first.PublicId] }, "owner"));
 
         await using var verificationContext = factory.CreateDbContext();
         Assert.Equal(
@@ -700,7 +801,7 @@ public class WishlistAuthorizationTests
 
         var reordered = await CreateService(factory).ReorderWishlistItemsByPublicIdAsync(
             wishlist.PublicId,
-            new ReorderWishlistItemsRequest { OrderedItemPublicIds = [second.PublicId, first.PublicId] });
+            new ReorderWishlistItemsRequest { OrderedItemPublicIds = [second.PublicId, first.PublicId] }, "owner");
 
         Assert.Equal(["Second", "First"], reordered.Select(item => item.Name));
         await using (var verificationContext = factory.CreateDbContext())
@@ -732,7 +833,7 @@ public class WishlistAuthorizationTests
         }
 
         await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-            CreateService(factory).UpdateWishlistItemPinByPublicIdAsync(wishlist.PublicId, surprise.PublicId, true));
+            CreateService(factory).UpdateWishlistItemPinByPublicIdAsync(wishlist.PublicId, surprise.PublicId, true, "owner"));
 
         await using var verificationContext = factory.CreateDbContext();
         Assert.False((await verificationContext.WishlistItems.SingleAsync()).IsPinned);

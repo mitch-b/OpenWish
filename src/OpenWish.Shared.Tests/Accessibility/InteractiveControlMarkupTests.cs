@@ -885,7 +885,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("_items.RemoveAt(existingItemIndex);", detailsMarkup, StringComparison.Ordinal);
         Assert.Contains("if (ShouldDisplayItem(savedItem))", detailsMarkup, StringComparison.Ordinal);
         Assert.Contains("else if (ShouldDisplayItem(savedItem))", detailsMarkup, StringComparison.Ordinal);
-        Assert.Contains("WishlistService.AddItemToWishlistByPublicIdAsync(WishlistId, item)", detailsMarkup, StringComparison.Ordinal);
+        Assert.Contains("WishlistService.AddItemToWishlistByPublicIdAsync(WishlistId, item, _currentUserId)", detailsMarkup, StringComparison.Ordinal);
         Assert.Contains("savedItem.Comments = existingItem.Comments;", detailsMarkup, StringComparison.Ordinal);
         Assert.Contains("savedItem.Reservations = existingItem.Reservations;", detailsMarkup, StringComparison.Ordinal);
         Assert.DoesNotContain("await LoadItems();\n    }\n\n    private void HandleModalCancel", detailsMarkup, StringComparison.Ordinal);

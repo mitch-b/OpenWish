@@ -46,6 +46,7 @@ public class BirthdayService(IDbContextFactory<ApplicationDbContext> contextFact
     public async Task<IReadOnlyList<UpcomingBirthdayModel>> GetUpcomingBirthdaysAsync(string userId, int withinDays = 30)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);
+        withinDays = Math.Clamp(withinDays, 1, 366);
 
         await using var context = await _contextFactory.CreateDbContextAsync();
         var friendIds = await context.Friends

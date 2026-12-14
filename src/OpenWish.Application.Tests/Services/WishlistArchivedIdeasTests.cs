@@ -113,7 +113,7 @@ public class WishlistArchivedIdeasTests
         await service.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, items[0].PublicId, true, "owner");
 
         await service.ReorderWishlistItemsByPublicIdAsync(
-            list.PublicId, new ReorderWishlistItemsRequest { OrderedItemPublicIds = [items[1].PublicId] });
+            list.PublicId, new ReorderWishlistItemsRequest { OrderedItemPublicIds = [items[1].PublicId] }, "owner");
     }
 
     private static async Task<(TestDbContextFactory Factory, Wishlist List, List<WishlistItem> Items)> SeedAsync(

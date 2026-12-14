@@ -18,6 +18,8 @@ public class FriendService(IServiceScopeFactory scopeFactory,
     IOptions<OpenWishSettings> openWishSettings,
     ILogger<FriendService> logger) : IFriendService
 {
+    private const int MaxFriendSuggestions = 20;
+    private const int MaxInvitesPerBatch = 20;
     private readonly IServiceScopeFactory _scopeFactory = scopeFactory;
     private readonly INotificationService _notificationService = notificationService;
     private readonly IAppEmailSender _emailSender = emailSender;
@@ -47,6 +49,8 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         {
             return [];
         }
+
+        maxResults = Math.Min(maxResults, MaxFriendSuggestions);
 
         using var scope = _scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -577,10 +581,16 @@ public class FriendService(IServiceScopeFactory scopeFactory,
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(senderUserId, nameof(senderUserId));
         ArgumentNullException.ThrowIfNull(emailAddresses);
+        var addresses = emailAddresses.ToList();
+        if (addresses.Count > MaxInvitesPerBatch)
+        {
+            throw new ArgumentException(
+                $"A maximum of {MaxInvitesPerBatch} invitations can be sent at once.", nameof(emailAddresses));
+        }
 
         bool allSucceeded = true;
         var processedAddresses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var email in emailAddresses)
+        foreach (var email in addresses)
         {
             var address = email?.Trim() ?? "";
             if (!processedAddresses.Add(address))

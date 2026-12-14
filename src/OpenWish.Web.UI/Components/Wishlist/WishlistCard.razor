@@ -238,7 +238,8 @@ else
         _deleteError = null;
         try
         {
-            await WishlistService.DeleteWishlistByPublicIdAsync(wishlist.PublicId);
+            var userId = await UserContextService.GetUserIdAsync() ?? throw new UnauthorizedAccessException();
+            await WishlistService.DeleteWishlistByPublicIdAsync(wishlist.PublicId, userId);
         }
         catch (Exception ex)
         {

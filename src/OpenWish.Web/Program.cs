@@ -236,29 +236,6 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             });
     });
-    options.AddPolicy("invitations", context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ??
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 20,
-                Window = TimeSpan.FromMinutes(10),
-                QueueLimit = 0
-            }));
-    // A token bucket lets someone import a handful of links in a row, then settles to a steady pace.
-    options.AddPolicy("product-scrape", context =>
-        RateLimitPartition.GetTokenBucketLimiter(
-            context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ??
-                context.Connection.RemoteIpAddress?.ToString() ?? "unauthenticated",
-            _ => new TokenBucketRateLimiterOptions
-            {
-                TokenLimit = 10,
-                TokensPerPeriod = 2,
-                ReplenishmentPeriod = TimeSpan.FromSeconds(15),
-                AutoReplenishment = true,
-                QueueLimit = 0
-            }));
     options.AddPolicy(IntegrationOAuthController.TokenRateLimitPolicy, context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",

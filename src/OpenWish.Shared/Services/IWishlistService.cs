@@ -53,7 +53,8 @@ public interface IWishlistService
 
     /// <summary>Soft-deletes a wishlist by its public ID.</summary>
     /// <param name="publicId">The public wishlist identifier.</param>
-    Task DeleteWishlistByPublicIdAsync(string publicId);
+    /// <param name="requestingUserId">The caller, who must own the wishlist.</param>
+    Task DeleteWishlistByPublicIdAsync(string publicId, string requestingUserId);
 
     /// <summary>Grants a user permission to access a wishlist.</summary>
     /// <param name="wishlistId">The internal wishlist ID.</param>
@@ -66,8 +67,9 @@ public interface IWishlistService
     /// <param name="wishlistPublicId">The public wishlist identifier.</param>
     /// <param name="userId">The user ID to grant permission to.</param>
     /// <param name="permissionType">The permission level (e.g., "View", "Edit").</param>
+    /// <param name="requestingUserId">The caller, who must own the wishlist.</param>
     /// <returns>The permission model.</returns>
-    Task<WishlistPermissionModel> ShareWishlistByPublicIdAsync(string wishlistPublicId, string userId, string permissionType);
+    Task<WishlistPermissionModel> ShareWishlistByPublicIdAsync(string wishlistPublicId, string userId, string permissionType, string requestingUserId);
 
     /// <summary>Creates a time-limited sharing link for a wishlist.</summary>
     /// <param name="wishlistId">The internal wishlist ID.</param>
@@ -79,9 +81,10 @@ public interface IWishlistService
     /// <summary>Creates a time-limited sharing link for a wishlist by its public ID.</summary>
     /// <param name="wishlistPublicId">The public wishlist identifier.</param>
     /// <param name="permissionType">The permission level for the link.</param>
+    /// <param name="requestingUserId">The caller, who must own the wishlist.</param>
     /// <param name="expiration">Optional link expiration duration.</param>
     /// <returns>The sharing token.</returns>
-    Task<string> CreateSharingLinkByPublicIdAsync(string wishlistPublicId, string permissionType, TimeSpan? expiration = null);
+    Task<string> CreateSharingLinkByPublicIdAsync(string wishlistPublicId, string permissionType, string requestingUserId, TimeSpan? expiration = null);
 
     /// <summary>Accepts and registers a sharing link for the current user.</summary>
     /// <param name="token">The sharing link token.</param>
@@ -96,8 +99,9 @@ public interface IWishlistService
 
     /// <summary>Lists all users with permissions on a wishlist by its public ID.</summary>
     /// <param name="wishlistPublicId">The public wishlist identifier.</param>
+    /// <param name="requestingUserId">The caller, who must own the wishlist.</param>
     /// <returns>Collection of permission models.</returns>
-    Task<IEnumerable<WishlistPermissionModel>> GetWishlistPermissionsByPublicIdAsync(string wishlistPublicId);
+    Task<IEnumerable<WishlistPermissionModel>> GetWishlistPermissionsByPublicIdAsync(string wishlistPublicId, string requestingUserId);
 
     /// <summary>Removes a user's permission to access a wishlist.</summary>
     /// <param name="wishlistId">The internal wishlist ID.</param>
@@ -108,8 +112,9 @@ public interface IWishlistService
     /// <summary>Removes a user's permission to access a wishlist by its public ID.</summary>
     /// <param name="wishlistPublicId">The public wishlist identifier.</param>
     /// <param name="userId">The user ID to remove permission from.</param>
+    /// <param name="requestingUserId">The caller, who must own the wishlist.</param>
     /// <returns>True if permission was successfully removed.</returns>
-    Task<bool> RemoveWishlistPermissionByPublicIdAsync(string wishlistPublicId, string userId);
+    Task<bool> RemoveWishlistPermissionByPublicIdAsync(string wishlistPublicId, string userId, string requestingUserId);
 
     /// <summary>Lists all wishlists shared with the specified user.</summary>
     /// <param name="userId">The user ID.</param>
@@ -160,8 +165,9 @@ public interface IWishlistService
 
     /// <summary>Lists all friends who have access to a wishlist by its public ID.</summary>
     /// <param name="wishlistPublicId">The public wishlist identifier.</param>
+    /// <param name="requestingUserId">The caller, who must own the wishlist.</param>
     /// <returns>Collection of user models for friends with access.</returns>
-    Task<IEnumerable<ApplicationUserModel>> GetFriendsWithAccessByPublicIdAsync(string wishlistPublicId);
+    Task<IEnumerable<ApplicationUserModel>> GetFriendsWithAccessByPublicIdAsync(string wishlistPublicId, string requestingUserId);
 
     /// <summary>Retrieves a specific item from a wishlist by internal IDs.</summary>
     /// <param name="wishlistId">The internal wishlist ID.</param>
@@ -176,16 +182,16 @@ public interface IWishlistService
 
     /// <summary>Lists all items in a wishlist by its public ID, filtered by requestor access.</summary>
     /// <param name="wishlistPublicId">The public wishlist identifier.</param>
-    /// <param name="requestingUserId">Optional user ID for access-level filtering.</param>
+    /// <param name="requestingUserId">The caller, who must be able to access the wishlist.</param>
     /// <returns>Collection of wishlist item models.</returns>
-    Task<IEnumerable<WishlistItemModel>> GetWishlistItemsByPublicIdAsync(string wishlistPublicId, string? requestingUserId = null);
+    Task<IEnumerable<WishlistItemModel>> GetWishlistItemsByPublicIdAsync(string wishlistPublicId, string requestingUserId);
 
     /// <summary>Retrieves a specific item from a wishlist by public IDs.</summary>
     /// <param name="wishlistPublicId">The public wishlist identifier.</param>
     /// <param name="itemId">The internal item ID.</param>
-    /// <param name="requestingUserId">Optional user ID for access-level filtering.</param>
+    /// <param name="requestingUserId">The caller, who must be able to access the wishlist.</param>
     /// <returns>The wishlist item model.</returns>
-    Task<WishlistItemModel> GetWishlistItemByPublicIdAsync(string wishlistPublicId, int itemId, string? requestingUserId = null);
+    Task<WishlistItemModel> GetWishlistItemByPublicIdAsync(string wishlistPublicId, int itemId, string requestingUserId);
 
     /// <summary>Adds a new item to a wishlist by internal ID.</summary>
     /// <param name="wishlistId">The internal wishlist ID.</param>
@@ -196,8 +202,9 @@ public interface IWishlistService
     /// <summary>Adds a new item to a wishlist by its public ID.</summary>
     /// <param name="wishlistPublicId">The public wishlist identifier.</param>
     /// <param name="item">The item model to add.</param>
+    /// <param name="requestingUserId">The caller, who must be able to edit the wishlist.</param>
     /// <returns>The created item model with generated ID.</returns>
-    Task<WishlistItemModel> AddItemToWishlistByPublicIdAsync(string wishlistPublicId, WishlistItemModel item);
+    Task<WishlistItemModel> AddItemToWishlistByPublicIdAsync(string wishlistPublicId, WishlistItemModel item, string requestingUserId);
 
     /// <summary>Removes an item from a wishlist by internal IDs.</summary>
     /// <param name="wishlistId">The internal wishlist ID.</param>
@@ -258,12 +265,13 @@ public interface IWishlistService
         bool isArchived,
         string requestingUserId);
 
-    Task<WishlistItemModel> UpdateWishlistItemPinByPublicIdAsync(string wishlistPublicId, string itemPublicId, bool isPinned);
+    Task<WishlistItemModel> UpdateWishlistItemPinByPublicIdAsync(string wishlistPublicId, string itemPublicId, bool isPinned, string requestingUserId);
 
     /// <summary>Persists the complete custom order of all active items in a wishlist.</summary>
     Task<IEnumerable<WishlistItemModel>> ReorderWishlistItemsByPublicIdAsync(
         string wishlistPublicId,
-        ReorderWishlistItemsRequest request);
+        ReorderWishlistItemsRequest request,
+        string requestingUserId);
 
     /// <summary>Moves or copies the owner's ideas into another wishlist the same owner has.</summary>
     Task<WishlistItemBatchResult> TransferWishlistItemsByPublicIdAsync(

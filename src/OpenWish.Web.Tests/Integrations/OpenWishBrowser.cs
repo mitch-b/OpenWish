@@ -1,52 +1,65 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using OpenWish.Shared.Models;
+using OpenWish.Shared.Services;
+using OpenWish.Web.Services;
 using Xunit;
 
 namespace OpenWish.Web.Tests.Integrations;
 
 /// <summary>A signed-in person using OpenWish in a browser: cookies, antiforgery tokens, and form posts.</summary>
-public sealed partial class OpenWishBrowser(HttpClient client) : IDisposable
+/// <remarks>Interactive pages call application services in-process, so tests set up data through those services as the signed-in person.</remarks>
+public sealed partial class OpenWishBrowser(HttpClient client, IServiceProvider services) : IDisposable
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public HttpClient Client { get; } = client;
 
+    public IServiceProvider Services { get; } = services;
+
+    public string UserId { get; private set; } = string.Empty;
+
     public async Task SignInAsync(string persona)
     {
         var response = await Client.PostAsync($"auth/dev-login?persona={persona}", content: null);
         response.EnsureSuccessStatusCode();
+        await using var scope = Services.CreateAsyncScope();
+        var user = await scope.ServiceProvider.GetRequiredService<DevelopmentDataSeeder>().EnsureUserAsync(persona);
+        UserId = user!.Id;
     }
 
-    public async Task<WishlistModel> CreateWishlistAsync(string name)
+    /// <summary>Runs an application service as the signed-in person would from an interactive page.</summary>
+    public async Task<TResult> UseAsync<TService, TResult>(Func<TService, string, Task<TResult>> action)
+        where TService : notnull
     {
-        var response = await Client.PostAsJsonAsync("api/wishlists", new WishlistModel { Name = name, IsPrivate = true }, Json);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<WishlistModel>(Json))!;
+        await using var scope = Services.CreateAsyncScope();
+        return await action(scope.ServiceProvider.GetRequiredService<TService>(), UserId);
     }
 
-    public async Task<WishlistItemModel> AddOwnItemAsync(string wishlistId, WishlistItemModel item)
+    public async Task UseAsync<TService>(Func<TService, string, Task> action)
+        where TService : notnull
     {
-        var response = await Client.PostAsJsonAsync($"api/wishlists/{wishlistId}/items", item, Json);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<WishlistItemModel>(Json))!;
+        await using var scope = Services.CreateAsyncScope();
+        await action(scope.ServiceProvider.GetRequiredService<TService>(), UserId);
     }
 
-    public async Task<List<WishlistItemModel>> GetItemsAsync(string wishlistId)
-    {
-        var response = await Client.GetAsync($"api/wishlists/{wishlistId}/items");
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<List<WishlistItemModel>>(Json))!;
-    }
+    public Task<WishlistModel> CreateWishlistAsync(string name) =>
+        UseAsync<IWishlistService, WishlistModel>((wishlists, userId) =>
+            wishlists.CreateWishlistAsync(new WishlistModel { Name = name, IsPrivate = true }, userId));
 
-    public async Task<List<WishlistModel>> GetWishlistsAsync()
-    {
-        var response = await Client.GetAsync("api/wishlists");
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<List<WishlistModel>>(Json))!;
-    }
+    public Task<WishlistItemModel> AddOwnItemAsync(string wishlistId, WishlistItemModel item) =>
+        UseAsync<IWishlistService, WishlistItemModel>((wishlists, userId) =>
+            wishlists.AddItemToWishlistByPublicIdAsync(wishlistId, item, userId));
+
+    public async Task<List<WishlistItemModel>> GetItemsAsync(string wishlistId) =>
+        [.. await UseAsync<IWishlistService, IEnumerable<WishlistItemModel>>((wishlists, userId) =>
+            wishlists.GetWishlistItemsByPublicIdAsync(wishlistId, userId))];
+
+    public async Task<List<WishlistModel>> GetWishlistsAsync() =>
+        [.. await UseAsync<IWishlistService, IEnumerable<WishlistModel>>((wishlists, userId) =>
+            wishlists.GetUserWishlistsAsync(userId))];
 
     public async Task<string> GetPageAsync(string url)
     {

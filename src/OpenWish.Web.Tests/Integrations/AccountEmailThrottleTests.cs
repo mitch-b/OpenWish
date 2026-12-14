@@ -298,7 +298,7 @@ public sealed partial class AccountEmailThrottleTests(OpenWishAppFactory factory
         factory.Emails.Messages.Where(message => message.To == recipient).ToArray();
 
     private static AccountBrowser CreateBrowser(WebApplicationFactory<Program> host) =>
-        new(new(host.CreateClient(new() { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost/") })),
+        new(new(host.CreateClient(new() { AllowAutoRedirect = false, BaseAddress = new Uri("https://localhost/") }), host.Services),
             host.Services);
 
     private static async Task<HttpResponseMessage> SubmitAsync(AccountBrowser browser, string path, string form, string email, string password = "OpenWish-Test-42!")

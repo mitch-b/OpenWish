@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -31,23 +32,23 @@ public sealed class CurrencyIntegrationTests(OpenWishAppFactory factory)
             AllowAutoRedirect = false,
             BaseAddress = new Uri("https://localhost")
         };
-        using var owner = new OpenWishBrowser(configured.CreateClient(browserOptions));
+        using var owner = new OpenWishBrowser(configured.CreateClient(browserOptions), configured.Services);
         await owner.SignInAsync("owner");
         var list = await owner.CreateWishlistAsync($"Currency list {Guid.NewGuid():N}");
 
         var manual = await owner.AddOwnItemAsync(list.PublicId, new WishlistItemModel { Name = "Manual price", Price = 125.50m });
         Assert.Equal("UAH", manual.PriceCurrency);
-        using var eventResponse = await owner.Client.PostAsJsonAsync("api/events", new EventModel
+        Task<EventModel> create(EventModel evt) => owner.UseAsync<IEventService, EventModel>((events, userId) => events.CreateEventAsync(evt, userId));
+        var defaulted = await create(new EventModel
         {
             Name = "Currency test",
             Date = DateTimeOffset.UtcNow.AddDays(1),
             Budget = 200m,
             EventUsers = []
         });
-        Assert.True(eventResponse.IsSuccessStatusCode, await eventResponse.Content.ReadAsStringAsync());
-        Assert.Equal("UAH", (await eventResponse.Content.ReadFromJsonAsync<EventModel>())?.BudgetCurrency);
+        Assert.Equal("UAH", defaulted.BudgetCurrency);
 
-        using var chosenResponse = await owner.Client.PostAsJsonAsync("api/events", new EventModel
+        var chosen = await create(new EventModel
         {
             Name = "Chosen currency",
             Date = DateTimeOffset.UtcNow.AddDays(1),
@@ -55,11 +56,10 @@ public sealed class CurrencyIntegrationTests(OpenWishAppFactory factory)
             BudgetCurrency = "eur",
             EventUsers = []
         });
-        var chosen = await chosenResponse.Content.ReadFromJsonAsync<EventModel>();
-        Assert.Equal("EUR", chosen?.BudgetCurrency);
+        Assert.Equal("EUR", chosen.BudgetCurrency);
         // Reads drop the column's four-place padding so edit forms show 75, not 75.0000.
-        var reloaded = await owner.Client.GetStringAsync($"api/events/{chosen!.PublicId}");
-        Assert.Contains("\"budget\":75,", reloaded, StringComparison.Ordinal);
+        var reloaded = await owner.UseAsync<IEventService, EventModel>((events, userId) => events.GetEventByPublicIdAsync(chosen.PublicId, userId));
+        Assert.Contains("\"budget\":75,", JsonSerializer.Serialize(reloaded, OpenWishBrowser.Json), StringComparison.Ordinal);
 
         var app = new FakeConnectedApp(OpenWishAppFactory.Studio, () => configured.CreateClient(browserOptions));
         var callback = await owner.ApproveAsync(app.BuildAuthorizeUrl(), [list.PublicId]);

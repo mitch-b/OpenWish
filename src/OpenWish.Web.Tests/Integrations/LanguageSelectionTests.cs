@@ -127,7 +127,7 @@ public sealed partial class LanguageSelectionTests(OpenWishAppFactory factory)
         {
             AllowAutoRedirect = false,
             BaseAddress = new Uri("https://localhost/")
-        }));
+        }), isolated.Services);
         browser.Client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("uk-UA");
         var page = await browser.GetPageAsync("Account/Register");
         var token = TokenField().Match(page);

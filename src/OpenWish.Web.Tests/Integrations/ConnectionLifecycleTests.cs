@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OpenWish.Application.Integrations;
@@ -7,6 +8,7 @@ using OpenWish.Data;
 using OpenWish.Data.Entities;
 using OpenWish.Shared.Integrations;
 using OpenWish.Shared.Models;
+using OpenWish.Shared.Services;
 using Xunit;
 
 namespace OpenWish.Web.Tests.Integrations;
@@ -100,20 +102,19 @@ public sealed class ConnectionLifecycleTests(OpenWishAppFactory factory)
         var created = await api.PostAsJsonAsync("items", new IntegrationItemRequest { Name = "App idea" });
         created.EnsureSuccessStatusCode();
         var item = (await owner.GetItemsAsync(list.PublicId)).Single(i => i.SourceAppName is not null);
-        Assert.Equal(0, item.Id);
+        item.Id = 0;
         item.Name = "Edited without internal ID";
         item.SourceAppName = "Spoofed source";
-        var path = $"api/wishlists/{list.PublicId}/items/by-public-id/{item.PublicId}";
+        Task<WishlistItemModel> update(OpenWishBrowser browser, string wishlistId) =>
+            browser.UseAsync<IWishlistService, WishlistItemModel>((wishlists, userId) =>
+                wishlists.UpdateWishlistItemByPublicIdAsync(wishlistId, item.PublicId, item, userId));
         using var stranger = factory.CreateBrowser();
         await stranger.SignInAsync("friend");
-        Assert.Equal(HttpStatusCode.Forbidden, (await stranger.Client.PutAsJsonAsync(path, item)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await owner.Client.PutAsJsonAsync(
-            $"api/wishlists/{otherList.PublicId}/items/by-public-id/{item.PublicId}", item)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await api.PutAsJsonAsync(new Uri(owner.Client.BaseAddress!, path), item)).StatusCode);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => update(stranger, list.PublicId));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => update(owner, otherList.PublicId));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.GetAsync(new Uri(owner.Client.BaseAddress!, "api/portability/wishlists.json"))).StatusCode);
 
-        var response = await owner.Client.PutAsJsonAsync(path, item);
-        response.EnsureSuccessStatusCode();
-        var saved = (await response.Content.ReadFromJsonAsync<WishlistItemModel>())!;
+        var saved = await update(owner, list.PublicId);
         Assert.Equal(item.PublicId, saved.PublicId);
         Assert.Equal(item.Name, saved.Name);
         Assert.Equal(OpenWishAppFactory.Studio.DisplayName, saved.SourceAppName);
@@ -160,8 +161,7 @@ public sealed class ConnectionLifecycleTests(OpenWishAppFactory factory)
         added.EnsureSuccessStatusCode();
         var item = (await added.Content.ReadFromJsonAsync<IntegrationItemModel>())!;
         Assert.Single(await friend.GetItemsAsync(shared.PublicId));
-        Assert.Equal(HttpStatusCode.Forbidden,
-            (await friend.Client.GetAsync($"api/wishlists/{secret.PublicId}/items")).StatusCode);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => friend.GetItemsAsync(secret.PublicId));
 
         var moved = await api.PutAsJsonAsync($"items/{item.Id}", new IntegrationItemRequest
         {
@@ -179,10 +179,9 @@ public sealed class ConnectionLifecycleTests(OpenWishAppFactory factory)
         Assert.Empty(await friend.GetItemsAsync(shared.PublicId));
 
         var sharedId = await context.Wishlists.Where(w => w.PublicId == shared.PublicId).Select(w => w.Id).SingleAsync();
-        var path = feed == "wishlist" ? $"api/activities/wishlist/{sharedId}" : "api/activities/friends?count=100";
-        var response = await friend.Client.GetAsync(path);
-        response.EnsureSuccessStatusCode();
-        Assert.DoesNotContain(privateName, await response.Content.ReadAsStringAsync());
+        var activities = await friend.UseAsync<IActivityService, IEnumerable<ActivityLogModel>>((activity, userId) =>
+            feed == "wishlist" ? activity.GetWishlistActivityAsync(sharedId, userId, 100) : activity.GetFriendsActivityFeedAsync(userId, 100));
+        Assert.DoesNotContain(privateName, JsonSerializer.Serialize(activities, OpenWishBrowser.Json));
     }
 
     [Fact]

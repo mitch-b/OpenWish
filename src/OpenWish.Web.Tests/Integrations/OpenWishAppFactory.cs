@@ -86,7 +86,7 @@ public sealed class OpenWishAppFactory : WebApplicationFactory<Program>, IAsyncL
         AllowAutoRedirect = false,
         HandleCookies = true,
         BaseAddress = new Uri("https://localhost/")
-    }));
+    }), Services);
 
     public HttpClient CreateApiClient() => CreateClient(new WebApplicationFactoryClientOptions
     {

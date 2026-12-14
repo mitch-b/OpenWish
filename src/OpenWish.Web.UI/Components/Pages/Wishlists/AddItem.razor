@@ -140,7 +140,8 @@
 
         try
         {
-            await WishlistService.AddItemToWishlistByPublicIdAsync(WishlistId, item);
+            var userId = await UserContextService.GetUserIdAsync() ?? throw new UnauthorizedAccessException();
+            await WishlistService.AddItemToWishlistByPublicIdAsync(WishlistId, item, userId);
             return true;
         }
         catch (Exception ex)

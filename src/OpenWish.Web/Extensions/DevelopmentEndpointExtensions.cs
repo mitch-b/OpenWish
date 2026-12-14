@@ -69,6 +69,37 @@ public static class DevelopmentEndpointExtensions
         })
         .RequireAuthorization()
         .DisableAntiforgery();
+
+        // Purpose-built fixtures for individual browser-verification journeys; the caller acts as the signed-in persona.
+        app.MapPost("/auth/dev-seed/{scenario}", async (
+            string scenario,
+            DevelopmentScenarioRequest request,
+            HttpContext httpContext,
+            UserManager<ApplicationUser> userManager) =>
+        {
+            if (!DevelopmentScenarioSeeder.Scenarios.Contains(scenario))
+            {
+                return Results.NotFound(new { error = "Unknown development scenario." });
+            }
+
+            var currentUserId = userManager.GetUserId(httpContext.User);
+            if (currentUserId is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            var scenarios = ActivatorUtilities.CreateInstance<DevelopmentScenarioSeeder>(httpContext.RequestServices);
+            try
+            {
+                return Results.Ok(await scenarios.RunAsync(scenario, currentUserId, request));
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or UnauthorizedAccessException or ArgumentException)
+            {
+                return Results.BadRequest(new { error = exception.Message });
+            }
+        })
+        .RequireAuthorization()
+        .DisableAntiforgery();
     }
 
     private static bool IsLocalReturnUrl(string? returnUrl) =>

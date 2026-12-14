@@ -20,8 +20,39 @@ async function status() {
   return json(`${atelier}/api/integrations/openwish/status?refresh=1`);
 }
 
+// Reads the owner's view of a list from the rendered wishlist page, keyed by each idea's delete control.
 async function items(listId) {
-  return json(`${wish}/api/wishlists/${listId}/items`);
+  const reader = await context.newPage();
+  try {
+    await reader.goto(`${wish}/wishlists/${listId}`, { waitUntil: "domcontentloaded" });
+    await reader.locator("#wishlist-items").waitFor();
+    await reader.waitForLoadState("networkidle").catch(() => {});
+    const result = [];
+    for (const row of await reader.locator("#wishlist-items .item-row").all()) {
+      const deleteId = await row.locator(".item-delete-action").getAttribute("id");
+      result.push({
+        publicId: deleteId?.replace("delete-wishlist-item-", ""),
+        name: (await row.locator(".item-name").textContent()).trim(),
+        priority: (await row.locator(".item-cell-priority .priority-badge").getAttribute("class")).match(/priority-(high|medium|low)/)?.[1] ?? null
+      });
+    }
+    if (result.length) {
+      const grid = reader.getByRole("button", { name: "Grid view" });
+      await grid.click();
+      await reader.locator("#wishlist-items.grid-view .wishlist-item-card").first().waitFor();
+      const images = await reader.locator("#wishlist-items .item-image img").evaluateAll(nodes => nodes.map(node => node.getAttribute("src")));
+      for (const item of result) item.imageUrls = images;
+    }
+    return result;
+  } finally {
+    await reader.close();
+  }
+}
+
+async function createPrivateList(name) {
+  const response = await context.request.post(`${wish}/auth/dev-seed/owner-wishlist`, { data: { name, isPrivate: true } });
+  assert.ok(response.ok(), `Creating ${name}: ${response.status()} ${await response.text()}`);
+  return response.json();
 }
 
 async function connect(selectedList) {
@@ -52,7 +83,7 @@ try {
   await json(`${atelier}/api/auth/dev-login`, "POST");
   const cookie = (await context.cookies(atelier)).find(value => value.name === "connect.sid");
   assert.ok(cookie?.secure && cookie.sameSite === "Strict", "Actual production session must be Secure and SameSite=Strict");
-  const existing = await json(`${wish}/api/wishlists`, "POST", { name: "Atelier existing list", isPrivate: true });
+  const existing = await createPrivateList("Atelier existing list");
   const callbacks = [];
   page.on("request", request => {
     if (request.url().startsWith(`${atelier}/api/integrations/openwish/callback`)) callbacks.push(request);
@@ -81,8 +112,8 @@ try {
   assert.ok(link.openWishUrl.startsWith(`${wish}/`), "Public URLs must retain the HTTPS proxy origin");
   let item = (await items(defaultList.id)).find(value => value.publicId === link.itemId);
   assert.equal(item.name, "Real-client wool coat");
-  assert.equal(item.priority, 1);
-  assert.ok(!item.imageUrl, "Private companion images must not be sent");
+  assert.equal(item.priority, "high");
+  assert.ok(!item.imageUrls.some(src => src?.includes("private.png")), "Private companion images must not be sent");
   await send();
   assert.equal((await items(defaultList.id)).filter(value => value.publicId === link.itemId).length, 1);
   assertions.push("Real-client send uses the private default, returns public HTTPS URLs, filters private images, and is idempotent.");

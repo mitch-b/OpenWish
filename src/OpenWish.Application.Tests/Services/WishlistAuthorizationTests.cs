@@ -747,6 +747,33 @@ public class WishlistAuthorizationTests
     }
 
     [Fact]
+    public async Task PinAndReorder_RejectShoppersAndLeaveTheListUntouched()
+    {
+        var factory = CreateFactory();
+        var wishlist = CreateWishlist();
+        var first = new WishlistItem { Name = "First", Wishlist = wishlist, OrderIndex = 0 };
+        var second = new WishlistItem { Name = "Second", Wishlist = wishlist, OrderIndex = 1 };
+        await using (var context = factory.CreateDbContext())
+        {
+            context.WishlistItems.AddRange(first, second);
+            context.WishlistPermissions.Add(new WishlistPermission { Wishlist = wishlist, UserId = "shopper", PermissionType = "View" });
+            await context.SaveChangesAsync();
+        }
+
+        var service = CreateService(factory);
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            service.Items.UpdateWishlistItemPinByPublicIdAsync(wishlist.PublicId, second.PublicId, true, "shopper"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.Items.ReorderWishlistItemsByPublicIdAsync(
+            wishlist.PublicId,
+            new ReorderWishlistItemsRequest { OrderedItemPublicIds = [second.PublicId, first.PublicId] }, "shopper"));
+
+        await using var verificationContext = factory.CreateDbContext();
+        var items = await verificationContext.WishlistItems.OrderBy(item => item.OrderIndex).ToListAsync();
+        Assert.Equal([first.Id, second.Id], items.Select(item => item.Id));
+        Assert.DoesNotContain(items, item => item.IsPinned);
+    }
+
+    [Fact]
     public async Task ReorderWishlistItemsByPublicIdAsync_RejectsMissingOrDuplicateActiveItems()
     {
         var factory = CreateFactory();

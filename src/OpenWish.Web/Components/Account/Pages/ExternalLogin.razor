@@ -267,10 +267,18 @@
         Input.Email = providerEmail!;
     }
 
-    // Existing accounts sign in above; only a brand-new account depends on the registration mode.
+    // Only a brand-new account depends on the registration mode. Confirmed accounts sign in above, and an
+    // unconfirmed one this provider created continues to sign-up, which resends its confirmation link.
     private async Task RequireRegistrationAllowedAsync(string email)
     {
         if (await RegistrationPolicy.CanRegisterAsync(email))
+        {
+            return;
+        }
+
+        if (externalLoginInfo is not null &&
+            await UserManager.FindByLoginAsync(externalLoginInfo.LoginProvider, externalLoginInfo.ProviderKey) is { } linkedUser &&
+            await IsCreatedByThisProviderAsync(linkedUser))
         {
             return;
         }

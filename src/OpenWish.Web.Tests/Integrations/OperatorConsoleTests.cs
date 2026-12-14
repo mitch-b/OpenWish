@@ -217,12 +217,18 @@ public sealed class OperatorConsoleTests(OpenWishAppFactory factory)
         using var administrator = CreateBrowser(host);
         await administrator.SignInAsync("admin");
         var linked = Unique("linked");
+        var pending = Unique("pending");
         await CreateConfirmedUserAsync(host, linked);
         await using (var scope = host.Services.CreateAsyncScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             Assert.True((await users.AddLoginAsync((await users.FindByEmailAsync(linked))!,
                 new UserLoginInfo(TestExternalLoginHandler.SchemeName, "key-" + linked, "Test external provider"))).Succeeded);
+            // Signed up with the provider earlier but never confirmed the address.
+            var unconfirmed = new ApplicationUser { UserName = pending, Email = pending };
+            Assert.True((await users.CreateAsync(unconfirmed)).Succeeded);
+            Assert.True((await users.AddLoginAsync(unconfirmed,
+                new UserLoginInfo(TestExternalLoginHandler.SchemeName, "key-" + pending, "Test external provider"))).Succeeded);
         }
 
         try
@@ -243,6 +249,16 @@ public sealed class OperatorConsoleTests(OpenWishAppFactory factory)
                 using var callback = await StartExternalSignInAsync(returning, linked);
                 Assert.Equal(HttpStatusCode.Redirect, callback.StatusCode);
                 Assert.EndsWith("/wishlists", callback.Headers.Location!.OriginalString, StringComparison.Ordinal);
+            }
+
+            // An unconfirmed account this provider created can still finish signing up to get a new confirmation link.
+            using (var unconfirmed = CreateBrowser(host))
+            {
+                using var callback = await StartExternalSignInAsync(unconfirmed, pending, emailVerified: false);
+                Assert.Equal(HttpStatusCode.OK, callback.StatusCode);
+                var page = WebUtility.HtmlDecode(await callback.Content.ReadAsStringAsync());
+                Assert.DoesNotContain("isn't accepting new accounts", page, StringComparison.Ordinal);
+                Assert.Contains(pending, page, StringComparison.Ordinal);
             }
 
             await SetModeAsync(administrator, RegistrationMode.InviteOnly);
@@ -303,7 +319,7 @@ public sealed class OperatorConsoleTests(OpenWishAppFactory factory)
         Assert.True((await users.CreateAsync(new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true }, Password)).Succeeded);
     }
 
-    private static async Task<HttpResponseMessage> StartExternalSignInAsync(OpenWishBrowser browser, string email)
+    private static async Task<HttpResponseMessage> StartExternalSignInAsync(OpenWishBrowser browser, string email, bool emailVerified = true)
     {
         var loginPage = await browser.GetPageAsync("Account/Login?ReturnUrl=" + Uri.EscapeDataString("/wishlists"));
         using var request = new HttpRequestMessage(HttpMethod.Post, "Account/PerformExternalLogin")
@@ -317,7 +333,7 @@ public sealed class OperatorConsoleTests(OpenWishAppFactory factory)
         };
         request.Headers.Add(TestExternalLoginHandler.ProviderKeyHeader, "key-" + email);
         request.Headers.Add(TestExternalLoginHandler.EmailHeader, email);
-        request.Headers.Add(TestExternalLoginHandler.EmailVerifiedHeader, "true");
+        request.Headers.Add(TestExternalLoginHandler.EmailVerifiedHeader, emailVerified ? "true" : "false");
         using var challenge = await browser.Client.SendAsync(request);
         Assert.Equal(HttpStatusCode.Redirect, challenge.StatusCode);
         return await browser.Client.GetAsync(challenge.Headers.Location);

@@ -240,6 +240,8 @@ else
                     : Task.CompletedTask);
             }
 
+            // Hash the password as account creation would, so response timing doesn't reveal the invitation either.
+            UserManager.PasswordHasher.HashPassword(CreateUser(), Input.Password);
             Logger.LogInformation("Registration without an invitation was declined on an invite-only server.");
             RedirectToConfirmation();
         }

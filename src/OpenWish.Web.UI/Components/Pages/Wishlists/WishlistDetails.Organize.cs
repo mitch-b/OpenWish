@@ -73,7 +73,7 @@ public partial class WishlistDetails
         }
     }
 
-    private IReadOnlyList<WishlistItemModel> _staleItems =>
+    private IReadOnlyList<WishlistItemModel> StaleItems =>
         _items is null ? [] : WishlistFreshness.GetStaleItems(_items, DateTimeOffset.UtcNow);
 
     private string? _confirmingItemId;

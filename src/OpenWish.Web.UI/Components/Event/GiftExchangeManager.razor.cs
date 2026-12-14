@@ -80,8 +80,8 @@ public partial class GiftExchangeManager
 
         _participants.Clear();
 
-        bool HasUser(string userId) => _participants.Any(p => string.Equals(p.UserId, userId, StringComparison.Ordinal));
-        bool HasEmail(string email) => _participants.Any(p => !string.IsNullOrEmpty(p.Email) && string.Equals(p.Email, email, StringComparison.OrdinalIgnoreCase));
+        bool hasUser(string userId) => _participants.Any(p => string.Equals(p.UserId, userId, StringComparison.Ordinal));
+        bool hasEmail(string email) => _participants.Any(p => !string.IsNullOrEmpty(p.Email) && string.Equals(p.Email, email, StringComparison.OrdinalIgnoreCase));
 
         if (Event.CreatedBy != null)
         {
@@ -98,7 +98,7 @@ public partial class GiftExchangeManager
             {
                 if (eventUser.User != null)
                 {
-                    if (!HasUser(eventUser.User.Id))
+                    if (!hasUser(eventUser.User.Id))
                     {
                         _participants.Add(new ParticipantOption(
                             $"user:{eventUser.User.Id}",
@@ -110,7 +110,7 @@ public partial class GiftExchangeManager
                 else if (!string.IsNullOrWhiteSpace(eventUser.InviteeEmail))
                 {
                     var normalizedEmail = eventUser.InviteeEmail.Trim();
-                    if (!HasEmail(normalizedEmail))
+                    if (!hasEmail(normalizedEmail))
                     {
                         _participants.Add(new ParticipantOption(
                             $"invite:{eventUser.PublicId}",

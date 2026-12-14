@@ -24,7 +24,7 @@ public partial class ManageWishlist
     public string WishlistId { get; set; } = string.Empty;
 
     private WishlistModel? _wishlist;
-    private WishlistDeleteDialog deleteDialog = null!;
+    private WishlistDeleteDialog _deleteDialog = null!;
     private bool _savingDetails;
     private string? _publicLink;
     private string? _publicLinkFeedback;
@@ -178,7 +178,7 @@ public partial class ManageWishlist
     {
         _deleteErrorMessage = null;
         // ShowAsync renders the title and message before the dialog opens.
-        return deleteDialog.ShowAsync(
+        return _deleteDialog.ShowAsync(
             UiText.Get("Web.DeleteWishlist"),
             UiText.Get("Web.DeleteSharedWishlistPrompt", _wishlist?.Name),
             "manage-wishlist-delete"

@@ -175,8 +175,8 @@ else
                 <button class="stat-card stat-action"
                         type="button"
                         aria-label="@UiText.Get("Web.ShowItemsReservedByYou")"
-                        aria-pressed="@(StatusFilters.Contains("mine") ? "true" : "false")"
-                        @onclick='() => ToggleFilter(StatusFilters, "mine")'>
+                        aria-pressed="@(_statusFilters.Contains("mine") ? "true" : "false")"
+                        @onclick='() => ToggleFilter(_statusFilters, "mine")'>
                     <div class="stat-icon"><OpenWishIcon Name="gift" /></div>
                     <div class="stat-content">
                         <div class="stat-value">@GetMyReservedCount()</div>
@@ -276,16 +276,16 @@ else
                         <span class="visually-hidden">@UiText.Get("Web.RemoveSearchFilter")</span>
                     </button>
                 }
-                @foreach (var priority in PriorityFilters.Order())
+                @foreach (var priority in _priorityFilters.Order())
                 {
-                    <button class="applied-filter" type="button" @onclick="@(() => ToggleFilter(PriorityFilters, priority))">
+                    <button class="applied-filter" type="button" @onclick="@(() => ToggleFilter(_priorityFilters, priority))">
                         @UiText.Get("Web.Priority") @GetPriorityText(int.Parse(priority)) <OpenWishIcon Name="x-lg" />
                         <span class="visually-hidden">@UiText.Get("Web.RemovePriorityFilter")</span>
                     </button>
                 }
-                @foreach (var status in StatusFilters.Order())
+                @foreach (var status in _statusFilters.Order())
                 {
-                    <button class="applied-filter" type="button" @onclick="@(() => ToggleFilter(StatusFilters, status))">
+                    <button class="applied-filter" type="button" @onclick="@(() => ToggleFilter(_statusFilters, status))">
                         @GetStatusFilterLabel(status) <OpenWishIcon Name="x-lg" />
                         <span class="visually-hidden">@UiText.Get("Web.RemoveStatusFilter")</span>
                     </button>
@@ -365,21 +365,21 @@ else
                 <span id="priority-filter-label" class="filter-label">@UiText.Get("Web.Priority2")</span>
                 <div class="filter-chips">
                     <button type="button"
-                            class="filter-chip @(PriorityFilters.Contains("1") ? "active" : "")"
-                            aria-pressed="@(PriorityFilters.Contains("1") ? "true" : "false")"
-                            @onclick='() => ToggleFilter(PriorityFilters, "1")'>
+                            class="filter-chip @(_priorityFilters.Contains("1") ? "active" : "")"
+                            aria-pressed="@(_priorityFilters.Contains("1") ? "true" : "false")"
+                            @onclick='() => ToggleFilter(_priorityFilters, "1")'>
                         <span class="priority-dot high" aria-hidden="true"></span> @UiText.Get("Web.High")
                     </button>
                     <button type="button"
-                            class="filter-chip @(PriorityFilters.Contains("2") ? "active" : "")"
-                            aria-pressed="@(PriorityFilters.Contains("2") ? "true" : "false")"
-                            @onclick='() => ToggleFilter(PriorityFilters, "2")'>
+                            class="filter-chip @(_priorityFilters.Contains("2") ? "active" : "")"
+                            aria-pressed="@(_priorityFilters.Contains("2") ? "true" : "false")"
+                            @onclick='() => ToggleFilter(_priorityFilters, "2")'>
                         <span class="priority-dot medium" aria-hidden="true"></span> @UiText.Get("Web.Medium")
                     </button>
                     <button type="button"
-                            class="filter-chip @(PriorityFilters.Contains("3") ? "active" : "")"
-                            aria-pressed="@(PriorityFilters.Contains("3") ? "true" : "false")"
-                            @onclick='() => ToggleFilter(PriorityFilters, "3")'>
+                            class="filter-chip @(_priorityFilters.Contains("3") ? "active" : "")"
+                            aria-pressed="@(_priorityFilters.Contains("3") ? "true" : "false")"
+                            @onclick='() => ToggleFilter(_priorityFilters, "3")'>
                         <span class="priority-dot low" aria-hidden="true"></span> @UiText.Get("Web.Low")
                     </button>
                 </div>
@@ -391,28 +391,28 @@ else
                     @if (!_isOwner)
                     {
                         <button type="button"
-                                class="filter-chip @(StatusFilters.Contains("reserved") ? "active" : "")"
-                                aria-pressed="@(StatusFilters.Contains("reserved") ? "true" : "false")"
-                                @onclick='() => ToggleFilter(StatusFilters, "reserved")'>
+                                class="filter-chip @(_statusFilters.Contains("reserved") ? "active" : "")"
+                                aria-pressed="@(_statusFilters.Contains("reserved") ? "true" : "false")"
+                                @onclick='() => ToggleFilter(_statusFilters, "reserved")'>
                             <OpenWishIcon Name="check-circle" /> @UiText.Get("Web.Reserved")
                         </button>
                         <button type="button"
-                                class="filter-chip @(StatusFilters.Contains("unreserved") ? "active" : "")"
-                                aria-pressed="@(StatusFilters.Contains("unreserved") ? "true" : "false")"
-                                @onclick='() => ToggleFilter(StatusFilters, "unreserved")'>
+                                class="filter-chip @(_statusFilters.Contains("unreserved") ? "active" : "")"
+                                aria-pressed="@(_statusFilters.Contains("unreserved") ? "true" : "false")"
+                                @onclick='() => ToggleFilter(_statusFilters, "unreserved")'>
                             <OpenWishIcon Name="circle" /> @UiText.Get("Web.Available")
                         </button>
                         <button type="button"
-                                class="filter-chip @(StatusFilters.Contains("mine") ? "active" : "")"
-                                aria-pressed="@(StatusFilters.Contains("mine") ? "true" : "false")"
-                                @onclick='() => ToggleFilter(StatusFilters, "mine")'>
+                                class="filter-chip @(_statusFilters.Contains("mine") ? "active" : "")"
+                                aria-pressed="@(_statusFilters.Contains("mine") ? "true" : "false")"
+                                @onclick='() => ToggleFilter(_statusFilters, "mine")'>
                             <OpenWishIcon Name="gift" /> @UiText.Get("Web.ReservedByYou")
                         </button>
                     }
                     <button type="button"
-                            class="filter-chip @(StatusFilters.Contains("commented") ? "active" : "")"
-                            aria-pressed="@(StatusFilters.Contains("commented") ? "true" : "false")"
-                            @onclick='() => ToggleFilter(StatusFilters, "commented")'>
+                            class="filter-chip @(_statusFilters.Contains("commented") ? "active" : "")"
+                            aria-pressed="@(_statusFilters.Contains("commented") ? "true" : "false")"
+                            @onclick='() => ToggleFilter(_statusFilters, "commented")'>
                         <OpenWishIcon Name="chat" /> @UiText.Get("Web.HasComments")
                     </button>
                 </div>
@@ -524,15 +524,15 @@ else
         </div>
     }
 
-    @if (_isOwner && _staleItems.Count > 0)
+    @if (_isOwner && StaleItems.Count > 0)
     {
         <section class="stale-panel" aria-labelledby="stale-title" data-testid="stale-ideas">
             <h2 id="stale-title" class="h5">@UiText.Get("Web.StillWantThese")</h2>
             <p class="stale-intro">
-                @UiText.Plural("Wishlist.StaleIdeas", _staleItems.Count)
+                @UiText.Plural("Wishlist.StaleIdeas", StaleItems.Count)
             </p>
             <ul class="stale-list">
-                @foreach (var staleItem in _staleItems.Take(3))
+                @foreach (var staleItem in StaleItems.Take(3))
                 {
                     <li class="stale-row" data-stale-item="@staleItem.PublicId">
                         <span class="stale-copy">
@@ -566,9 +566,9 @@ else
                     </li>
                 }
             </ul>
-            @if (_staleItems.Count > 3)
+            @if (StaleItems.Count > 3)
             {
-                <p class="stale-more">@UiText.Get("Wishlist.MoreStale", _staleItems.Count - 3)</p>
+                <p class="stale-more">@UiText.Get("Wishlist.MoreStale", StaleItems.Count - 3)</p>
             }
         </section>
     }

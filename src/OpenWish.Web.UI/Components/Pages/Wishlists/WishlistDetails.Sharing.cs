@@ -101,7 +101,7 @@ public partial class WishlistDetails
 
     private async Task ResetTextCopiedAsync()
     {
-        await Task.Delay(FeedbackDisplayDuration / 2);
+        await Task.Delay(_feedbackDisplayDuration / 2);
         if (_isDisposed)
         {
             return;
@@ -152,7 +152,7 @@ public partial class WishlistDetails
 
     private async Task ResetLinkCopiedAsync()
     {
-        await Task.Delay(FeedbackDisplayDuration / 2);
+        await Task.Delay(_feedbackDisplayDuration / 2);
         if (_isDisposed)
         {
             return;

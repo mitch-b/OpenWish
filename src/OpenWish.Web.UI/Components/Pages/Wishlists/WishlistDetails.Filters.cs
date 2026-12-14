@@ -22,22 +22,22 @@ public partial class WishlistDetails
         }
 
         // Apply priority filters
-        if (PriorityFilters.Any())
+        if (_priorityFilters.Any())
         {
-            filtered = filtered.Where(i => i.Priority.HasValue && PriorityFilters.Contains(i.Priority.Value.ToString()));
+            filtered = filtered.Where(i => i.Priority.HasValue && _priorityFilters.Contains(i.Priority.Value.ToString()));
         }
 
         // Apply status filters
-        if (StatusFilters.Contains("reserved") != StatusFilters.Contains("unreserved"))
+        if (_statusFilters.Contains("reserved") != _statusFilters.Contains("unreserved"))
         {
-            var showReserved = StatusFilters.Contains("reserved");
+            var showReserved = _statusFilters.Contains("reserved");
             filtered = filtered.Where(i => i.Reservations.Any() == showReserved);
         }
-        if (StatusFilters.Contains("mine"))
+        if (_statusFilters.Contains("mine"))
         {
             filtered = filtered.Where(IsReservedByCurrentUser);
         }
-        if (StatusFilters.Contains("commented"))
+        if (_statusFilters.Contains("commented"))
         {
             filtered = filtered.Where(i => i.Comments.Any());
         }
@@ -207,8 +207,8 @@ public partial class WishlistDetails
     private int GetActiveFilterCount()
     {
         int count = 0;
-        count += PriorityFilters.Count;
-        count += StatusFilters.Count;
+        count += _priorityFilters.Count;
+        count += _statusFilters.Count;
         if (MinPrice > 0 || MaxPrice < PriceCeiling)
         {
             count++;
@@ -225,8 +225,8 @@ public partial class WishlistDetails
     private void ClearAllFilters()
     {
         SearchQuery = "";
-        PriorityFilters.Clear();
-        StatusFilters.Clear();
+        _priorityFilters.Clear();
+        _statusFilters.Clear();
         MinPrice = 0;
         MaxPrice = PriceCeiling;
         BudgetFilterActive = false;

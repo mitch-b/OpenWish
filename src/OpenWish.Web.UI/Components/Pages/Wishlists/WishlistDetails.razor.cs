@@ -38,8 +38,8 @@ public partial class WishlistDetails
     private string ViewMode { get; set; } = "list"; // "grid" or "list"
     private string SearchQuery { get; set; } = "";
     private bool _showFilters = false;
-    private readonly HashSet<string> PriorityFilters = new();
-    private readonly HashSet<string> StatusFilters = new();
+    private readonly HashSet<string> _priorityFilters = new();
+    private readonly HashSet<string> _statusFilters = new();
     private decimal MinPrice { get; set; } = 0;
     private decimal MaxPrice { get; set; } = 10000;
     private decimal PriceCeiling => Math.Max(10000, GetMaxPrice());
@@ -64,7 +64,7 @@ public partial class WishlistDetails
     private WishlistItemList? _itemListRef;
     private string? _pendingInteractionItemId;
     private string? _gridCoordinationItemId;
-    private static readonly TimeSpan FeedbackDisplayDuration = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan _feedbackDisplayDuration = TimeSpan.FromSeconds(8);
     private string _feedbackText = string.Empty;
     private int _feedbackGeneration;
     private int _scheduledGeneration;
@@ -92,8 +92,8 @@ public partial class WishlistDetails
     private bool _isListeningForPaste;
     private bool HasActiveFilters =>
         !string.IsNullOrWhiteSpace(SearchQuery) ||
-        PriorityFilters.Count > 0 ||
-        StatusFilters.Count > 0 ||
+        _priorityFilters.Count > 0 ||
+        _statusFilters.Count > 0 ||
         MinPrice > 0 ||
         MaxPrice < PriceCeiling ||
         BudgetFilterActive;
@@ -230,9 +230,9 @@ public partial class WishlistDetails
         if (!_filteredItems.Any(i => i.Comments.Any()))
         {
             SearchQuery = "";
-            PriorityFilters.Clear();
-            StatusFilters.Clear();
-            StatusFilters.Add("commented");
+            _priorityFilters.Clear();
+            _statusFilters.Clear();
+            _statusFilters.Add("commented");
             MinPrice = 0;
             MaxPrice = PriceCeiling;
             ApplyFiltersAndSort();
@@ -278,7 +278,7 @@ public partial class WishlistDetails
 
     private async Task DismissFeedbackLaterAsync(int generation)
     {
-        await Task.Delay(FeedbackDisplayDuration);
+        await Task.Delay(_feedbackDisplayDuration);
         if (_itemModal is { IsVisible: true })
         {
             // The page is inert behind the dialog, so keep the message until the dialog closes.
@@ -287,7 +287,7 @@ public partial class WishlistDetails
                 await Task.Delay(TimeSpan.FromSeconds(1));
             }
 
-            await Task.Delay(FeedbackDisplayDuration);
+            await Task.Delay(_feedbackDisplayDuration);
         }
 
         if (_isDisposed || generation != _feedbackGeneration || _feedbackIsError)

@@ -240,7 +240,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("aria-controls=\"item-coordination-", markup, StringComparison.Ordinal);
         Assert.Contains("data-testid=\"stale-ideas\"", markup, StringComparison.Ordinal);
         Assert.Contains("MaxPrice = PriceCeiling;", markup, StringComparison.Ordinal);
-        Assert.Contains("StatusFilters.Contains(\"reserved\") != StatusFilters.Contains(\"unreserved\")", markup, StringComparison.Ordinal);
+        Assert.Contains("_statusFilters.Contains(\"reserved\") != _statusFilters.Contains(\"unreserved\")", markup, StringComparison.Ordinal);
         Assert.Contains("Math.Max(MinPrice, MaxPrice)", markup, StringComparison.Ordinal);
         Assert.Contains("Math.Min(MinPrice, MaxPrice)", markup, StringComparison.Ordinal);
         Assert.Contains("class=\"fab\"", markup, StringComparison.Ordinal);
@@ -256,7 +256,7 @@ public class InteractiveControlMarkupTests
         var reservation = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "ItemReservation.razor");
 
         Assert.Contains("Reserved by you", details, StringComparison.Ordinal);
-        Assert.Contains("StatusFilters.Contains(\"mine\")", details, StringComparison.Ordinal);
+        Assert.Contains("_statusFilters.Contains(\"mine\")", details, StringComparison.Ordinal);
         Assert.Contains("OnReservationChanged=\"@RefreshReservationsAsync\"", details, StringComparison.Ordinal);
         Assert.Contains("<ReservationBadge", list, StringComparison.Ordinal);
         Assert.Contains("!IsOwner && Item.Reservations.Count > 0", badge, StringComparison.Ordinal);
@@ -674,8 +674,8 @@ public class InteractiveControlMarkupTests
         Assert.Contains("id=\"wishlist-filters\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-labelledby=\"priority-filter-label\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-labelledby=\"status-filter-label\"", markup, StringComparison.Ordinal);
-        Assert.Contains("aria-pressed=\"@(PriorityFilters.Contains", markup, StringComparison.Ordinal);
-        Assert.Contains("aria-pressed=\"@(StatusFilters.Contains", markup, StringComparison.Ordinal);
+        Assert.Contains("aria-pressed=\"@(_priorityFilters.Contains", markup, StringComparison.Ordinal);
+        Assert.Contains("aria-pressed=\"@(_statusFilters.Contains", markup, StringComparison.Ordinal);
         Assert.Contains("aria-label=\"Minimum price\"", markup, StringComparison.Ordinal);
         Assert.Contains("aria-label=\"Maximum price\"", markup, StringComparison.Ordinal);
     }

@@ -6998,7 +6998,8 @@ async function verifyOperatorConsole(browser, results) {
     const stamp = Date.now();
     const invited = `console-invited-${stamp}@example.test`;
     const uninvited = `console-uninvited-${stamp}@example.test`;
-    await devSeed(member, "gift-exchange", {
+    // Seeded for the administrator so other journeys' dashboards are unchanged.
+    await devSeed(admin, "gift-exchange", {
       name: "Console invitation check", date: "2026-12-24T18:00:00Z", budget: 20, inviteEmails: [invited]
     });
     if (await registerLinksFor() === 0) throw new Error("Invite-only registration hid the sign-up link.");
@@ -7037,6 +7038,8 @@ async function verifyOperatorConsole(browser, results) {
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("ArrowUp");
     if (!(await page.getByTestId("admin-mode-Open").isChecked())) throw new Error("Arrow keys did not choose a registration mode.");
+    // Save enables once the server sees the new choice.
+    await page.waitForFunction(() => !document.querySelector('[data-testid="admin-registration-save"]')?.disabled);
     await page.keyboard.press("Tab");
     if (await page.evaluate(() => document.activeElement?.getAttribute("data-testid")) !== "admin-registration-save") {
       throw new Error("Keyboard focus did not reach Save registration after the modes.");

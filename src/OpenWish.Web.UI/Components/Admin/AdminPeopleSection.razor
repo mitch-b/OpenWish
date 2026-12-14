@@ -181,10 +181,16 @@ else
     private string DialogMessage => _pending is null
         ? string.Empty
         : _pendingGrant
-            ? UiText.Get("Admin.GrantMessage", _pending.Email ?? _pending.DisplayName)
+            ? UiText.Get("Admin.GrantMessage", Describe(_pending))
             : _pending.IsCurrentUser
                 ? UiText.Get("Admin.RevokeSelfMessage")
-                : UiText.Get("Admin.RevokeMessage", _pending.Email ?? _pending.DisplayName);
+                : UiText.Get("Admin.RevokeMessage", Describe(_pending));
+
+    // Names alone can repeat or be blank, so pair them with the account email.
+    private static string Describe(AdminUserModel person) =>
+        string.IsNullOrWhiteSpace(person.Email) || string.Equals(person.Email, person.DisplayName, StringComparison.OrdinalIgnoreCase)
+            ? person.DisplayName
+            : $"{person.DisplayName} ({person.Email})";
 
     protected override async Task OnInitializedAsync()
     {
@@ -283,7 +289,7 @@ else
         }
 
         await _dialog.CloseAsync();
-        var name = person.Email ?? person.DisplayName;
+        var name = Describe(person);
         (_statusKind, _status) = result switch
         {
             AdministratorChangeResult.Changed or AdministratorChangeResult.Unchanged => ("success",

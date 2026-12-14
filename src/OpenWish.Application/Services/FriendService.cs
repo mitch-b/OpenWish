@@ -137,7 +137,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
             .ToList();
     }
 
-    public async Task<bool> AreFriendsAsync(string userId, string otherUserId)
+    internal async Task<bool> AreFriendsAsync(string userId, string otherUserId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId, nameof(userId));
         ArgumentException.ThrowIfNullOrWhiteSpace(otherUserId, nameof(otherUserId));
@@ -292,7 +292,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         return requests.Select(entity => entity.ToModel()).ToList();
     }
 
-    public async Task<bool> AcceptFriendRequestAsync(int requestId, string userId)
+    private async Task<bool> AcceptFriendRequestAsync(int requestId, string userId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId, nameof(userId));
 
@@ -366,7 +366,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         return true;
     }
 
-    public async Task<bool> RejectFriendRequestAsync(int requestId, string userId)
+    private async Task<bool> RejectFriendRequestAsync(int requestId, string userId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId, nameof(userId));
 
@@ -388,7 +388,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         return true;
     }
 
-    public async Task<bool> CancelFriendRequestAsync(int requestId, string requesterId)
+    private async Task<bool> CancelFriendRequestAsync(int requestId, string requesterId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(requesterId, nameof(requesterId));
 
@@ -410,7 +410,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         return true;
     }
 
-    public async Task<FriendRequestModel> ResendFriendRequestAsync(int requestId, string requesterId)
+    private async Task<FriendRequestModel> ResendFriendRequestAsync(int requestId, string requesterId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(requesterId, nameof(requesterId));
 
@@ -427,7 +427,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         return request.ToModel();
     }
 
-    public async Task<bool> SendFriendInviteByEmailAsync(string senderUserId, string emailAddress)
+    internal async Task<bool> SendFriendInviteByEmailAsync(string senderUserId, string emailAddress)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(senderUserId, nameof(senderUserId));
         ArgumentException.ThrowIfNullOrWhiteSpace(emailAddress, nameof(emailAddress));
@@ -613,12 +613,6 @@ public class FriendService(IServiceScopeFactory scopeFactory,
             }
         }
         return allSucceeded;
-    }
-
-    public Task<IEnumerable<ApplicationUserModel>> SearchUsersAsync(string searchTerm, string currentUserId, int maxResults = 10)
-    {
-        // Username search functionality removed for security/privacy reasons
-        return Task.FromResult<IEnumerable<ApplicationUserModel>>(Array.Empty<ApplicationUserModel>());
     }
 
     public async Task<bool> CreateFriendshipFromInviteAsync(string newUserId, string inviterUserId)
@@ -822,7 +816,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
             .SingleOrDefaultAsync();
     }
 
-    public async Task<bool> CancelPendingFriendInviteAsync(int inviteId, string userId)
+    internal async Task<bool> CancelPendingFriendInviteAsync(int inviteId, string userId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId, nameof(userId));
 
@@ -846,7 +840,7 @@ public class FriendService(IServiceScopeFactory scopeFactory,
         return true;
     }
 
-    public async Task<bool> ResendPendingFriendInviteAsync(int inviteId, string userId)
+    internal async Task<bool> ResendPendingFriendInviteAsync(int inviteId, string userId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId, nameof(userId));
 

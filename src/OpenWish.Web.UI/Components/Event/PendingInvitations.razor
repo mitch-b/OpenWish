@@ -1,7 +1,7 @@
 @using OpenWish.Shared.Models
 @using OpenWish.Shared.Services
 
-@inject IEventService EventService
+@inject IEventInvitationService EventInvitationService
 @inject IUserContextService UserContextService
 @inject NavigationManager NavigationManager
 @inject ILogger<PendingInvitations> Logger
@@ -179,7 +179,7 @@
                 return;
             }
 
-            var invitations = await EventService.GetPendingInvitationsForUserAsync(_userId);
+            var invitations = await EventInvitationService.GetPendingInvitationsForUserAsync(_userId);
             _invitations = invitations.ToList();
         }
         catch (Exception ex)
@@ -207,7 +207,7 @@
 
         try
         {
-            var success = await EventService.AcceptEventInvitationByPublicIdAsync(invitation.PublicId, _userId);
+            var success = await EventInvitationService.AcceptEventInvitationByPublicIdAsync(invitation.PublicId, _userId);
             if (!success)
             {
                 _actionError = UiText.Get("Web.CouldNotBeAcceptedTryAgain", GetEventName(invitation));
@@ -249,7 +249,7 @@
 
         try
         {
-            var success = await EventService.RejectEventInvitationByPublicIdAsync(invitation.PublicId, _userId);
+            var success = await EventInvitationService.RejectEventInvitationByPublicIdAsync(invitation.PublicId, _userId);
             if (!success)
             {
                 _actionError = UiText.Get("Web.CouldNotBeDeclinedTryAgain", GetEventName(invitation));

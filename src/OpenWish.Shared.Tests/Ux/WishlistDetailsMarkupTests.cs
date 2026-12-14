@@ -27,8 +27,7 @@ public class WishlistDetailsMarkupTests
         var handler = page[page.IndexOf("private async Task ConfirmItemDeleteAsync()", StringComparison.Ordinal)..];
         handler = handler[..handler.IndexOf("private async Task RemoveDeletedItemAsync", StringComparison.Ordinal)];
 
-        // Interactive Server throws KeyNotFoundException; the HTTP client surfaces the API's 404.
-        Assert.Contains("ex is KeyNotFoundException or HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound }", handler, StringComparison.Ordinal);
+        Assert.Contains("catch (KeyNotFoundException)", handler, StringComparison.Ordinal);
         Assert.Contains("is no longer available, so it was removed from the list.", handler, StringComparison.Ordinal);
     }
 

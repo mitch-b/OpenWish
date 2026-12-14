@@ -30,7 +30,7 @@ public class WishlistBatchOrganizeTests
         }
 
         var service = CreateService(factory);
-        await service.TransferWishlistItemsByPublicIdAsync(
+        await service.Items.TransferWishlistItemsByPublicIdAsync(
             source.PublicId,
             new TransferWishlistItemsRequest { ItemPublicIds = [items[0].PublicId], TargetWishlistPublicId = target.PublicId },
             "owner");
@@ -44,7 +44,7 @@ public class WishlistBatchOrganizeTests
     public async Task Transfer_MovesIdeasToTheEndOfAnotherOwnedList()
     {
         var (factory, source, target, items) = await SeedAsync();
-        var result = await CreateService(factory).TransferWishlistItemsByPublicIdAsync(
+        var result = await CreateService(factory).Items.TransferWishlistItemsByPublicIdAsync(
             source.PublicId,
             new TransferWishlistItemsRequest { ItemPublicIds = [items[1].PublicId, items[0].PublicId], TargetWishlistPublicId = target.PublicId },
             "owner");
@@ -63,11 +63,11 @@ public class WishlistBatchOrganizeTests
     {
         var (factory, source, target, items) = await SeedAsync();
         var service = CreateService(factory);
-        await service.TransferWishlistItemsByPublicIdAsync(
+        await service.Items.TransferWishlistItemsByPublicIdAsync(
             source.PublicId,
             new TransferWishlistItemsRequest { ItemPublicIds = [items[0].PublicId], TargetWishlistPublicId = target.PublicId, Copy = true },
             "owner");
-        await service.TransferWishlistItemsByPublicIdAsync(
+        await service.Items.TransferWishlistItemsByPublicIdAsync(
             source.PublicId,
             new TransferWishlistItemsRequest { ItemPublicIds = [items[0].PublicId], TargetWishlistPublicId = source.PublicId, Copy = true },
             "owner");
@@ -95,23 +95,23 @@ public class WishlistBatchOrganizeTests
             return context.Wishlists.Single(w => w.OwnerId == "other").PublicId;
         }
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.TransferWishlistItemsByPublicIdAsync(
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.Items.TransferWishlistItemsByPublicIdAsync(
             source.PublicId,
             new TransferWishlistItemsRequest { ItemPublicIds = [items[0].PublicId], TargetWishlistPublicId = target.PublicId },
             "other"));
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.TransferWishlistItemsByPublicIdAsync(
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.Items.TransferWishlistItemsByPublicIdAsync(
             source.PublicId,
             new TransferWishlistItemsRequest { ItemPublicIds = [items[0].PublicId], TargetWishlistPublicId = theirsId() },
             "owner"));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.TransferWishlistItemsByPublicIdAsync(
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.Items.TransferWishlistItemsByPublicIdAsync(
             source.PublicId,
             new TransferWishlistItemsRequest { ItemPublicIds = [items[2].PublicId], TargetWishlistPublicId = target.PublicId },
             "owner"));
-        await Assert.ThrowsAsync<ArgumentException>(() => service.TransferWishlistItemsByPublicIdAsync(
+        await Assert.ThrowsAsync<ArgumentException>(() => service.Items.TransferWishlistItemsByPublicIdAsync(
             source.PublicId,
             new TransferWishlistItemsRequest { ItemPublicIds = [items[0].PublicId], TargetWishlistPublicId = source.PublicId },
             "owner"));
-        await Assert.ThrowsAsync<ArgumentException>(() => service.TransferWishlistItemsByPublicIdAsync(
+        await Assert.ThrowsAsync<ArgumentException>(() => service.Items.TransferWishlistItemsByPublicIdAsync(
             source.PublicId,
             new TransferWishlistItemsRequest { ItemPublicIds = [], TargetWishlistPublicId = target.PublicId },
             "owner"));
@@ -125,11 +125,11 @@ public class WishlistBatchOrganizeTests
     {
         var (factory, source, _, items) = await SeedAsync();
         var service = CreateService(factory);
-        await service.BulkUpdateWishlistItemsByPublicIdAsync(
+        await service.Items.BulkUpdateWishlistItemsByPublicIdAsync(
             source.PublicId,
             new BulkUpdateWishlistItemsRequest { ItemPublicIds = [items[0].PublicId, items[1].PublicId], Action = BulkWishlistItemAction.SetPriority, Priority = 1 },
             "owner");
-        await service.BulkUpdateWishlistItemsByPublicIdAsync(
+        await service.Items.BulkUpdateWishlistItemsByPublicIdAsync(
             source.PublicId,
             new BulkUpdateWishlistItemsRequest { ItemPublicIds = [items[1].PublicId], Action = BulkWishlistItemAction.MarkMostWanted },
             "owner");
@@ -141,7 +141,7 @@ public class WishlistBatchOrganizeTests
         Assert.True(saved["Second"].IsPinned);
         Assert.Null(saved["Surprise"].Priority);
 
-        await service.BulkUpdateWishlistItemsByPublicIdAsync(
+        await service.Items.BulkUpdateWishlistItemsByPublicIdAsync(
             source.PublicId,
             new BulkUpdateWishlistItemsRequest { ItemPublicIds = [items[1].PublicId], Action = BulkWishlistItemAction.ClearMostWanted },
             "owner");
@@ -155,15 +155,15 @@ public class WishlistBatchOrganizeTests
         var (factory, source, _, items) = await SeedAsync();
         var service = CreateService(factory);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.BulkUpdateWishlistItemsByPublicIdAsync(
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.Items.BulkUpdateWishlistItemsByPublicIdAsync(
             source.PublicId,
             new BulkUpdateWishlistItemsRequest { ItemPublicIds = [items[0].PublicId], Action = BulkWishlistItemAction.MarkMostWanted },
             "other"));
-        await Assert.ThrowsAsync<ArgumentException>(() => service.BulkUpdateWishlistItemsByPublicIdAsync(
+        await Assert.ThrowsAsync<ArgumentException>(() => service.Items.BulkUpdateWishlistItemsByPublicIdAsync(
             source.PublicId,
             new BulkUpdateWishlistItemsRequest { ItemPublicIds = [items[0].PublicId], Action = BulkWishlistItemAction.SetPriority, Priority = 9 },
             "owner"));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.BulkUpdateWishlistItemsByPublicIdAsync(
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.Items.BulkUpdateWishlistItemsByPublicIdAsync(
             source.PublicId,
             new BulkUpdateWishlistItemsRequest { ItemPublicIds = [items[2].PublicId], Action = BulkWishlistItemAction.MarkMostWanted },
             "owner"));
@@ -189,8 +189,8 @@ public class WishlistBatchOrganizeTests
         return (factory, source, target, items);
     }
 
-    private WishlistService CreateService(TestDbContextFactory factory) =>
-        new(factory, new NoOpActivityService(), NullLogger<WishlistService>.Instance);
+    private WishlistTestServices CreateService(TestDbContextFactory factory) =>
+        new(factory, new NoOpActivityService());
 
     private sealed class TestDbContextFactory(DbContextOptions<ApplicationDbContext> options)
         : IDbContextFactory<ApplicationDbContext>

@@ -17,6 +17,7 @@ public class WishlistItemReservationTests
         var factory = CreateFactory();
         string wishlistPublicId;
         int itemId;
+        string itemPublicId;
 
         await using (var context = factory.CreateDbContext())
         {
@@ -38,10 +39,11 @@ public class WishlistItemReservationTests
             await context.SaveChangesAsync();
             wishlistPublicId = wishlist.PublicId;
             itemId = item.Id;
+            itemPublicId = item.PublicId;
         }
 
         var service = CreateService(factory);
-        var result = await service.ReserveItemByPublicIdAsync(wishlistPublicId, itemId, "reserver");
+        var result = await service.Reservations.ReserveItemByPublicIdAsync(wishlistPublicId, itemPublicId, "reserver");
 
         Assert.True(result);
 
@@ -57,6 +59,7 @@ public class WishlistItemReservationTests
         var factory = CreateFactory();
         string wishlistPublicId;
         int itemId;
+        string itemPublicId;
 
         await using (var context = factory.CreateDbContext())
         {
@@ -72,13 +75,15 @@ public class WishlistItemReservationTests
             await context.SaveChangesAsync();
             wishlistPublicId = wishlist.PublicId;
             itemId = item.Id;
+            itemPublicId = item.PublicId;
         }
 
         var service = CreateService(factory);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => service.ReserveItemByPublicIdAsync(wishlistPublicId, itemId, "owner"));
+            () => service.Reservations.ReserveItemByPublicIdAsync(wishlistPublicId, itemPublicId, "owner"));
 
-        Assert.False(await service.IsItemReservedAsync(itemId));
+        await using var verifyContext = factory.CreateDbContext();
+        Assert.False(await verifyContext.ItemReservations.AnyAsync(r => r.WishlistItemId == itemId && !r.Deleted));
     }
 
     [Fact]
@@ -87,6 +92,7 @@ public class WishlistItemReservationTests
         var factory = CreateFactory();
         string wishlistPublicId;
         int itemId;
+        string itemPublicId;
 
         await using (var context = factory.CreateDbContext())
         {
@@ -115,11 +121,12 @@ public class WishlistItemReservationTests
             await context.SaveChangesAsync();
             wishlistPublicId = wishlist.PublicId;
             itemId = item.Id;
+            itemPublicId = item.PublicId;
         }
 
         var service = CreateService(factory);
-        var firstReservation = await service.ReserveItemByPublicIdAsync(wishlistPublicId, itemId, "reserver");
-        var secondReservation = await service.ReserveItemByPublicIdAsync(wishlistPublicId, itemId, "other");
+        var firstReservation = await service.Reservations.ReserveItemByPublicIdAsync(wishlistPublicId, itemPublicId, "reserver");
+        var secondReservation = await service.Reservations.ReserveItemByPublicIdAsync(wishlistPublicId, itemPublicId, "other");
 
         Assert.True(firstReservation);
         Assert.False(secondReservation);
@@ -131,6 +138,7 @@ public class WishlistItemReservationTests
         var factory = CreateFactory();
         string wishlistPublicId;
         int itemId;
+        string itemPublicId;
         int reservationId;
 
         await using (var context = factory.CreateDbContext())
@@ -156,11 +164,12 @@ public class WishlistItemReservationTests
             await context.SaveChangesAsync();
             wishlistPublicId = wishlist.PublicId;
             itemId = item.Id;
+            itemPublicId = item.PublicId;
             reservationId = reservation.Id;
         }
 
         var service = CreateService(factory);
-        var result = await service.CancelReservationByPublicIdAsync(wishlistPublicId, itemId, "reserver");
+        var result = await service.Reservations.CancelReservationByPublicIdAsync(wishlistPublicId, itemPublicId, "reserver");
 
         Assert.True(result);
 
@@ -175,6 +184,7 @@ public class WishlistItemReservationTests
         var factory = CreateFactory();
         string wishlistPublicId;
         int itemId;
+        string itemPublicId;
 
         await using (var context = factory.CreateDbContext())
         {
@@ -199,10 +209,11 @@ public class WishlistItemReservationTests
             await context.SaveChangesAsync();
             wishlistPublicId = wishlist.PublicId;
             itemId = item.Id;
+            itemPublicId = item.PublicId;
         }
 
         var service = CreateService(factory);
-        var result = await service.CancelReservationByPublicIdAsync(wishlistPublicId, itemId, "otheruser");
+        var result = await service.Reservations.CancelReservationByPublicIdAsync(wishlistPublicId, itemPublicId, "otheruser");
 
         Assert.False(result);
     }
@@ -213,6 +224,7 @@ public class WishlistItemReservationTests
         var factory = CreateFactory();
         string wishlistPublicId;
         int itemId;
+        string itemPublicId;
 
         await using (var context = factory.CreateDbContext())
         {
@@ -234,10 +246,11 @@ public class WishlistItemReservationTests
             await context.SaveChangesAsync();
             wishlistPublicId = wishlist.PublicId;
             itemId = item.Id;
+            itemPublicId = item.PublicId;
         }
 
         var service = CreateService(factory);
-        var result = await service.ReserveItemByPublicIdAsync(wishlistPublicId, itemId, "reserver", isAnonymous: true);
+        var result = await service.Reservations.ReserveItemByPublicIdAsync(wishlistPublicId, itemPublicId, "reserver", isAnonymous: true);
 
         Assert.True(result);
 
@@ -272,13 +285,13 @@ public class WishlistItemReservationTests
 
         var service = CreateService(factory);
 
-        Assert.True(await service.ReserveItemByPublicIdAsync(wishlistPublicId, itemPublicId, "reserver"));
-        var reservation = await service.GetItemReservationByPublicIdAsync(wishlistPublicId, itemPublicId, "reserver");
+        Assert.True(await service.Reservations.ReserveItemByPublicIdAsync(wishlistPublicId, itemPublicId, "reserver"));
+        var reservation = await service.Reservations.GetItemReservationByPublicIdAsync(wishlistPublicId, itemPublicId, "reserver");
         Assert.NotNull(reservation);
-        Assert.Null(await service.GetItemReservationByPublicIdAsync(wishlistPublicId, itemPublicId, "owner"));
+        Assert.Null(await service.Reservations.GetItemReservationByPublicIdAsync(wishlistPublicId, itemPublicId, "owner"));
 
-        Assert.True(await service.CancelReservationByPublicIdAsync(wishlistPublicId, itemPublicId, "reserver"));
-        Assert.Null(await service.GetItemReservationByPublicIdAsync(wishlistPublicId, itemPublicId, "reserver"));
+        Assert.True(await service.Reservations.CancelReservationByPublicIdAsync(wishlistPublicId, itemPublicId, "reserver"));
+        Assert.Null(await service.Reservations.GetItemReservationByPublicIdAsync(wishlistPublicId, itemPublicId, "reserver"));
     }
 
     [Fact]
@@ -306,9 +319,9 @@ public class WishlistItemReservationTests
         var service = CreateService(factory);
 
         await Assert.ThrowsAsync<KeyNotFoundException>(
-            () => service.ReserveItemByPublicIdAsync(wishlistPublicId, otherItemPublicId, "owner"));
+            () => service.Reservations.ReserveItemByPublicIdAsync(wishlistPublicId, otherItemPublicId, "owner"));
         await Assert.ThrowsAsync<KeyNotFoundException>(
-            () => service.RemoveItemFromWishlistByPublicIdAsync(wishlistPublicId, otherItemPublicId, "owner"));
+            () => service.Items.RemoveItemFromWishlistByPublicIdAsync(wishlistPublicId, otherItemPublicId, "owner"));
     }
 
     private static TestDbContextFactory CreateFactory() =>
@@ -316,10 +329,8 @@ public class WishlistItemReservationTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static WishlistService CreateService(TestDbContextFactory factory) =>
-        new(factory,
-            new NoOpActivityService(),
-            NullLogger<WishlistService>.Instance);
+    private static WishlistTestServices CreateService(TestDbContextFactory factory) =>
+        new(factory, new NoOpActivityService());
 
     private sealed class TestDbContextFactory(DbContextOptions<ApplicationDbContext> options)
         : IDbContextFactory<ApplicationDbContext>

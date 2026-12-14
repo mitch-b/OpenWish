@@ -589,7 +589,7 @@ public sealed class ConnectedAppTests(OpenWishAppFactory factory)
             .SingleAsync();
 
         await scope.ServiceProvider
-            .GetRequiredService<OpenWish.Shared.Services.IWishlistService>()
+            .GetRequiredService<OpenWish.Shared.Services.IWishlistItemService>()
             .UpdateWishlistItemByPublicIdAsync(wishlistPublicId, item.PublicId, item, ownerId);
     }
 

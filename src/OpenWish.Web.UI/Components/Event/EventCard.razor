@@ -338,9 +338,7 @@ else
 
     private void ReloadEvents() => NavigationManager.NavigateTo("/events", forceLoad: true);
 
-    private static bool IsMissingEvent(Exception exception) =>
-        exception is KeyNotFoundException ||
-        exception is HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound };
+    private static bool IsMissingEvent(Exception exception) => exception is KeyNotFoundException;
 
     private enum DeleteConfirmationStage
     {

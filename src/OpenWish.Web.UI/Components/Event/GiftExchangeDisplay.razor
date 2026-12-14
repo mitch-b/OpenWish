@@ -2,7 +2,7 @@
 @using OpenWish.Shared.Services
 @using System.Globalization
 
-@inject IEventService EventService
+@inject IGiftExchangeService GiftExchangeService
 @inject ILogger<GiftExchangeDisplay> Logger
 
 <section class="gift-match" aria-labelledby="gift-match-title" aria-busy="@_loading">
@@ -195,7 +195,7 @@
         _justOpened = false;
         try
         {
-            _giftExchange = await EventService.GetMyGiftExchangeByPublicIdAsync(EventId, CurrentUserId);
+            _giftExchange = await GiftExchangeService.GetMyGiftExchangeByPublicIdAsync(EventId, CurrentUserId);
 
             UpdateRecipientWishlist();
             await OnMatchBudgetResolved.InvokeAsync((_giftExchange?.Budget, _giftExchange?.BudgetCurrency));
@@ -223,7 +223,7 @@
         _openError = null;
         try
         {
-            _giftExchange = await EventService.OpenGiftExchangeMatchAsync(EventId, _giftExchange.PublicId, CurrentUserId);
+            _giftExchange = await GiftExchangeService.OpenGiftExchangeMatchAsync(EventId, _giftExchange.PublicId, CurrentUserId);
             UpdateRecipientWishlist();
             _justOpened = true;
         }

@@ -1,7 +1,7 @@
 @using OpenWish.Shared.Models
 @using OpenWish.Shared.Services
 
-@inject IWishlistService WishlistService
+@inject IWishlistItemCommentService ItemCommentService
 @inject IUserContextService UserContextService
 @inject ILogger<ItemComments> Logger
 @inject IJSRuntime JSRuntime
@@ -255,7 +255,7 @@
 
             var comments = _currentUserId is null
                 ? []
-                : await WishlistService.GetItemCommentsByPublicIdAsync(WishlistId, ItemPublicId, _currentUserId);
+                : await ItemCommentService.GetItemCommentsByPublicIdAsync(WishlistId, ItemPublicId, _currentUserId);
             _comments = comments.ToList();
             _hasLoaded = true;
             return true;
@@ -313,7 +313,7 @@
 
             if (_currentUserId != null)
             {
-                await WishlistService.AddCommentToItemByPublicIdAsync(WishlistId, ItemPublicId, _currentUserId, commentText.Trim());
+                await ItemCommentService.AddCommentToItemByPublicIdAsync(WishlistId, ItemPublicId, _currentUserId, commentText.Trim());
                 commentText = "";
                 if (await LoadComments())
                 {
@@ -371,7 +371,7 @@
 
             if (_currentUserId != null)
             {
-                var removed = await WishlistService.RemoveItemCommentByPublicIdAsync(commentId, _currentUserId);
+                var removed = await ItemCommentService.RemoveItemCommentByPublicIdAsync(commentId, _currentUserId);
                 _pendingDeleteComment = null;
                 var refreshed = await LoadComments();
                 if (refreshed)

@@ -15,69 +15,68 @@ public class EventServiceRevealTests
     [Fact]
     public async Task Reveal_RequiresTheOrganizer()
     {
-        var (service, _) = await CreateServiceAsync(daysFromNow: -2);
+        var (_, exchange, _) = await CreateServiceAsync(daysFromNow: -2);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
-            service.RevealGiftExchangeByPublicIdAsync("event", "member"));
+            exchange.RevealGiftExchangeByPublicIdAsync("event", "member"));
     }
 
     [Fact]
     public async Task Reveal_WaitsForTheEventDate()
     {
-        var (service, _) = await CreateServiceAsync(daysFromNow: 3);
+        var (_, exchange, _) = await CreateServiceAsync(daysFromNow: 3);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.RevealGiftExchangeByPublicIdAsync("event", "host"));
+            exchange.RevealGiftExchangeByPublicIdAsync("event", "host"));
     }
 
     [Fact]
     public async Task Reveal_RequiresDrawnNames()
     {
-        var (service, _) = await CreateServiceAsync(daysFromNow: -2, drawn: false);
+        var (_, exchange, _) = await CreateServiceAsync(daysFromNow: -2, drawn: false);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.RevealGiftExchangeByPublicIdAsync("event", "host"));
+            exchange.RevealGiftExchangeByPublicIdAsync("event", "host"));
     }
 
     [Fact]
     public async Task Reveal_SharesNamesOnlyWithMembersAfterTheOrganizerReveals()
     {
-        var (service, _) = await CreateServiceAsync(daysFromNow: -2);
+        var (_, exchange, _) = await CreateServiceAsync(daysFromNow: -2);
 
-        Assert.Empty(await service.GetRevealedPairingsByPublicIdAsync("event", "member"));
+        Assert.Empty(await exchange.GetRevealedPairingsByPublicIdAsync("event", "member"));
 
-        var revealed = await service.RevealGiftExchangeByPublicIdAsync("event", "host");
+        var revealed = await exchange.RevealGiftExchangeByPublicIdAsync("event", "host");
         var firstRevealTime = revealed.AssignmentsRevealedOn;
         Assert.NotNull(firstRevealTime);
-        Assert.Equal(firstRevealTime, (await service.RevealGiftExchangeByPublicIdAsync("event", "host")).AssignmentsRevealedOn);
+        Assert.Equal(firstRevealTime, (await exchange.RevealGiftExchangeByPublicIdAsync("event", "host")).AssignmentsRevealedOn);
 
-        var pairings = (await service.GetRevealedPairingsByPublicIdAsync("event", "member")).ToList();
+        var pairings = (await exchange.GetRevealedPairingsByPublicIdAsync("event", "member")).ToList();
         Assert.Equal(2, pairings.Count);
         Assert.Contains(pairings, p => p.GiverName == "host" && p.ReceiverName == "member");
         Assert.Contains(pairings, p => p.GiverName == "member" && p.ReceiverName == "host");
         Assert.DoesNotContain(pairings, p => p.GiverName.Contains('@') || p.ReceiverName.Contains('@'));
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
-            service.GetRevealedPairingsByPublicIdAsync("event", "outsider"));
+            exchange.GetRevealedPairingsByPublicIdAsync("event", "outsider"));
     }
 
     [Fact]
     public async Task Reset_IsBlockedOnceRevealed()
     {
-        var (service, _) = await CreateServiceAsync(daysFromNow: -2);
-        await service.RevealGiftExchangeByPublicIdAsync("event", "host");
-        var eventId = (await service.GetEventByPublicIdAsync("event", "host")).Id;
+        var (_, exchange, _) = await CreateServiceAsync(daysFromNow: -2);
+        await exchange.RevealGiftExchangeByPublicIdAsync("event", "host");
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ResetGiftExchangeAsync(eventId, "host"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => exchange.ResetGiftExchangeByPublicIdAsync("event", "host"));
     }
 
     [Fact]
     public async Task Reveal_NeverSharesEmailValuedUsernames()
     {
-        var (service, _) = await CreateServiceAsync(daysFromNow: -2, memberUserName: "member@example.com");
-        await service.RevealGiftExchangeByPublicIdAsync("event", "host");
+        var (_, exchange, _) = await CreateServiceAsync(daysFromNow: -2, memberUserName: "member@example.com");
+        await exchange.RevealGiftExchangeByPublicIdAsync("event", "host");
 
-        var pairings = (await service.GetRevealedPairingsByPublicIdAsync("event", "host")).ToList();
+        var pairings = (await exchange.GetRevealedPairingsByPublicIdAsync("event", "host")).ToList();
 
         Assert.DoesNotContain(pairings, p => p.GiverName.Contains('@') || p.ReceiverName.Contains('@'));
         Assert.Contains(pairings, p => p.GiverName == "member" && p.ReceiverName == "host");
@@ -86,13 +85,13 @@ public class EventServiceRevealTests
     [Fact]
     public async Task Reveal_PreservesTheParticipantChosenName()
     {
-        var (service, _) = await CreateServiceAsync(
+        var (_, exchange, _) = await CreateServiceAsync(
             daysFromNow: -2,
             memberUserName: "member@example.com",
             memberGuestDisplayName: "Summer guest");
-        await service.RevealGiftExchangeByPublicIdAsync("event", "host");
+        await exchange.RevealGiftExchangeByPublicIdAsync("event", "host");
 
-        var pairings = (await service.GetRevealedPairingsByPublicIdAsync("event", "host")).ToList();
+        var pairings = (await exchange.GetRevealedPairingsByPublicIdAsync("event", "host")).ToList();
 
         Assert.Contains(pairings, p => p.GiverName == "Summer guest" && p.ReceiverName == "host");
         Assert.DoesNotContain(pairings, p => p.GiverName.Contains('@') || p.ReceiverName.Contains('@'));
@@ -101,18 +100,18 @@ public class EventServiceRevealTests
     [Fact]
     public async Task Draw_IsBlockedOnceRevealedEvenIfTheDrawDateIsCleared()
     {
-        var (service, database) = await CreateServiceAsync(daysFromNow: -2);
-        await service.RevealGiftExchangeByPublicIdAsync("event", "host");
-        var model = await service.GetEventByPublicIdAsync("event", "host");
+        var (events, exchange, _) = await CreateServiceAsync(daysFromNow: -2);
+        await exchange.RevealGiftExchangeByPublicIdAsync("event", "host");
+        var model = await events.GetEventByPublicIdAsync("event", "host");
         model.NamesDrawnOn = null;
 
-        await service.UpdateEventAsync(model.Id, model, "host");
+        await events.UpdateEventByPublicIdAsync("event", model, "host");
 
-        Assert.NotNull((await service.GetEventByPublicIdAsync("event", "host")).NamesDrawnOn);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.DrawNamesAsync(model.Id, "host"));
+        Assert.NotNull((await events.GetEventByPublicIdAsync("event", "host")).NamesDrawnOn);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => exchange.DrawNamesByPublicIdAsync("event", "host"));
     }
 
-    private static async Task<(EventService Service, string Database)> CreateServiceAsync(
+    private static async Task<(EventService Events, GiftExchangeService GiftExchange, string Database)> CreateServiceAsync(
         int daysFromNow,
         bool drawn = true,
         string memberUserName = "member",
@@ -172,12 +171,18 @@ public class EventServiceRevealTests
             await seed.SaveChangesAsync();
         }
 
-        var service = new EventService(
+        var events = new EventService(
             provider.GetRequiredService<IServiceScopeFactory>(),
             null!,
             null!,
             Options.Create(new OpenWishSettings { BaseUri = "https://openwish.local" }),
             NullLogger<EventService>.Instance);
-        return (service, databaseName);
+        var exchange = new GiftExchangeService(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            null!,
+            null!,
+            Options.Create(new OpenWishSettings { BaseUri = "https://openwish.local" }),
+            NullLogger<GiftExchangeService>.Instance);
+        return (events, exchange, databaseName);
     }
 }

@@ -26,18 +26,18 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         factory.Emails.FailGuestDelivery = true;
         try
         {
-            var failed = await Assert.ThrowsAsync<HttpRequestException>(() => Events(owner, (events, userId) =>
-                events.InviteByEmailToEventByPublicIdAsync(evt.PublicId, userId, email)));
+            var failed = await Assert.ThrowsAsync<HttpRequestException>(() => Invitations(owner, (invitations, userId) =>
+                invitations.InviteByEmailToEventByPublicIdAsync(evt.PublicId, userId, email)));
             Assert.Contains("could not be delivered", failed.Message, StringComparison.Ordinal);
         }
         finally
         {
             factory.Emails.FailGuestDelivery = false;
         }
-        var invitation = Assert.Single(await Events(owner, (events, userId) => events.GetEventInvitationsByPublicIdAsync(evt.PublicId, userId)));
+        var invitation = Assert.Single(await Invitations(owner, (invitations, userId) => invitations.GetEventInvitationsByPublicIdAsync(evt.PublicId, userId)));
         Assert.True(invitation.HasGuestAccess);
         Assert.Null(invitation.GuestEmailSentOn);
-        await Events(owner, (events, userId) => events.SendGuestAccessAsync(evt.PublicId, invitation.PublicId, userId));
+        await Invitations(owner, (invitations, userId) => invitations.SendGuestAccessAsync(evt.PublicId, invitation.PublicId, userId));
         using var guest = factory.CreateBrowser();
         await ConnectAsync(guest, TokenFor(email));
         Assert.Contains("Your name for the group", await guest.GetPageAsync("guest"));
@@ -154,8 +154,8 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         await ConnectAsync(guest, token);
         await PostFormAsync(guest, "guest/respond", new("displayName", "Guest name"), new("response", "accept"));
         Task<bool> revoke(OpenWishBrowser browser) =>
-            Events(browser, (events, userId) => events.RevokeGuestAccessAsync(evt.PublicId, invite.PublicId, userId));
-        Task<bool> send() => Events(owner, (events, userId) => events.SendGuestAccessAsync(evt.PublicId, invite.PublicId, userId));
+            Invitations(browser, (invitations, userId) => invitations.RevokeGuestAccessAsync(evt.PublicId, invite.PublicId, userId));
+        Task<bool> send() => Invitations(owner, (invitations, userId) => invitations.SendGuestAccessAsync(evt.PublicId, invite.PublicId, userId));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => revoke(outsider));
         await revoke(owner);
         Assert.Contains("unavailable", await guest.GetPageAsync("guest"));
@@ -190,8 +190,8 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         await DrawAsync(owner, evt);
         await ConnectAsync(guest, TokenFor(invite.InviteeEmail!));
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Events(owner, (events, userId) => events.RemoveGuestParticipantAsync(evt.PublicId, invite.PublicId, userId)));
-        await Events(owner, (events, userId) => events.ResetGiftExchangeByPublicIdAsync(evt.PublicId, userId));
+            Invitations(owner, (invitations, userId) => invitations.RemoveGuestParticipantAsync(evt.PublicId, invite.PublicId, userId)));
+        await Exchange(owner, (exchange, userId) => exchange.ResetGiftExchangeByPublicIdAsync(evt.PublicId, userId));
         Assert.Contains("unavailable", await guest.GetPageAsync("guest"));
     }
 
@@ -232,22 +232,23 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         Assert.StartsWith("/Account/Register?email=", registration.Headers.Location!.OriginalString, StringComparison.Ordinal);
         Assert.Contains("ReturnUrl=", registration.Headers.Location.OriginalString);
         using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IEventService>();
+        var invitations = scope.ServiceProvider.GetRequiredService<IEventInvitationService>();
+        var exchange = scope.ServiceProvider.GetRequiredService<IGiftExchangeService>();
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
-            service.ClaimEventInvitationByEmailAsync(evt.PublicId, "claim-" + invite.PublicId, invite.InviteeEmail));
+            invitations.ClaimEventInvitationByEmailAsync(evt.PublicId, "claim-" + invite.PublicId, invite.InviteeEmail));
         evt.AllowGuestParticipants = false;
         await UpdateAsync(owner, evt);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
-            service.ClaimEventInvitationByEmailAsync(evt.PublicId, "claim-" + invite.PublicId, invite.InviteeEmail));
+            invitations.ClaimEventInvitationByEmailAsync(evt.PublicId, "claim-" + invite.PublicId, invite.InviteeEmail));
         await using (var context = OpenContext())
         {
             var user = await context.Users.SingleAsync(u => u.Id == "claim-" + invite.PublicId);
             user.EmailConfirmed = true;
             await context.SaveChangesAsync();
         }
-        var claimed = await service.ClaimEventInvitationByEmailAsync(evt.PublicId, "claim-" + invite.PublicId, invite.InviteeEmail);
+        var claimed = await invitations.ClaimEventInvitationByEmailAsync(evt.PublicId, "claim-" + invite.PublicId, invite.InviteeEmail);
         Assert.True(claimed!.IsAccepted);
-        var accountMatch = await service.GetMyGiftExchangeByPublicIdAsync(evt.PublicId, "claim-" + invite.PublicId);
+        var accountMatch = await exchange.GetMyGiftExchangeByPublicIdAsync(evt.PublicId, "claim-" + invite.PublicId);
         Assert.Equal(assignmentPublicId, accountMatch!.PublicId);
         Assert.NotNull(accountMatch.MatchOpenedOn);
         await ConnectAsync(guest, freshToken, succeeds: false);
@@ -261,7 +262,7 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         Assert.Equal("/guest?declined=true", declined.Headers.Location!.OriginalString);
         await ConnectAsync(decliningGuest, declineToken, succeeds: false);
         var (removed, removedToken) = await InviteAsync(owner, declineEvt, $"remove-{Guid.NewGuid():N}@example.test");
-        await Events(owner, (events, userId) => events.RemoveGuestParticipantAsync(declineEvt.PublicId, removed.PublicId, userId));
+        await Invitations(owner, (invitations, userId) => invitations.RemoveGuestParticipantAsync(declineEvt.PublicId, removed.PublicId, userId));
         await ConnectAsync(decliningGuest, removedToken, succeeds: false);
         var noGuests = await CreateEventAsync(owner, new EventModel
         {
@@ -298,9 +299,10 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         await owner.SignInAsync("owner");
         var evt = await CreateEventAsync(owner);
         using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IEventService>();
+        var invitations = scope.ServiceProvider.GetRequiredService<IEventInvitationService>();
+        var exchange = scope.ServiceProvider.GetRequiredService<IGiftExchangeService>();
         var email = $"racing-claim-{Guid.NewGuid():N}@example.test";
-        var invitation = await service.InviteByEmailToEventByPublicIdAsync(evt.PublicId, evt.CreatedBy!.Id, email);
+        var invitation = await invitations.InviteByEmailToEventByPublicIdAsync(evt.PublicId, evt.CreatedBy!.Id, email);
         await ConnectAsync(guest, TokenFor(email));
         await PostFormAsync(guest, "guest/respond", new("displayName", "Cabin friend"), new("response", "accept"));
         var userId = "racing-" + invitation.PublicId;
@@ -318,15 +320,15 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         await using var transaction = await blocker.Database.BeginTransactionAsync();
         await blocker.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Events\" WHERE \"Id\" = {eventId} FOR UPDATE");
         Task attachment = automatic
-            ? service.GetPendingInvitationsForUserAsync(userId)
-            : service.ClaimEventInvitationByEmailAsync(evt.PublicId, userId, email);
-        var draw = service.DrawNamesByPublicIdAsync(evt.PublicId, evt.CreatedBy.Id);
+            ? invitations.GetPendingInvitationsForUserAsync(userId)
+            : invitations.ClaimEventInvitationByEmailAsync(evt.PublicId, userId, email);
+        var draw = exchange.DrawNamesByPublicIdAsync(evt.PublicId, evt.CreatedBy.Id);
         await Task.Delay(200);
         var waitedForLock = !attachment.IsCompleted;
         await transaction.CommitAsync();
         await Task.WhenAll(attachment, draw);
         Assert.True(waitedForLock, "Account attachment must wait for the same event lock as drawing.");
-        var match = await service.GetMyGiftExchangeByPublicIdAsync(evt.PublicId, userId);
+        var match = await exchange.GetMyGiftExchangeByPublicIdAsync(evt.PublicId, userId);
         Assert.NotNull(match);
         await using var context = OpenContext();
         var participant = await context.EventUsers.SingleAsync(p => p.PublicId == invitation.PublicId);
@@ -344,11 +346,11 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         await owner.SignInAsync("owner");
         var evt = await CreateEventAsync(owner);
         using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IEventService>();
+        var invitations = scope.ServiceProvider.GetRequiredService<IEventInvitationService>();
         var firstEmail = $"first-draw-{Guid.NewGuid():N}@example.test";
         var secondEmail = $"second-draw-{Guid.NewGuid():N}@example.test";
-        var first = await service.InviteByEmailToEventByPublicIdAsync(evt.PublicId, evt.CreatedBy!.Id, firstEmail);
-        var second = await service.InviteByEmailToEventByPublicIdAsync(evt.PublicId, evt.CreatedBy.Id, secondEmail);
+        var first = await invitations.InviteByEmailToEventByPublicIdAsync(evt.PublicId, evt.CreatedBy!.Id, firstEmail);
+        var second = await invitations.InviteByEmailToEventByPublicIdAsync(evt.PublicId, evt.CreatedBy.Id, secondEmail);
         await ConnectAsync(firstGuest, TokenFor(firstEmail));
         await ConnectAsync(secondGuest, TokenFor(secondEmail));
         await PostFormAsync(firstGuest, "guest/respond", new("displayName", "First guest"), new("response", "accept"));
@@ -371,7 +373,7 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         Assert.NotNull(secondParticipant.GuestEmailSentOn);
         Assert.NotNull((await context.Events.SingleAsync(e => e.PublicId == evt.PublicId)).NamesDrawnOn);
         var cancellation = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Events(owner, (events, userId) => events.CancelEventInvitationAsync(firstParticipant.Id, userId)));
+            Invitations(owner, (invitations, userId) => invitations.CancelEventInvitationByPublicIdAsync(firstParticipant.PublicId, userId)));
         Assert.Contains("Reset the gift exchange", cancellation.Message, StringComparison.Ordinal);
     }
 
@@ -383,12 +385,13 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
         await owner.SignInAsync("owner");
         var evt = await CreateEventAsync(owner);
         using var scope = factory.Services.CreateScope();
-        var service = scope.ServiceProvider.GetRequiredService<IEventService>();
+        var invitations = scope.ServiceProvider.GetRequiredService<IEventInvitationService>();
+        var exchange = scope.ServiceProvider.GetRequiredService<IGiftExchangeService>();
         var email = $"recipient-name-{Guid.NewGuid():N}@example.test";
-        await service.InviteByEmailToEventByPublicIdAsync(evt.PublicId, evt.CreatedBy!.Id, email);
+        await invitations.InviteByEmailToEventByPublicIdAsync(evt.PublicId, evt.CreatedBy!.Id, email);
         await ConnectAsync(guest, TokenFor(email));
         await PostFormAsync(guest, "guest/respond", new("displayName", "Morgan"), new("response", "accept"));
-        await service.DrawNamesByPublicIdAsync(evt.PublicId, evt.CreatedBy.Id);
+        await exchange.DrawNamesByPublicIdAsync(evt.PublicId, evt.CreatedBy.Id);
         await ConnectAsync(guest, TokenFor(email));
         await using var context = OpenContext();
         var recipient = await context.Users.SingleAsync(u => u.Id == evt.CreatedBy.Id);
@@ -414,8 +417,14 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
     private static Task<TResult> Events<TResult>(OpenWishBrowser browser, Func<IEventService, string, Task<TResult>> action) =>
         browser.UseAsync(action);
 
+    private static Task<TResult> Invitations<TResult>(OpenWishBrowser browser, Func<IEventInvitationService, string, Task<TResult>> action) =>
+        browser.UseAsync(action);
+
+    private static Task<TResult> Exchange<TResult>(OpenWishBrowser browser, Func<IGiftExchangeService, string, Task<TResult>> action) =>
+        browser.UseAsync(action);
+
     private static Task DrawAsync(OpenWishBrowser owner, EventModel evt) =>
-        Events(owner, (events, userId) => events.DrawNamesByPublicIdAsync(evt.PublicId, userId));
+        Exchange(owner, (exchange, userId) => exchange.DrawNamesByPublicIdAsync(evt.PublicId, userId));
 
     private static Task<EventModel> UpdateAsync(OpenWishBrowser owner, EventModel evt) =>
         Events(owner, (events, userId) => events.UpdateEventByPublicIdAsync(evt.PublicId, evt, userId));
@@ -438,7 +447,7 @@ public sealed partial class GuestEventAccessTests(OpenWishAppFactory factory)
 
     private async Task<(EventUserModel Invitation, string Token)> InviteAsync(OpenWishBrowser owner, EventModel evt, string email)
     {
-        var invitation = await Events(owner, (events, userId) => events.InviteByEmailToEventByPublicIdAsync(evt.PublicId, userId, email));
+        var invitation = await Invitations(owner, (invitations, userId) => invitations.InviteByEmailToEventByPublicIdAsync(evt.PublicId, userId, email));
         var json = JsonSerializer.Serialize(invitation, OpenWishBrowser.Json);
         var token = TokenFor(email);
         Assert.DoesNotContain(token, json);

@@ -1,7 +1,7 @@
 @using OpenWish.Shared.Models
 @using OpenWish.Shared.Services
 
-@inject IEventService EventService
+@inject IGiftExchangeService GiftExchangeService
 @inject ILogger<ExchangeReveal> Logger
 
 @if (RevealedOn.HasValue || IsOwner)
@@ -130,7 +130,7 @@
         _errorMessage = null;
         try
         {
-            _pairings = (await EventService.GetRevealedPairingsByPublicIdAsync(EventId, CurrentUserId)).ToList();
+            _pairings = (await GiftExchangeService.GetRevealedPairingsByPublicIdAsync(EventId, CurrentUserId)).ToList();
         }
         catch (Exception ex)
         {
@@ -166,7 +166,7 @@
         _errorMessage = null;
         try
         {
-            await EventService.RevealGiftExchangeByPublicIdAsync(EventId, CurrentUserId);
+            await GiftExchangeService.RevealGiftExchangeByPublicIdAsync(EventId, CurrentUserId);
             await OnRevealed.InvokeAsync();
         }
         catch (Exception ex)

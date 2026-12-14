@@ -1,6 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-using OpenWish.Shared.Localization;
-
 namespace OpenWish.Shared.Models;
 
 public record CircleMemberModel
@@ -24,25 +21,6 @@ public record CircleModel
 
     /// <summary>Wishlists shared with everyone in the circle, including people who join later.</summary>
     public IReadOnlyList<CircleWishlistModel> Wishlists { get; init; } = [];
-}
-
-public sealed class CircleNameRequest
-{
-    [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
-    [StringLength(CircleRules.MaxNameLength, ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Length))]
-    public string Name { get; init; } = string.Empty;
-}
-
-public sealed class CircleMemberRequest
-{
-    [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
-    public string UserId { get; init; } = string.Empty;
-}
-
-public sealed class CircleWishlistRequest
-{
-    [Required(ErrorMessageResourceType = typeof(ValidationText), ErrorMessageResourceName = nameof(ValidationText.Required))]
-    public string WishlistPublicId { get; init; } = string.Empty;
 }
 
 public static class CircleRules

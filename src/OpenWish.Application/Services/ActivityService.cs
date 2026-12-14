@@ -145,7 +145,7 @@ public class ActivityService(IDbContextFactory<ApplicationDbContext> contextFact
         (count, skip) = ClampPage(count, skip);
 
         await using var context = await _contextFactory.CreateDbContextAsync();
-        if (!await WishlistService.CanUserAccessWishlistInternalAsync(context, wishlistId, requestingUserId))
+        if (!await WishlistAccess.CanUserAccessWishlistAsync(context, wishlistId, requestingUserId))
         {
             return [];
         }

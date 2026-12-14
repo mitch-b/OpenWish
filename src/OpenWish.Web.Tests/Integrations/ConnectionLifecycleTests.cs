@@ -106,7 +106,7 @@ public sealed class ConnectionLifecycleTests(OpenWishAppFactory factory)
         item.Name = "Edited without internal ID";
         item.SourceAppName = "Spoofed source";
         Task<WishlistItemModel> update(OpenWishBrowser browser, string wishlistId) =>
-            browser.UseAsync<IWishlistService, WishlistItemModel>((wishlists, userId) =>
+            browser.UseAsync<IWishlistItemService, WishlistItemModel>((wishlists, userId) =>
                 wishlists.UpdateWishlistItemByPublicIdAsync(wishlistId, item.PublicId, item, userId));
         using var stranger = factory.CreateBrowser();
         await stranger.SignInAsync("friend");

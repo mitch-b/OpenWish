@@ -18,9 +18,9 @@ public class EventServiceOrganizerAcceptTests
     [Fact]
     public async Task OrganizerAccept_AcceptsRegisteredInviteeAndNotifiesThem()
     {
-        var (service, database, notifications) = await CreateServiceAsync();
+        var (invitations, _, database, notifications) = await CreateServiceAsync();
 
-        await service.AcceptInvitationForParticipantAsync("evt", "member-invite", new OrganizerAcceptInvitationRequest(), "host");
+        await invitations.AcceptInvitationForParticipantAsync("evt", "member-invite", new OrganizerAcceptInvitationRequest(), "host");
 
         await using var verify = Open(database);
         var invite = await verify.EventUsers.SingleAsync(eu => eu.PublicId == "member-invite");
@@ -33,9 +33,9 @@ public class EventServiceOrganizerAcceptTests
     [Fact]
     public async Task OrganizerAccept_AcceptsEmailInviteeWithTrimmedName()
     {
-        var (service, database, notifications) = await CreateServiceAsync();
+        var (invitations, _, database, notifications) = await CreateServiceAsync();
 
-        await service.AcceptInvitationForParticipantAsync("evt", "email-invite",
+        await invitations.AcceptInvitationForParticipantAsync("evt", "email-invite",
             new OrganizerAcceptInvitationRequest { DisplayName = "  Grandma  " }, "host");
 
         await using var verify = Open(database);
@@ -53,9 +53,9 @@ public class EventServiceOrganizerAcceptTests
     [InlineData("Line\nbreak")]
     public async Task OrganizerAccept_RequiresAValidNameForEmailInvitees(string? displayName)
     {
-        var (service, database, _) = await CreateServiceAsync();
+        var (invitations, _, database, _) = await CreateServiceAsync();
 
-        await Assert.ThrowsAsync<ArgumentException>(() => service.AcceptInvitationForParticipantAsync("evt", "email-invite",
+        await Assert.ThrowsAsync<ArgumentException>(() => invitations.AcceptInvitationForParticipantAsync("evt", "email-invite",
             new OrganizerAcceptInvitationRequest { DisplayName = displayName }, "host"));
 
         await using var verify = Open(database);
@@ -65,9 +65,9 @@ public class EventServiceOrganizerAcceptTests
     [Fact]
     public async Task OrganizerAccept_RequiresTheOrganizer()
     {
-        var (service, database, _) = await CreateServiceAsync();
+        var (invitations, _, database, _) = await CreateServiceAsync();
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.AcceptInvitationForParticipantAsync("evt", "email-invite",
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => invitations.AcceptInvitationForParticipantAsync("evt", "email-invite",
             new OrganizerAcceptInvitationRequest { DisplayName = "Grandma" }, "member"));
 
         await using var verify = Open(database);
@@ -77,44 +77,44 @@ public class EventServiceOrganizerAcceptTests
     [Fact]
     public async Task OrganizerAccept_DoesNotOverrideADecline()
     {
-        var (service, _, _) = await CreateServiceAsync();
+        var (invitations, _, _, _) = await CreateServiceAsync();
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.AcceptInvitationForParticipantAsync("evt", "declined-invite",
+        await Assert.ThrowsAsync<InvalidOperationException>(() => invitations.AcceptInvitationForParticipantAsync("evt", "declined-invite",
             new OrganizerAcceptInvitationRequest(), "host"));
     }
 
     [Fact]
     public async Task OrganizerAccept_IsUnavailableAfterTheDraw()
     {
-        var (service, database, _) = await CreateServiceAsync();
+        var (invitations, _, database, _) = await CreateServiceAsync();
         await using (var update = Open(database))
         {
             (await update.Events.SingleAsync(e => e.PublicId == "evt")).NamesDrawnOn = DateTimeOffset.UtcNow;
             await update.SaveChangesAsync();
         }
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.AcceptInvitationForParticipantAsync("evt", "email-invite",
+        await Assert.ThrowsAsync<InvalidOperationException>(() => invitations.AcceptInvitationForParticipantAsync("evt", "email-invite",
             new OrganizerAcceptInvitationRequest { DisplayName = "Grandma" }, "host"));
     }
 
     [Fact]
     public async Task OrganizerAccept_RejectsInvitationsFromAnotherEvent()
     {
-        var (service, _, _) = await CreateServiceAsync();
+        var (invitations, _, _, _) = await CreateServiceAsync();
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.AcceptInvitationForParticipantAsync("other", "email-invite",
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => invitations.AcceptInvitationForParticipantAsync("other", "email-invite",
             new OrganizerAcceptInvitationRequest { DisplayName = "Grandma" }, "host"));
     }
 
     [Fact]
     public async Task CancelInvitationByPublicId_RequiresTheOrganizer()
     {
-        var (service, database, _) = await CreateServiceAsync();
+        var (invitations, _, database, _) = await CreateServiceAsync();
 
-        Assert.False(await service.CancelEventInvitationByPublicIdAsync("missing", "host"));
+        Assert.False(await invitations.CancelEventInvitationByPublicIdAsync("missing", "host"));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => service.CancelEventInvitationByPublicIdAsync("email-invite", "member"));
-        Assert.True(await service.CancelEventInvitationByPublicIdAsync("email-invite", "host"));
+            () => invitations.CancelEventInvitationByPublicIdAsync("email-invite", "member"));
+        Assert.True(await invitations.CancelEventInvitationByPublicIdAsync("email-invite", "host"));
 
         await using var verify = Open(database);
         Assert.True((await verify.EventUsers.SingleAsync(eu => eu.PublicId == "email-invite")).Deleted);
@@ -123,7 +123,7 @@ public class EventServiceOrganizerAcceptTests
     [Fact]
     public async Task RemovePairingRuleByPublicId_RequiresTheOrganizer()
     {
-        var (service, database, _) = await CreateServiceAsync();
+        var (_, exchange, database, _) = await CreateServiceAsync();
         await using (var update = Open(database))
         {
             var evt = await update.Events.SingleAsync(e => e.PublicId == "evt");
@@ -139,10 +139,10 @@ public class EventServiceOrganizerAcceptTests
             await update.SaveChangesAsync();
         }
 
-        Assert.False(await service.RemovePairingRuleByPublicIdAsync("missing", "host"));
+        Assert.False(await exchange.RemovePairingRuleByPublicIdAsync("missing", "host"));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => service.RemovePairingRuleByPublicIdAsync("rule", "member"));
-        Assert.True(await service.RemovePairingRuleByPublicIdAsync("rule", "host"));
+            () => exchange.RemovePairingRuleByPublicIdAsync("rule", "member"));
+        Assert.True(await exchange.RemovePairingRuleByPublicIdAsync("rule", "host"));
 
         await using var verify = Open(database);
         Assert.True((await verify.CustomPairingRules.SingleAsync(pr => pr.PublicId == "rule")).Deleted);
@@ -151,7 +151,7 @@ public class EventServiceOrganizerAcceptTests
     private static ApplicationDbContext Open(string database) =>
         new(new DbContextOptionsBuilder<ApplicationDbContext>().UseInMemoryDatabase(database).Options);
 
-    private static async Task<(EventService Service, string Database, NotificationCounter Notifications)> CreateServiceAsync()
+    private static async Task<(EventInvitationService Invitations, GiftExchangeService GiftExchange, string Database, NotificationCounter Notifications)> CreateServiceAsync()
     {
         var databaseName = Guid.NewGuid().ToString();
         var services = new ServiceCollection();
@@ -182,13 +182,19 @@ public class EventServiceOrganizerAcceptTests
         }
 
         var notifications = new NotificationCounter();
-        var service = new EventService(
+        var invitations = new EventInvitationService(
             provider.GetRequiredService<IServiceScopeFactory>(),
             Recorder<INotificationService>.Create(notifications),
             Recorder<IAppEmailSender>.Create(notifications),
             Options.Create(new OpenWishSettings { BaseUri = "https://openwish.local" }),
-            NullLogger<EventService>.Instance);
-        return (service, databaseName, notifications);
+            NullLogger<EventInvitationService>.Instance);
+        var exchange = new GiftExchangeService(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            Recorder<INotificationService>.Create(notifications),
+            Recorder<IAppEmailSender>.Create(notifications),
+            Options.Create(new OpenWishSettings { BaseUri = "https://openwish.local" }),
+            NullLogger<GiftExchangeService>.Instance);
+        return (invitations, exchange, databaseName, notifications);
     }
 
     private sealed class NotificationCounter

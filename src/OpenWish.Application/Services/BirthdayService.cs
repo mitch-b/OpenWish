@@ -78,7 +78,7 @@ public class BirthdayService(IDbContextFactory<ApplicationDbContext> contextFact
             .OrderBy(w => w.CreatedOn)
             .Select(w => new { w.Id, w.PublicId, w.OwnerId })
             .ToListAsync();
-        var accessible = await WishlistService.GetAccessibleWishlistIdsAsync(
+        var accessible = await WishlistAccess.GetAccessibleWishlistIdsAsync(
             context, userId, candidates.Select(c => c.Id).ToList());
         var firstOpenable = candidates
             .Where(c => accessible.Contains(c.Id))

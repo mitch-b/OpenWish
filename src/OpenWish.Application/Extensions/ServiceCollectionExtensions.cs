@@ -62,7 +62,13 @@ public static class ServiceCollectionExtensions
         // Core services
         services.AddScoped<IActivityService, ActivityService>();
         services.AddScoped<IWishlistService, WishlistService>();
+        services.AddScoped<IWishlistItemService, WishlistItemService>();
+        services.AddScoped<IWishlistSharingService, WishlistSharingService>();
+        services.AddScoped<IWishlistItemCommentService, WishlistItemCommentService>();
+        services.AddScoped<IWishlistItemReservationService, WishlistItemReservationService>();
         services.AddScoped<IEventService, EventService>();
+        services.AddScoped<IEventInvitationService, EventInvitationService>();
+        services.AddScoped<IGiftExchangeService, GiftExchangeService>();
         services.AddScoped<GuestEventService>();
         services.AddScoped<PublicWishlistService>();
         services.AddScoped<IProductService, ProductService>();

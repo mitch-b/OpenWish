@@ -3,6 +3,7 @@
 @using OpenWish.Shared.Services
 
 @inject IWishlistService WishlistService
+@inject IWishlistItemService WishlistItemService
 
 <section class="organize @(_isOpen ? "is-open" : string.Empty)" aria-labelledby="organize-title" data-testid="organize-panel">
     <div class="organize-header">
@@ -276,7 +277,7 @@
 
         await RunAsync(async () =>
         {
-            var result = await WishlistService.TransferWishlistItemsByPublicIdAsync(
+            var result = await WishlistItemService.TransferWishlistItemsByPublicIdAsync(
                 WishlistId,
                 new TransferWishlistItemsRequest
                 {
@@ -298,7 +299,7 @@
 
         await RunAsync(async () =>
         {
-            var result = await WishlistService.BulkUpdateWishlistItemsByPublicIdAsync(
+            var result = await WishlistItemService.BulkUpdateWishlistItemsByPublicIdAsync(
                 WishlistId,
                 new BulkUpdateWishlistItemsRequest
                 {
@@ -329,7 +330,7 @@
             _confirmingRemove = false;
             await OnChanged.InvokeAsync(message);
         }
-        catch (Exception ex) when (ex is ArgumentException or HttpRequestException { StatusCode: System.Net.HttpStatusCode.BadRequest })
+        catch (ArgumentException ex)
         {
             _error = ex.Message;
         }

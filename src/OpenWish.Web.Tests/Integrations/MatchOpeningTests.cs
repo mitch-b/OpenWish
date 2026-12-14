@@ -25,16 +25,16 @@ public sealed class MatchOpeningTests(OpenWishAppFactory factory)
             UseGiftBoxReveal = true,
             EventUsers = []
         }, userId));
-        var invitation = await owner.UseAsync<IEventService, EventUserModel>((events, userId) =>
-            events.InviteByEmailToEventByPublicIdAsync(evt.PublicId, userId, "playwright-friend@openwish.local"));
-        Assert.True(await friend.UseAsync<IEventService, bool>((events, userId) =>
-            events.AcceptEventInvitationByPublicIdAsync(invitation.PublicId, userId)));
+        var invitation = await owner.UseAsync<IEventInvitationService, EventUserModel>((invitations, userId) =>
+            invitations.InviteByEmailToEventByPublicIdAsync(evt.PublicId, userId, "playwright-friend@openwish.local"));
+        Assert.True(await friend.UseAsync<IEventInvitationService, bool>((invitations, userId) =>
+            invitations.AcceptEventInvitationByPublicIdAsync(invitation.PublicId, userId)));
         await DrawAsync(owner, evt);
         var ownMatch = await MyMatchAsync(owner, evt);
         var friendMatch = await MyMatchAsync(friend, evt);
         Assert.Null(friendMatch.MatchOpenedOn);
-        Task<GiftExchangeModel> open(OpenWishBrowser browser) => browser.UseAsync<IEventService, GiftExchangeModel>((events, userId) =>
-            events.OpenGiftExchangeMatchAsync(evt.PublicId, friendMatch.PublicId, userId));
+        Task<GiftExchangeModel> open(OpenWishBrowser browser) => browser.UseAsync<IGiftExchangeService, GiftExchangeModel>((exchange, userId) =>
+            exchange.OpenGiftExchangeMatchAsync(evt.PublicId, friendMatch.PublicId, userId));
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => open(outsider));
         await Assert.ThrowsAsync<InvalidOperationException>(() => open(owner));
@@ -46,7 +46,7 @@ public sealed class MatchOpeningTests(OpenWishAppFactory factory)
         Assert.Equal(first.MatchOpenedOn, (await MyMatchAsync(friend, evt)).MatchOpenedOn);
         Assert.Null((await MyMatchAsync(owner, evt)).MatchOpenedOn);
 
-        await owner.UseAsync<IEventService>((events, userId) => events.ResetGiftExchangeByPublicIdAsync(evt.PublicId, userId));
+        await owner.UseAsync<IGiftExchangeService>((exchange, userId) => exchange.ResetGiftExchangeByPublicIdAsync(evt.PublicId, userId));
         await DrawAsync(owner, evt);
         await Assert.ThrowsAsync<InvalidOperationException>(() => open(friend));
         var redrawn = await MyMatchAsync(friend, evt);
@@ -85,9 +85,9 @@ public sealed class MatchOpeningTests(OpenWishAppFactory factory)
     }
 
     private static Task DrawAsync(OpenWishBrowser owner, EventModel evt) =>
-        owner.UseAsync<IEventService>((events, userId) => events.DrawNamesByPublicIdAsync(evt.PublicId, userId));
+        owner.UseAsync<IGiftExchangeService>((exchange, userId) => exchange.DrawNamesByPublicIdAsync(evt.PublicId, userId));
 
     private static async Task<GiftExchangeModel> MyMatchAsync(OpenWishBrowser browser, EventModel evt) =>
-        (await browser.UseAsync<IEventService, GiftExchangeModel?>((events, userId) =>
-            events.GetMyGiftExchangeByPublicIdAsync(evt.PublicId, userId)))!;
+        (await browser.UseAsync<IGiftExchangeService, GiftExchangeModel?>((exchange, userId) =>
+            exchange.GetMyGiftExchangeByPublicIdAsync(evt.PublicId, userId)))!;
 }

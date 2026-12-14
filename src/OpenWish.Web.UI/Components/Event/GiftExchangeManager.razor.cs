@@ -152,7 +152,7 @@ public partial class GiftExchangeManager
         {
             try
             {
-                await EventService.DrawNamesByPublicIdAsync(Event.PublicId, CurrentUserId);
+                await GiftExchangeService.DrawNamesByPublicIdAsync(Event.PublicId, CurrentUserId);
                 _eventStateChanged = true;
             }
             catch (Exception ex)
@@ -199,7 +199,7 @@ public partial class GiftExchangeManager
         {
             try
             {
-                await EventService.ResetGiftExchangeByPublicIdAsync(Event.PublicId, CurrentUserId);
+                await GiftExchangeService.ResetGiftExchangeByPublicIdAsync(Event.PublicId, CurrentUserId);
                 _eventStateChanged = true;
             }
             catch (Exception ex)
@@ -280,7 +280,7 @@ public partial class GiftExchangeManager
 
         try
         {
-            var rules = await EventService.GetPairingRulesByPublicIdAsync(Event.PublicId, CurrentUserId);
+            var rules = await GiftExchangeService.GetPairingRulesByPublicIdAsync(Event.PublicId, CurrentUserId);
             _pairingRules = rules.ToList();
             _pairingRuleMessage = successMessage;
         }
@@ -300,7 +300,7 @@ public partial class GiftExchangeManager
     {
         try
         {
-            var rules = (await EventService.GetPairingRulesByPublicIdAsync(Event!.PublicId, CurrentUserId)).ToList();
+            var rules = (await GiftExchangeService.GetPairingRulesByPublicIdAsync(Event!.PublicId, CurrentUserId)).ToList();
             _pairingRules = rules;
             if (rules.Any(rule => RulesMatch(rule, expectedRule)))
             {

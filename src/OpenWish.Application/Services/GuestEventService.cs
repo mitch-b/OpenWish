@@ -36,7 +36,7 @@ public sealed class GuestEventService(
         {
             throw new UnauthorizedAccessException("Only the organizer can send guest access.");
         }
-        await using var transaction = await EventService.LockEventRowAsync(context, participant.EventId);
+        await using var transaction = await EventAccess.LockEventRowAsync(context, participant.EventId);
         await context.Entry(participant.Event).ReloadAsync();
         await context.Entry(participant).ReloadAsync();
         if (!IsAvailable(participant) || string.IsNullOrWhiteSpace(participant.InviteeEmail))
@@ -67,7 +67,7 @@ public sealed class GuestEventService(
 
         // A concurrent revoke/resend must not be overwritten by a completed mail delivery.
         await using var deliveryContext = await contextFactory.CreateDbContextAsync();
-        await using var deliveryTransaction = await EventService.LockEventRowAsync(deliveryContext, participant.EventId);
+        await using var deliveryTransaction = await EventAccess.LockEventRowAsync(deliveryContext, participant.EventId);
         var deliveredParticipant = await deliveryContext.EventUsers.SingleAsync(p => p.Id == participant.Id);
         if (deliveredParticipant.GuestTokenHash == HashToken(token))
         {
@@ -90,7 +90,7 @@ public sealed class GuestEventService(
         {
             throw new UnauthorizedAccessException("Only the organizer can revoke guest access.");
         }
-        await using var transaction = await EventService.LockEventRowAsync(context, participant.EventId);
+        await using var transaction = await EventAccess.LockEventRowAsync(context, participant.EventId);
         await context.Entry(participant).ReloadAsync();
         await context.Entry(participant.Event!).ReloadAsync();
         if (participant.UserId is not null)
@@ -140,7 +140,7 @@ public sealed class GuestEventService(
         {
             return null;
         }
-        await using var transaction = await EventService.LockEventRowAsync(context, participant.EventId);
+        await using var transaction = await EventAccess.LockEventRowAsync(context, participant.EventId);
         await context.Entry(participant).ReloadAsync();
         await context.Entry(participant.Event!).ReloadAsync();
         if (!MatchesSession(participant, session))
@@ -183,7 +183,7 @@ public sealed class GuestEventService(
         await using var context = await contextFactory.CreateDbContextAsync();
         var participant = await FindParticipantAsync(context, session)
             ?? throw new UnauthorizedAccessException("Guest access has expired or been revoked.");
-        await using var transaction = await EventService.LockEventRowAsync(context, participant.EventId);
+        await using var transaction = await EventAccess.LockEventRowAsync(context, participant.EventId);
         await context.Entry(participant).ReloadAsync();
         await context.Entry(participant.Event!).ReloadAsync();
         if (!MatchesSession(participant, session))
@@ -220,7 +220,7 @@ public sealed class GuestEventService(
         await using var context = await contextFactory.CreateDbContextAsync();
         var participant = await FindParticipantAsync(context, session)
             ?? throw new UnauthorizedAccessException("Guest access has expired or been revoked.");
-        await using var transaction = await EventService.LockEventRowAsync(context, participant.EventId);
+        await using var transaction = await EventAccess.LockEventRowAsync(context, participant.EventId);
         await context.Entry(participant).ReloadAsync();
         await context.Entry(participant.Event!).ReloadAsync();
         if (!MatchesSession(participant, session) || !participant.IsAccepted)

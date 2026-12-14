@@ -46,7 +46,7 @@ public partial class WishlistDetails
         _isRanking = true;
         try
         {
-            var savedItems = await WishlistService.ReorderWishlistItemsByPublicIdAsync(
+            var savedItems = await WishlistItemService.ReorderWishlistItemsByPublicIdAsync(
                 WishlistId,
                 new() { OrderedItemPublicIds = orderedItems.Select(candidate => candidate.PublicId).ToList() },
                 _currentUserId!);
@@ -108,7 +108,7 @@ public partial class WishlistDetails
         _isSavingReceived = true;
         try
         {
-            await WishlistService.SetWishlistItemReceivedByPublicIdAsync(
+            await WishlistItemService.SetWishlistItemReceivedByPublicIdAsync(
                 WishlistId,
                 target.PublicId,
                 new SetWishlistItemReceivedRequest { IsReceived = true, ThankYouMessage = _thankYouMessage },
@@ -139,7 +139,7 @@ public partial class WishlistDetails
         _restoringItemId = item.PublicId;
         try
         {
-            await WishlistService.SetWishlistItemReceivedByPublicIdAsync(
+            await WishlistItemService.SetWishlistItemReceivedByPublicIdAsync(
                 WishlistId,
                 item.PublicId,
                 new SetWishlistItemReceivedRequest { IsReceived = false },
@@ -167,7 +167,7 @@ public partial class WishlistDetails
         _confirmingItemId = item.PublicId;
         try
         {
-            await WishlistService.SetWishlistItemArchivedByPublicIdAsync(WishlistId, item.PublicId, true, _currentUserId);
+            await WishlistItemService.SetWishlistItemArchivedByPublicIdAsync(WishlistId, item.PublicId, true, _currentUserId);
             await ReloadAfterReceivedChangeAsync(UiText.Get("Web.WasArchivedRestoreItAnyTimeFromArchived", item.Name));
         }
         catch (Exception ex) when (ex is HttpRequestException or KeyNotFoundException or UnauthorizedAccessException)
@@ -191,7 +191,7 @@ public partial class WishlistDetails
         _restoringItemId = item.PublicId;
         try
         {
-            await WishlistService.SetWishlistItemArchivedByPublicIdAsync(WishlistId, item.PublicId, false, _currentUserId);
+            await WishlistItemService.SetWishlistItemArchivedByPublicIdAsync(WishlistId, item.PublicId, false, _currentUserId);
             await ReloadAfterReceivedChangeAsync(UiText.Get("Web.IsBackOnYourWishlist", item.Name));
         }
         catch (Exception ex) when (ex is HttpRequestException or KeyNotFoundException or UnauthorizedAccessException)
@@ -223,7 +223,7 @@ public partial class WishlistDetails
         _confirmingItemId = item.PublicId;
         try
         {
-            var savedItem = await WishlistService.ConfirmWishlistItemStillWantedByPublicIdAsync(WishlistId, item.PublicId, _currentUserId);
+            var savedItem = await WishlistItemService.ConfirmWishlistItemStillWantedByPublicIdAsync(WishlistId, item.PublicId, _currentUserId);
             var itemIndex = _items.FindIndex(candidate => candidate.PublicId == item.PublicId);
             if (itemIndex >= 0)
             {
@@ -284,7 +284,7 @@ public partial class WishlistDetails
         _isRanking = true;
         try
         {
-            var savedItem = await WishlistService.UpdateWishlistItemPinByPublicIdAsync(
+            var savedItem = await WishlistItemService.UpdateWishlistItemPinByPublicIdAsync(
                 WishlistId,
                 item.PublicId,
                 !item.IsPinned,

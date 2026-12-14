@@ -123,7 +123,7 @@ public partial class WishlistDetails
     {
         try
         {
-            var fresh = await WishlistService.GetWishlistItemsByPublicIdAsync(WishlistId, _currentUserId!);
+            var fresh = await WishlistItemService.GetWishlistItemsByPublicIdAsync(WishlistId, _currentUserId!);
             var reservationsById = fresh.ToDictionary(i => i.PublicId, i => i.Reservations);
             foreach (var item in _items)
             {

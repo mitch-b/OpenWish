@@ -50,11 +50,11 @@ public sealed partial class OpenWishBrowser(HttpClient client, IServiceProvider 
             wishlists.CreateWishlistAsync(new WishlistModel { Name = name, IsPrivate = true }, userId));
 
     public Task<WishlistItemModel> AddOwnItemAsync(string wishlistId, WishlistItemModel item) =>
-        UseAsync<IWishlistService, WishlistItemModel>((wishlists, userId) =>
+        UseAsync<IWishlistItemService, WishlistItemModel>((wishlists, userId) =>
             wishlists.AddItemToWishlistByPublicIdAsync(wishlistId, item, userId));
 
     public async Task<List<WishlistItemModel>> GetItemsAsync(string wishlistId) =>
-        [.. await UseAsync<IWishlistService, IEnumerable<WishlistItemModel>>((wishlists, userId) =>
+        [.. await UseAsync<IWishlistItemService, IEnumerable<WishlistItemModel>>((wishlists, userId) =>
             wishlists.GetWishlistItemsByPublicIdAsync(wishlistId, userId))];
 
     public async Task<List<WishlistModel>> GetWishlistsAsync() =>

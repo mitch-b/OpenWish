@@ -60,7 +60,7 @@ public class GiftProfileService(IDbContextFactory<ApplicationDbContext> contextF
             .AnyAsync(f => !f.Deleted &&
                 ((f.UserId == viewerId && f.FriendUserId == wishlist.OwnerId) ||
                  (f.UserId == wishlist.OwnerId && f.FriendUserId == viewerId)));
-        if (!isFriend || !await WishlistService.CanUserAccessWishlistInternalAsync(context, wishlist.Id, viewerId))
+        if (!isFriend || !await WishlistAccess.CanUserAccessWishlistAsync(context, wishlist.Id, viewerId))
         {
             return null;
         }

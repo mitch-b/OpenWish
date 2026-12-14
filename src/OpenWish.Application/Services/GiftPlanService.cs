@@ -62,7 +62,7 @@ public class GiftPlanService(IDbContextFactory<ApplicationDbContext> contextFact
             })
             .ToListAsync();
 
-        var accessible = await WishlistService.GetAccessibleWishlistIdsAsync(
+        var accessible = await WishlistAccess.GetAccessibleWishlistIdsAsync(
             context, userId, reservations.Select(r => r.Wishlist.Id).Distinct().ToList());
         var visible = new List<(string OwnerKey, string RecipientName, GiftPlanItemModel Item)>();
         var archived = new List<(string OwnerKey, string RecipientName, GiftPlanItemModel Item)>();
@@ -156,7 +156,7 @@ public class GiftPlanService(IDbContextFactory<ApplicationDbContext> contextFact
             .Select(i => new { i.Id, i.Name, i.Url, i.WishlistId, i.Wishlist!.OwnerId })
             .FirstOrDefaultAsync();
         if (target is null || target.OwnerId == userId ||
-            !await WishlistService.CanUserAccessWishlistInternalAsync(context, target.WishlistId, userId))
+            !await WishlistAccess.CanUserAccessWishlistAsync(context, target.WishlistId, userId))
         {
             return [];
         }
@@ -183,7 +183,7 @@ public class GiftPlanService(IDbContextFactory<ApplicationDbContext> contextFact
             })
             .ToListAsync();
 
-        var accessible = await WishlistService.GetAccessibleWishlistIdsAsync(
+        var accessible = await WishlistAccess.GetAccessibleWishlistIdsAsync(
             context, userId, candidates.Select(c => c.WishlistId).Distinct().ToList());
         var targetUrl = NormalizeUrl(target.Url);
         return candidates
@@ -250,7 +250,7 @@ public class GiftPlanService(IDbContextFactory<ApplicationDbContext> contextFact
                                       r.WishlistItem.Wishlist.PublicId == wishlistPublicId)
             ?? throw new KeyNotFoundException("You have not reserved that gift.");
 
-        if (!await WishlistService.CanUserAccessWishlistInternalAsync(context, reservation.WishlistItem!.WishlistId, userId))
+        if (!await WishlistAccess.CanUserAccessWishlistAsync(context, reservation.WishlistItem!.WishlistId, userId))
         {
             throw new KeyNotFoundException("You have not reserved that gift.");
         }
@@ -294,7 +294,7 @@ public class GiftPlanService(IDbContextFactory<ApplicationDbContext> contextFact
                                       r.WishlistItem.Wishlist.PublicId == wishlistPublicId)
             ?? throw new KeyNotFoundException("You have not reserved that gift.");
 
-        if (!await WishlistService.CanUserAccessWishlistInternalAsync(context, reservation.WishlistItem!.WishlistId, userId))
+        if (!await WishlistAccess.CanUserAccessWishlistAsync(context, reservation.WishlistItem!.WishlistId, userId))
         {
             throw new KeyNotFoundException("You have not reserved that gift.");
         }

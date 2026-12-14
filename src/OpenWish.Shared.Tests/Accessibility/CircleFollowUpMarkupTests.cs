@@ -11,7 +11,7 @@ public class CircleFollowUpMarkupTests
 
         Assert.Contains("data-testid=\"friend-via-circle\"", markup, StringComparison.Ordinal);
         Assert.Contains("CircleRules.GetSharingCircleNames(_circles, WishlistId, friend.Id)", markup, StringComparison.Ordinal);
-        Assert.Contains("var removed = await WishlistService.RemoveWishlistPermissionByPublicIdAsync", markup, StringComparison.Ordinal);
+        Assert.Contains("var removed = await WishlistSharingService.RemoveWishlistPermissionByPublicIdAsync", markup, StringComparison.Ordinal);
         Assert.Contains("sees this list through", markup, StringComparison.Ordinal);
     }
 

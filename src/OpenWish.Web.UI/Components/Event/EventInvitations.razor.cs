@@ -146,7 +146,7 @@ public partial class EventInvitations
                 return;
             }
 
-            var invitations = await EventService.GetEventInvitationsByPublicIdAsync(EventId, CurrentUserId);
+            var invitations = await EventInvitationService.GetEventInvitationsByPublicIdAsync(EventId, CurrentUserId);
             _invitations = invitations.ToList();
         }
         catch (Exception ex)

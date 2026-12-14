@@ -5,6 +5,7 @@
 @using OpenWish.Web.UI.Components.Wishlist
 
 @inject IWishlistService WishlistService
+@inject IWishlistItemService WishlistItemService
 @inject IUserContextService UserContextService
 @inject NavigationManager NavigationManager
 @inject CurrencySettings CurrencyOptions
@@ -96,7 +97,7 @@
                 return;
             }
 
-            _existingItems = (await WishlistService.GetWishlistItemsByPublicIdAsync(WishlistId, userId)).ToList();
+            _existingItems = (await WishlistItemService.GetWishlistItemsByPublicIdAsync(WishlistId, userId)).ToList();
         }
         catch (Exception ex)
         {
@@ -141,7 +142,7 @@
         try
         {
             var userId = await UserContextService.GetUserIdAsync() ?? throw new UnauthorizedAccessException();
-            await WishlistService.AddItemToWishlistByPublicIdAsync(WishlistId, item, userId);
+            await WishlistItemService.AddItemToWishlistByPublicIdAsync(WishlistId, item, userId);
             return true;
         }
         catch (Exception ex)

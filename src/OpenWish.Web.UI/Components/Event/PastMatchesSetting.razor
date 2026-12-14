@@ -2,7 +2,7 @@
 @using OpenWish.Shared.Models
 @using OpenWish.Shared.Services
 
-@inject IEventService EventService
+@inject IGiftExchangeService GiftExchangeService
 @inject ILogger<PastMatchesSetting> Logger
 
 <section class="past-matches" aria-labelledby="past-matches-heading" aria-busy="@(_loading || _saving ? "true" : "false")" data-testid="past-matches">
@@ -133,7 +133,7 @@
         _loadError = null;
         try
         {
-            _options = [.. await EventService.GetPastExchangeOptionsByPublicIdAsync(Event.PublicId, CurrentUserId)];
+            _options = [.. await GiftExchangeService.GetPastExchangeOptionsByPublicIdAsync(Event.PublicId, CurrentUserId)];
         }
         catch (Exception ex)
         {
@@ -165,7 +165,7 @@
         _message = null;
         try
         {
-            var saved = await EventService.SetAvoidedPastExchangeByPublicIdAsync(
+            var saved = await GiftExchangeService.SetAvoidedPastExchangeByPublicIdAsync(
                 Event.PublicId,
                 string.IsNullOrEmpty(_selected) ? null : _selected,
                 CurrentUserId);

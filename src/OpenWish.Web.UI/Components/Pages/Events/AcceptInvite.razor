@@ -6,6 +6,7 @@
 @using OpenWish.Web.UI.Components.Shared
 
 @inject IEventService EventService
+@inject IEventInvitationService EventInvitationService
 @inject IUserContextService UserContextService
 @inject ILogger<AcceptInvite> Logger
 @inject IJSRuntime JS
@@ -310,7 +311,7 @@
         {
             try
             {
-                _invitation = await EventService.ClaimEventInvitationByEmailAsync(EventId, _currentUserId, InviteEmail);
+                _invitation = await EventInvitationService.ClaimEventInvitationByEmailAsync(EventId, _currentUserId, InviteEmail);
             }
             catch (InvalidOperationException ex)
             {
@@ -375,7 +376,7 @@
 
         try
         {
-            var accepted = await EventService.AcceptEventInvitationByPublicIdAsync(_invitation.PublicId, _currentUserId);
+            var accepted = await EventInvitationService.AcceptEventInvitationByPublicIdAsync(_invitation.PublicId, _currentUserId);
             if (accepted)
             {
                 _invitation.Status = "Accepted";
@@ -417,7 +418,7 @@
 
         try
         {
-            var rejected = await EventService.RejectEventInvitationByPublicIdAsync(_invitation.PublicId, _currentUserId);
+            var rejected = await EventInvitationService.RejectEventInvitationByPublicIdAsync(_invitation.PublicId, _currentUserId);
             if (rejected)
             {
                 _invitation.Status = "Rejected";

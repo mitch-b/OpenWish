@@ -159,7 +159,7 @@ public partial class WishlistDetails
             requesterId = await UserContextService.GetUserIdAsync();
         }
 
-        var items = await WishlistService.GetWishlistItemsByPublicIdAsync(WishlistId, requesterId!);
+        var items = await WishlistItemService.GetWishlistItemsByPublicIdAsync(WishlistId, requesterId!);
         _items = items
             .Where(ShouldDisplayItem)
             .ToList();

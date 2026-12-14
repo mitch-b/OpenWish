@@ -57,7 +57,7 @@ public partial class EventInvitations
             {
                 DisplayName = needsName ? _markAcceptedName.Trim() : null
             };
-            var accepted = await EventService.AcceptInvitationForParticipantAsync(EventId, invitation.PublicId, request, userId);
+            var accepted = await EventInvitationService.AcceptInvitationForParticipantAsync(EventId, invitation.PublicId, request, userId);
             if (!accepted)
             {
                 _markAcceptedError = UiText.Get("Web.WeCouldntAddThemReloadThePageAndTryAgain");
@@ -112,7 +112,7 @@ public partial class EventInvitations
             "accept",
             UiText.Get("Web.InvitationAccepted"),
             UiText.Get("Web.InvitationAcceptFailed"),
-            userId => EventService.AcceptEventInvitationByPublicIdAsync(invitationId, userId));
+            userId => EventInvitationService.AcceptEventInvitationByPublicIdAsync(invitationId, userId));
     }
 
     private async Task HandleRejectInvitation(string invitationId)
@@ -122,7 +122,7 @@ public partial class EventInvitations
             "reject",
             UiText.Get("Web.InvitationRejected"),
             UiText.Get("Web.InvitationRejectFailed"),
-            userId => EventService.RejectEventInvitationByPublicIdAsync(invitationId, userId));
+            userId => EventInvitationService.RejectEventInvitationByPublicIdAsync(invitationId, userId));
     }
 
     private async Task CopyInvitationLinkAsync(EventUserModel invitation)
@@ -182,7 +182,7 @@ public partial class EventInvitations
             "resend",
             UiText.Get("Web.InvitationResentTo", name),
             UiText.Get("Web.InvitationResendFailed", name),
-            userId => EventService.ResendEventInvitationByPublicIdAsync(invitationId, userId));
+            userId => EventInvitationService.ResendEventInvitationByPublicIdAsync(invitationId, userId));
     }
 
     private async Task HandleGuestAccess(EventUserModel invitation, bool revoke)
@@ -199,8 +199,8 @@ public partial class EventInvitations
                 revoke ? UiText.Get("Web.PrivateGuestAccessRevoked") : UiText.Get("Web.AFreshPrivateLinkWasEmailedPreviousLinksAndSessionsNoLonger"),
                 revoke ? UiText.Get("Web.PrivateAccessCouldntBeRevokedReloadAndTryAgain") : UiText.Get("Web.PrivateAccessCouldntBeEmailedReloadAndResend"),
                 userId => revoke
-                    ? EventService.RevokeGuestAccessAsync(EventId, invitation.PublicId, userId)
-                    : EventService.SendGuestAccessAsync(EventId, invitation.PublicId, userId));
+                    ? EventInvitationService.RevokeGuestAccessAsync(EventId, invitation.PublicId, userId)
+                    : EventInvitationService.SendGuestAccessAsync(EventId, invitation.PublicId, userId));
         }
         finally
         {
@@ -229,7 +229,7 @@ public partial class EventInvitations
                 var invitation = _guestPendingRevoke;
                 await RunInvitationActionAsync(invitation.PublicId, "guest-remove", UiText.Get("Web.GuestRemoved"),
                     UiText.Get("Web.GuestRemovalRequiresReset"),
-                    userId => EventService.RemoveGuestParticipantAsync(EventId, invitation.PublicId, userId));
+                    userId => EventInvitationService.RemoveGuestParticipantAsync(EventId, invitation.PublicId, userId));
             }
             else
             {
@@ -289,7 +289,7 @@ public partial class EventInvitations
             "cancel",
             UiText.Get("Web.InvitationCanceledFor", name),
             UiText.Get("Web.InvitationCancelFailed", name),
-            userId => EventService.CancelEventInvitationByPublicIdAsync(invitationId, userId));
+            userId => EventInvitationService.CancelEventInvitationByPublicIdAsync(invitationId, userId));
     }
 
     private void PromptRemoveParticipant(EventUserModel invitation)

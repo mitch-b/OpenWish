@@ -57,7 +57,7 @@ public partial class EventInvitations
                     try
                     {
                         attemptedInvitation = true;
-                        await EventService.InviteByEmailToEventByPublicIdAsync(EventId, userId, address);
+                        await EventInvitationService.InviteByEmailToEventByPublicIdAsync(EventId, userId, address);
                         invitedAddresses.Add(address);
                     }
                     catch (Exception ex)
@@ -111,7 +111,7 @@ public partial class EventInvitations
                     try
                     {
                         attemptedInvitation = true;
-                        await EventService.InviteUserToEventByPublicIdAsync(EventId, userId, friendId);
+                        await EventInvitationService.InviteUserToEventByPublicIdAsync(EventId, userId, friendId);
                         invitedFriends.Add((friendId, friendName));
                     }
                     catch (HttpRequestException ex)
@@ -135,7 +135,7 @@ public partial class EventInvitations
                     try
                     {
                         attemptedInvitation = true;
-                        await EventService.InviteByEmailToEventByPublicIdAsync(EventId, userId, email);
+                        await EventInvitationService.InviteByEmailToEventByPublicIdAsync(EventId, userId, email);
                         invitedEmails.Add(email);
                     }
                     catch (HttpRequestException ex)

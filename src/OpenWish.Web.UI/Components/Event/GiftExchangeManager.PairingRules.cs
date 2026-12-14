@@ -17,7 +17,7 @@ public partial class GiftExchangeManager
         _pairingRulesLoadError = null;
         try
         {
-            var rules = await EventService.GetPairingRulesByPublicIdAsync(Event.PublicId, CurrentUserId);
+            var rules = await GiftExchangeService.GetPairingRulesByPublicIdAsync(Event.PublicId, CurrentUserId);
             _pairingRules = rules.ToList();
         }
         catch (Exception ex)
@@ -74,7 +74,7 @@ public partial class GiftExchangeManager
         _updatingPairingRules = true;
         try
         {
-            await EventService.AddPairingRuleByPublicIdAsync(Event.PublicId, newRule, CurrentUserId);
+            await GiftExchangeService.AddPairingRuleByPublicIdAsync(Event.PublicId, newRule, CurrentUserId);
             _newRuleSourceKey = null;
             _newRuleTargetKey = null;
             _showAddRule = false;
@@ -133,7 +133,7 @@ public partial class GiftExchangeManager
         _updatingRuleAction = PairingRuleAction.Toggle;
         try
         {
-            await EventService.AddPairingRuleByPublicIdAsync(Event.PublicId, reciprocalRule, CurrentUserId);
+            await GiftExchangeService.AddPairingRuleByPublicIdAsync(Event.PublicId, reciprocalRule, CurrentUserId);
             await RefreshPairingRulesAfterMutationAsync(UiText.Get("Web.ExclusionNowAppliesBothWays"));
         }
         catch (Exception ex)
@@ -177,7 +177,7 @@ public partial class GiftExchangeManager
         _updatingRuleAction = PairingRuleAction.Toggle;
         try
         {
-            var removed = await EventService.RemovePairingRuleByPublicIdAsync(reciprocalRule.PublicId, CurrentUserId);
+            var removed = await GiftExchangeService.RemovePairingRuleByPublicIdAsync(reciprocalRule.PublicId, CurrentUserId);
             if (!removed)
             {
                 _pairingRuleError = UiText.Get("Web.TheExclusionRuleIsNoLongerAvailableReloadTheRulesAndTry");
@@ -213,7 +213,7 @@ public partial class GiftExchangeManager
         _updatingRuleAction = PairingRuleAction.Remove;
         try
         {
-            var removed = await EventService.RemovePairingRuleByPublicIdAsync(ruleId, CurrentUserId);
+            var removed = await GiftExchangeService.RemovePairingRuleByPublicIdAsync(ruleId, CurrentUserId);
             if (!removed)
             {
                 _pairingRuleError = UiText.Get("Web.TheExclusionRuleIsNoLongerAvailableReloadTheRulesAndTry");

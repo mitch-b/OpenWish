@@ -729,7 +729,8 @@ public class InteractiveControlMarkupTests
     {
         var detailsMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Pages", "Wishlists", "WishlistDetails.razor");
         var dialogMarkup = ReadComponent("OpenWish.Web.UI", "Components", "Wishlist", "WishlistDeleteDialog.razor");
-        var serviceMarkup = ReadComponent("OpenWish.Application", "Services", "WishlistService.cs");
+        var serviceMarkup = ReadComponent("OpenWish.Application", "Services", "WishlistItemService.cs");
+        var accessMarkup = ReadComponent("OpenWish.Application", "Services", "WishlistAccess.cs");
 
         Assert.Contains("if (_isDeletingItem || _itemPendingDeletion is null)", detailsMarkup, StringComparison.Ordinal);
         Assert.Contains("disabled=\"@IsBusy\"", dialogMarkup, StringComparison.Ordinal);
@@ -743,7 +744,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("i.Id == itemId && !i.Deleted", serviceMarkup, StringComparison.Ordinal);
         Assert.Contains("await context.Database.BeginTransactionAsync()", serviceMarkup, StringComparison.Ordinal);
         Assert.Contains("GetWishlistItemForUpdateAsync(context, wishlistId, itemId)", serviceMarkup, StringComparison.Ordinal);
-        Assert.Contains("FOR UPDATE", serviceMarkup, StringComparison.Ordinal);
+        Assert.Contains("FOR UPDATE", accessMarkup, StringComparison.Ordinal);
         Assert.Contains("if (deletedCount > 0 && wishlist != null)", serviceMarkup, StringComparison.Ordinal);
     }
 
@@ -885,7 +886,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("_items.RemoveAt(existingItemIndex);", detailsMarkup, StringComparison.Ordinal);
         Assert.Contains("if (ShouldDisplayItem(savedItem))", detailsMarkup, StringComparison.Ordinal);
         Assert.Contains("else if (ShouldDisplayItem(savedItem))", detailsMarkup, StringComparison.Ordinal);
-        Assert.Contains("WishlistService.AddItemToWishlistByPublicIdAsync(WishlistId, item, _currentUserId)", detailsMarkup, StringComparison.Ordinal);
+        Assert.Contains("WishlistItemService.AddItemToWishlistByPublicIdAsync(WishlistId, item, _currentUserId)", detailsMarkup, StringComparison.Ordinal);
         Assert.Contains("savedItem.Comments = existingItem.Comments;", detailsMarkup, StringComparison.Ordinal);
         Assert.Contains("savedItem.Reservations = existingItem.Reservations;", detailsMarkup, StringComparison.Ordinal);
         Assert.DoesNotContain("await LoadItems();\n    }\n\n    private void HandleModalCancel", detailsMarkup, StringComparison.Ordinal);
@@ -1013,7 +1014,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("_availableFriendsToShare.Clear();", markup, StringComparison.Ordinal);
         Assert.Contains("_friendsLoadErrorMessage is null &&", markup, StringComparison.Ordinal);
         Assert.True(
-            markup.IndexOf("_friendsWithAccess = (await WishlistService.GetFriendsWithAccessByPublicIdAsync", StringComparison.Ordinal) <
+            markup.IndexOf("_friendsWithAccess = (await WishlistSharingService.GetFriendsWithAccessByPublicIdAsync", StringComparison.Ordinal) <
             markup.IndexOf("private async Task RefreshAvailableFriendsAsync()", StringComparison.Ordinal));
         Assert.True(
             markup.IndexOf("_friendsLoadErrorMessage is not null", StringComparison.Ordinal) <
@@ -1310,7 +1311,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("await _keepCommentButton.FocusAsync();", markup, StringComparison.Ordinal);
         Assert.Contains("openWishFocusElement\", elementId", markup, StringComparison.Ordinal);
         Assert.Contains("await _commentComposer.FocusAsync();", markup, StringComparison.Ordinal);
-        Assert.Contains("var removed = await WishlistService.RemoveItemCommentByPublicIdAsync", markup, StringComparison.Ordinal);
+        Assert.Contains("var removed = await ItemCommentService.RemoveItemCommentByPublicIdAsync", markup, StringComparison.Ordinal);
         Assert.Contains("await _errorAlert.FocusAsync();", markup, StringComparison.Ordinal);
         Assert.Contains("Comment deleted.", markup, StringComparison.Ordinal);
         Assert.Contains("id=\"commentText-@ItemPublicId\"", markup, StringComparison.Ordinal);
@@ -1335,7 +1336,7 @@ public class InteractiveControlMarkupTests
         Assert.Contains("await _keepReservationButton.FocusAsync();", markup, StringComparison.Ordinal);
         Assert.Contains("await _cancelReservationButton.FocusAsync();", markup, StringComparison.Ordinal);
         Assert.Contains("await _reserveItemButton.FocusAsync();", markup, StringComparison.Ordinal);
-        Assert.Contains("var canceled = await WishlistService.CancelReservationByPublicIdAsync", markup, StringComparison.Ordinal);
+        Assert.Contains("var canceled = await ItemReservationService.CancelReservationByPublicIdAsync", markup, StringComparison.Ordinal);
         Assert.Contains("await _errorAlert.FocusAsync();", markup, StringComparison.Ordinal);
         Assert.Contains("Reservation released.", markup, StringComparison.Ordinal);
         Assert.Contains("Sign in again to release this reservation.", markup, StringComparison.Ordinal);
@@ -1608,10 +1609,6 @@ public class InteractiveControlMarkupTests
         Assert.Contains("if (_sendingInvites)", markup, StringComparison.Ordinal);
         Assert.Contains("type=\"button\" @onclick=\"SendEmailInvites\"", markup, StringComparison.Ordinal);
         Assert.Contains("Sign in again to send friend invitations.", markup, StringComparison.Ordinal);
-        Assert.Contains(
-            "catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)",
-            markup,
-            StringComparison.Ordinal);
         Assert.Contains("Logger.LogError(ex, \"Failed to send friend invitations.\")", markup, StringComparison.Ordinal);
     }
 

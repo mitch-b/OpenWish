@@ -184,18 +184,19 @@ public sealed partial class FamilyExchangeJourneyTests(OpenWishAppFactory factor
         var host = await CreateFamilyUserAsync(userManager, "host");
         var participant = await CreateFamilyUserAsync(userManager, "participant");
         var outsideFriend = await CreateFamilyUserAsync(userManager, "outside");
-        var service = scope.ServiceProvider.GetRequiredService<IEventService>();
-        var eventModel = await service.CreateEventAsync(new()
+        var events = scope.ServiceProvider.GetRequiredService<IEventService>();
+        var invitations = scope.ServiceProvider.GetRequiredService<IEventInvitationService>();
+        var eventModel = await events.CreateEventAsync(new()
         {
             Name = $"Family privacy {Guid.NewGuid():N}",
             Date = DateTimeOffset.UtcNow.AddDays(30),
             IsGiftExchange = true
         }, host.Id);
-        var invitation = await service.InviteByEmailToEventByPublicIdAsync(eventModel.PublicId, host.Id, participant.Email!);
-        Assert.True(await service.AcceptEventInvitationByPublicIdAsync(invitation.PublicId, participant.Id));
+        var invitation = await invitations.InviteByEmailToEventByPublicIdAsync(eventModel.PublicId, host.Id, participant.Email!);
+        Assert.True(await invitations.AcceptEventInvitationByPublicIdAsync(invitation.PublicId, participant.Id));
         using var participantBrowser = factory.CreateBrowser();
         await SignInWithPasswordAsync(participantBrowser, participant.Email!);
-        var wishlist = await service.CreateEventWishlistByPublicIdAsync(eventModel.PublicId,
+        var wishlist = await events.CreateEventWishlistByPublicIdAsync(eventModel.PublicId,
             new WishlistModel { Name = "My gift ideas", IsFriendsOnly = true }, participant.Id);
         Assert.Empty(wishlist.Permissions);
 
@@ -236,15 +237,16 @@ public sealed partial class FamilyExchangeJourneyTests(OpenWishAppFactory factor
         Assert.True((await userManager.CreateAsync(user, "Family-Test-2026!")).Succeeded);
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var owner = await context.Users.SingleAsync(user => user.Email == "playwright-owner@openwish.local");
-        var service = scope.ServiceProvider.GetRequiredService<IEventService>();
-        var eventModel = await service.CreateEventAsync(new()
+        var events = scope.ServiceProvider.GetRequiredService<IEventService>();
+        var invitations = scope.ServiceProvider.GetRequiredService<IEventInvitationService>();
+        var eventModel = await events.CreateEventAsync(new()
         {
             Name = $"Literal emails {suffix}",
             Date = DateTimeOffset.UtcNow.AddDays(30),
             IsGiftExchange = true
         }, owner.Id);
-        await service.InviteByEmailToEventByPublicIdAsync(eventModel.PublicId, owner.Id, $"familyXone-{suffix}@example.test");
-        Assert.Null(await service.ClaimEventInvitationByEmailAsync(eventModel.PublicId, user.Id, email));
+        await invitations.InviteByEmailToEventByPublicIdAsync(eventModel.PublicId, owner.Id, $"familyXone-{suffix}@example.test");
+        Assert.Null(await invitations.ClaimEventInvitationByEmailAsync(eventModel.PublicId, user.Id, email));
     }
 
     [GeneratedRegex("href=\"([^\"]+)\"[^>]*>Sign in and continue</a>")]
@@ -254,11 +256,11 @@ public sealed partial class FamilyExchangeJourneyTests(OpenWishAppFactory factor
         organizer.UseAsync<IEventService, EventModel>((events, userId) => events.CreateEventAsync(evt, userId));
 
     private static Task<EventUserModel> InviteAsync(OpenWishBrowser organizer, EventModel evt, string email) =>
-        organizer.UseAsync<IEventService, EventUserModel>((events, userId) => events.InviteByEmailToEventByPublicIdAsync(evt.PublicId, userId, email));
+        organizer.UseAsync<IEventInvitationService, EventUserModel>((invitations, userId) => invitations.InviteByEmailToEventByPublicIdAsync(evt.PublicId, userId, email));
 
     private static Task<EventUserModel?> ClaimAsync(OpenWishBrowser browser, string eventPublicId) =>
-        browser.UseAsync<IEventService, EventUserModel?>((events, userId) =>
-            events.ClaimEventInvitationByEmailAsync(eventPublicId, userId, "playwright-guest@openwish.local"));
+        browser.UseAsync<IEventInvitationService, EventUserModel?>((invitations, userId) =>
+            invitations.ClaimEventInvitationByEmailAsync(eventPublicId, userId, "playwright-guest@openwish.local"));
 
     private static async Task<ApplicationUser> CreateFamilyUserAsync(UserManager<ApplicationUser> manager, string role, bool confirmed = true)
     {

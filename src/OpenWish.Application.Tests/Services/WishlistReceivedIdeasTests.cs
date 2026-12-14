@@ -18,9 +18,9 @@ public class WishlistReceivedIdeasTests
         var (factory, list, items) = await SeedAsync();
         var service = CreateService(factory);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.SetWishlistItemReceivedByPublicIdAsync(
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.Items.SetWishlistItemReceivedByPublicIdAsync(
             list.PublicId, items[0].PublicId, Received(), "shopper"));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.SetWishlistItemReceivedByPublicIdAsync(
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.Items.SetWishlistItemReceivedByPublicIdAsync(
             list.PublicId, "missing", Received(), "owner"));
 
         await using var context = factory.CreateDbContext();
@@ -33,12 +33,12 @@ public class WishlistReceivedIdeasTests
         var (factory, list, items) = await SeedAsync(eventDate: DateTimeOffset.UtcNow.AddDays(3));
         var service = CreateService(factory);
 
-        var error = await Assert.ThrowsAsync<ArgumentException>(() => service.SetWishlistItemReceivedByPublicIdAsync(
+        var error = await Assert.ThrowsAsync<ArgumentException>(() => service.Items.SetWishlistItemReceivedByPublicIdAsync(
             list.PublicId, items[0].PublicId, Received(), "owner"));
         Assert.Contains("after the event", error.Message);
 
         var (pastFactory, pastList, pastItems) = await SeedAsync(eventDate: DateTimeOffset.UtcNow.AddDays(-1));
-        var saved = await CreateService(pastFactory).SetWishlistItemReceivedByPublicIdAsync(
+        var saved = await CreateService(pastFactory).Items.SetWishlistItemReceivedByPublicIdAsync(
             pastList.PublicId, pastItems[0].PublicId, Received(), "owner");
         Assert.NotNull(saved.ReceivedOn);
     }
@@ -47,7 +47,7 @@ public class WishlistReceivedIdeasTests
     public async Task MarkReceived_OnPlainListIsAllowedAnytime()
     {
         var (factory, list, items) = await SeedAsync();
-        var saved = await CreateService(factory).SetWishlistItemReceivedByPublicIdAsync(
+        var saved = await CreateService(factory).Items.SetWishlistItemReceivedByPublicIdAsync(
             list.PublicId, items[0].PublicId, Received(), "owner");
 
         Assert.NotNull(saved.ReceivedOn);
@@ -58,25 +58,25 @@ public class WishlistReceivedIdeasTests
     {
         var (factory, list, items) = await SeedAsync();
         var service = CreateService(factory);
-        await service.SetWishlistItemReceivedByPublicIdAsync(list.PublicId, items[0].PublicId, Received(), "owner");
+        await service.Items.SetWishlistItemReceivedByPublicIdAsync(list.PublicId, items[0].PublicId, Received(), "owner");
 
-        var ownerView = await service.GetWishlistByPublicIdAsync(list.PublicId, "owner");
+        var ownerView = await service.Wishlists.GetWishlistByPublicIdAsync(list.PublicId, "owner");
         Assert.Equal(["Second"], ownerView.Items.Select(i => i.Name));
         Assert.Equal(["Scarf"], ownerView.ReceivedItems.Select(i => i.Name));
 
-        var shopperView = await service.GetWishlistByPublicIdAsync(list.PublicId, "shopper");
+        var shopperView = await service.Wishlists.GetWishlistByPublicIdAsync(list.PublicId, "shopper");
         Assert.Equal(["Second"], shopperView.Items.Select(i => i.Name));
         Assert.Empty(shopperView.ReceivedItems);
 
-        var anonymousView = await service.GetWishlistByPublicIdAsync(list.PublicId);
+        var anonymousView = await service.Wishlists.GetWishlistByPublicIdAsync(list.PublicId);
         Assert.Equal(["Second"], anonymousView.Items.Select(i => i.Name));
         Assert.Empty(anonymousView.ReceivedItems);
 
-        Assert.Equal(["Second"], (await service.GetWishlistItemsByPublicIdAsync(list.PublicId, "owner")).Select(i => i.Name));
-        Assert.Equal(["Second"], (await service.GetWishlistItemsByPublicIdAsync(list.PublicId, "shopper")).Select(i => i.Name));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.GetWishlistItemByPublicIdAsync(list.PublicId, items[0].Id, "shopper"));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.ReserveItemAsync(list.Id, items[0].Id, "shopper"));
-        Assert.Equal(["Second"], (await service.GetUserWishlistsAsync("owner")).Single().Items.Select(i => i.Name));
+        Assert.Equal(["Second"], (await service.Items.GetWishlistItemsByPublicIdAsync(list.PublicId, "owner")).Select(i => i.Name));
+        Assert.Equal(["Second"], (await service.Items.GetWishlistItemsByPublicIdAsync(list.PublicId, "shopper")).Select(i => i.Name));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.Comments.GetItemCommentsByPublicIdAsync(list.PublicId, items[0].PublicId, "shopper"));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.Reservations.ReserveItemByPublicIdAsync(list.PublicId, items[0].PublicId, "shopper"));
+        Assert.Equal(["Second"], (await service.Wishlists.GetUserWishlistsAsync("owner")).Single().Items.Select(i => i.Name));
     }
 
     [Fact]
@@ -84,11 +84,11 @@ public class WishlistReceivedIdeasTests
     {
         var (factory, list, items) = await SeedAsync();
         var service = CreateService(factory);
-        await service.SetWishlistItemReceivedByPublicIdAsync(list.PublicId, items[0].PublicId, Received(), "owner");
-        await service.SetWishlistItemReceivedByPublicIdAsync(
+        await service.Items.SetWishlistItemReceivedByPublicIdAsync(list.PublicId, items[0].PublicId, Received(), "owner");
+        await service.Items.SetWishlistItemReceivedByPublicIdAsync(
             list.PublicId, items[0].PublicId, new SetWishlistItemReceivedRequest { IsReceived = false }, "owner");
 
-        var ownerView = await service.GetWishlistByPublicIdAsync(list.PublicId, "owner");
+        var ownerView = await service.Wishlists.GetWishlistByPublicIdAsync(list.PublicId, "owner");
         Assert.Equal(2, ownerView.Items.Count);
         Assert.Empty(ownerView.ReceivedItems);
     }
@@ -99,7 +99,7 @@ public class WishlistReceivedIdeasTests
         var (factory, list, items) = await SeedAsync();
         await ReserveAsync(factory, items[0], "shopper");
 
-        await CreateService(factory).SetWishlistItemReceivedByPublicIdAsync(
+        await CreateService(factory).Items.SetWishlistItemReceivedByPublicIdAsync(
             list.PublicId, items[0].PublicId, Received("Loved the scarf!"), "owner");
 
         await using var context = factory.CreateDbContext();
@@ -117,9 +117,9 @@ public class WishlistReceivedIdeasTests
         await ReserveAsync(factory, items[1], "shopper");
         var service = CreateService(factory);
 
-        var unreserved = await service.SetWishlistItemReceivedByPublicIdAsync(
+        var unreserved = await service.Items.SetWishlistItemReceivedByPublicIdAsync(
             list.PublicId, items[0].PublicId, Received("Thanks!"), "owner");
-        var reservedNoMessage = await service.SetWishlistItemReceivedByPublicIdAsync(
+        var reservedNoMessage = await service.Items.SetWishlistItemReceivedByPublicIdAsync(
             list.PublicId, items[1].PublicId, Received(), "owner");
 
         await using var context = factory.CreateDbContext();
@@ -135,7 +135,7 @@ public class WishlistReceivedIdeasTests
     {
         var (factory, list, items) = await SeedAsync();
 
-        await Assert.ThrowsAsync<ArgumentException>(() => CreateService(factory).SetWishlistItemReceivedByPublicIdAsync(
+        await Assert.ThrowsAsync<ArgumentException>(() => CreateService(factory).Items.SetWishlistItemReceivedByPublicIdAsync(
             list.PublicId, items[0].PublicId, Received(new string('x', 301)), "owner"));
     }
 
@@ -149,8 +149,8 @@ public class WishlistReceivedIdeasTests
         var plan = new GiftPlanService(factory, new NoOpActivityService());
         Assert.Equal(2, (await plan.GetGiftPlanAsync("shopper")).ItemCount);
 
-        await service.SetWishlistItemReceivedByPublicIdAsync(list.PublicId, items[0].PublicId, Received(), "owner");
-        await service.SetWishlistItemReceivedByPublicIdAsync(list.PublicId, items[1].PublicId, Received(), "owner");
+        await service.Items.SetWishlistItemReceivedByPublicIdAsync(list.PublicId, items[0].PublicId, Received(), "owner");
+        await service.Items.SetWishlistItemReceivedByPublicIdAsync(list.PublicId, items[1].PublicId, Received(), "owner");
 
         var result = await plan.GetGiftPlanAsync("shopper");
         Assert.Equal(0, result.ItemCount);
@@ -200,8 +200,8 @@ public class WishlistReceivedIdeasTests
         return (factory, list, items);
     }
 
-    private WishlistService CreateService(TestDbContextFactory factory) =>
-        new(factory, new NoOpActivityService(), NullLogger<WishlistService>.Instance);
+    private WishlistTestServices CreateService(TestDbContextFactory factory) =>
+        new(factory, new NoOpActivityService());
 
     private sealed class TestDbContextFactory(DbContextOptions<ApplicationDbContext> options)
         : IDbContextFactory<ApplicationDbContext>

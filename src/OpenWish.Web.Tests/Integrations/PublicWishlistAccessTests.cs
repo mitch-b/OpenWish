@@ -41,11 +41,11 @@ public sealed class PublicWishlistAccessTests(OpenWishAppFactory factory)
         var received = await owner.AddOwnItemAsync(list.PublicId, new WishlistItemModel { Name = "Received gift" });
         var hidden = await owner.AddOwnItemAsync(list.PublicId, new WishlistItemModel { Name = "Hidden gift" });
         var deleted = await owner.AddOwnItemAsync(list.PublicId, new WishlistItemModel { Name = "Deleted gift" });
-        await owner.UseAsync<IWishlistService>((wishlists, userId) =>
+        await owner.UseAsync<IWishlistItemService>((wishlists, userId) =>
             wishlists.SetWishlistItemArchivedByPublicIdAsync(list.PublicId, archived.PublicId, true, userId));
-        await owner.UseAsync<IWishlistService>((wishlists, userId) => wishlists.SetWishlistItemReceivedByPublicIdAsync(
+        await owner.UseAsync<IWishlistItemService>((wishlists, userId) => wishlists.SetWishlistItemReceivedByPublicIdAsync(
             list.PublicId, received.PublicId, new SetWishlistItemReceivedRequest { IsReceived = true }, userId));
-        Assert.True(await owner.UseAsync<IWishlistService, bool>((wishlists, userId) =>
+        Assert.True(await owner.UseAsync<IWishlistItemService, bool>((wishlists, userId) =>
             wishlists.RemoveItemFromWishlistByPublicIdAsync(list.PublicId, deleted.PublicId, userId)));
         var contextFactory = factory.Services.GetRequiredService<IDbContextFactory<ApplicationDbContext>>();
         await using (var context = await contextFactory.CreateDbContextAsync())
@@ -138,9 +138,9 @@ public sealed class PublicWishlistAccessTests(OpenWishAppFactory factory)
         Assert.DoesNotContain("data-shopping-status=", ownerPreview);
         var ownItem = Assert.Single(await owner.GetItemsAsync(list.PublicId));
         Assert.Empty(ownItem.Reservations);
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => owner.UseAsync<IWishlistService, bool>((wishlists, userId) =>
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => owner.UseAsync<IWishlistItemReservationService, bool>((wishlists, userId) =>
             wishlists.ReserveItemByPublicIdAsync(list.PublicId, item.PublicId, userId)));
-        Assert.Null(await owner.UseAsync<IWishlistService, ItemReservationModel?>((wishlists, userId) =>
+        Assert.Null(await owner.UseAsync<IWishlistItemReservationService, ItemReservationModel?>((wishlists, userId) =>
             wishlists.GetItemReservationByPublicIdAsync(list.PublicId, item.PublicId, userId)));
 
         await PublishAsync(owner, list, reserve: false, buy: false);
@@ -171,14 +171,14 @@ public sealed class PublicWishlistAccessTests(OpenWishAppFactory factory)
 
         var list = await owner.CreateWishlistAsync("Competing gift claims");
         await PublishAsync(owner, list, reserve: true, buy: false);
-        await owner.UseAsync<IWishlistService>((wishlists, userId) =>
+        await owner.UseAsync<IWishlistSharingService>((wishlists, userId) =>
             wishlists.ShareWishlistByPublicIdAsync(list.PublicId, friend.UserId, "View", userId));
         var item = await owner.AddOwnItemAsync(list.PublicId, new WishlistItemModel { Name = "One gift" });
         var link = await PublicLinkAsync(owner, list);
         var preview = await ReadPageAsync(await guest.Client.GetAsync(link));
         var shop = await PostShoppingAsync(guest, link, preview, "show");
         var guestAttempt = PostShoppingAsync(guest, link, shop, $"Reserve:{item.PublicId}");
-        var accountAttempt = friend.UseAsync<IWishlistService, bool>((wishlists, userId) =>
+        var accountAttempt = friend.UseAsync<IWishlistItemReservationService, bool>((wishlists, userId) =>
             wishlists.ReserveItemByPublicIdAsync(list.PublicId, item.PublicId, userId));
 
         await Task.WhenAll(guestAttempt, accountAttempt);

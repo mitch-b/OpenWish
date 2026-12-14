@@ -8,6 +8,7 @@
 @using OpenWish.Shared.Models
 
 @inject IEventService EventService
+@inject IEventInvitationService EventInvitationService
 @inject IUserContextService UserContextService
 @inject NavigationManager NavigationManager
 @inject ILogger<EventDetails> Logger
@@ -468,7 +469,7 @@ else
 
             if (isPendingInvitee)
             {
-                var invitations = await EventService.GetPendingInvitationsForUserAsync(_currentUserId);
+                var invitations = await EventInvitationService.GetPendingInvitationsForUserAsync(_currentUserId);
                 pendingInvitation = invitations.FirstOrDefault(invitation =>
                     string.Equals(invitation.Event?.PublicId, eventId, StringComparison.Ordinal));
             }
@@ -510,8 +511,7 @@ else
         }
     }
 
-    private static bool IsUnavailable(Exception ex) => ex is KeyNotFoundException or UnauthorizedAccessException ||
-        ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Forbidden };
+    private static bool IsUnavailable(Exception ex) => ex is KeyNotFoundException or UnauthorizedAccessException;
 
     private async Task RetryLoadAsync()
     {

@@ -15,7 +15,7 @@ public sealed class WishlistArchiveTests(OpenWishAppFactory factory)
         using var contributor = factory.CreateBrowser();
         await contributor.SignInAsync("friend");
         var list = await owner.CreateWishlistAsync($"Archived list {Guid.NewGuid():N}");
-        await owner.UseAsync<IWishlistService>((wishlists, userId) =>
+        await owner.UseAsync<IWishlistSharingService>((wishlists, userId) =>
             wishlists.ShareWishlistByPublicIdAsync(list.PublicId, contributor.UserId, "Edit", userId));
         await owner.AddOwnItemAsync(list.PublicId, new WishlistItemModel { Name = "Holiday gift" });
         Task view() => contributor.UseAsync<IWishlistService>((wishlists, userId) => wishlists.GetWishlistByPublicIdAsync(list.PublicId, userId));

@@ -4,7 +4,7 @@
 @using OpenWish.Shared.Services
 @inject INotificationService NotificationService
 @inject IUserContextService UserContextService
-@inject IEventService EventService
+@inject IEventInvitationService EventInvitationService
 @inject NavigationManager NavigationManager
 @inject IJSRuntime JSRuntime
 @inject ILogger<NotificationFlyout> Logger
@@ -648,8 +648,8 @@
             try
             {
                 success = accept
-                    ? await EventService.AcceptEventInvitationAsync(eventUserId, userId)
-                    : await EventService.RejectEventInvitationAsync(eventUserId, userId);
+                    ? await EventInvitationService.AcceptEventInvitationAsync(eventUserId, userId)
+                    : await EventInvitationService.RejectEventInvitationAsync(eventUserId, userId);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

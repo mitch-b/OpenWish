@@ -131,7 +131,7 @@ public partial class ManageWishlist
             _loadingFriendsWithAccess = true;
             _friendsLoadErrorMessage = null;
 
-            _friendsWithAccess = (await WishlistService.GetFriendsWithAccessByPublicIdAsync(WishlistId, _currentUserId!)).ToList();
+            _friendsWithAccess = (await WishlistSharingService.GetFriendsWithAccessByPublicIdAsync(WishlistId, _currentUserId!)).ToList();
         }
         catch (Exception ex)
         {
@@ -204,7 +204,7 @@ public partial class ManageWishlist
             _sharingErrorMessage = null;
             _sharingStatusMessage = null;
 
-            await WishlistService.ShareWishlistByPublicIdAsync(WishlistId, _selectedFriendToShareId, "View", _currentUserId!);
+            await WishlistSharingService.ShareWishlistByPublicIdAsync(WishlistId, _selectedFriendToShareId, "View", _currentUserId!);
 
             var friendName = _allFriends.FirstOrDefault(f => f.Id == _selectedFriendToShareId)?.UserName ?? "Friend";
             _sharingStatusMessage = UiText.Get("Web.AccessGrantedTo", friendName);
@@ -237,7 +237,7 @@ public partial class ManageWishlist
             _sharingErrorMessage = null;
             _sharingStatusMessage = null;
 
-            var removed = await WishlistService.RemoveWishlistPermissionByPublicIdAsync(WishlistId, friendId, _currentUserId!);
+            var removed = await WishlistSharingService.RemoveWishlistPermissionByPublicIdAsync(WishlistId, friendId, _currentUserId!);
 
             var friendName = _friendsWithAccess.FirstOrDefault(f => f.Id == friendId)?.UserName ?? "Friend";
             await RefreshFriendsWithAccessAsync();

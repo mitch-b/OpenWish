@@ -64,7 +64,7 @@ public partial class WishlistDetails
                 return;
             }
 
-            savedItem = await WishlistService.UpdateWishlistItemByPublicIdAsync(WishlistId, item.PublicId, item, _currentUserId);
+            savedItem = await WishlistItemService.UpdateWishlistItemByPublicIdAsync(WishlistId, item.PublicId, item, _currentUserId);
         }
         else
         {
@@ -73,7 +73,7 @@ public partial class WishlistDetails
                 return;
             }
 
-            savedItem = await WishlistService.AddItemToWishlistByPublicIdAsync(WishlistId, item, _currentUserId);
+            savedItem = await WishlistItemService.AddItemToWishlistByPublicIdAsync(WishlistId, item, _currentUserId);
         }
 
         if (existingItemIndex >= 0)
@@ -153,7 +153,7 @@ public partial class WishlistDetails
         _deleteItemError = null;
         try
         {
-            var deleted = await WishlistService.RemoveItemFromWishlistByPublicIdAsync(WishlistId, item.PublicId, _currentUserId ?? string.Empty);
+            var deleted = await WishlistItemService.RemoveItemFromWishlistByPublicIdAsync(WishlistId, item.PublicId, _currentUserId ?? string.Empty);
             if (!deleted)
             {
                 throw new InvalidOperationException("The delete request was not completed.");
@@ -161,7 +161,7 @@ public partial class WishlistDetails
 
             await RemoveDeletedItemAsync(item, UiText.Get("Wishlist.ItemDeleted", itemName), isError: false);
         }
-        catch (Exception ex) when (ex is KeyNotFoundException or HttpRequestException { StatusCode: System.Net.HttpStatusCode.NotFound })
+        catch (KeyNotFoundException)
         {
             // The owner hid or removed the item after this page loaded.
             await RemoveDeletedItemAsync(item, UiText.Get("Wishlist.ItemNoLongerAvailable", itemName), isError: true);

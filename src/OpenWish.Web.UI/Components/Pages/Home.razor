@@ -7,6 +7,7 @@
 
 @inject IWishlistService WishlistService
 @inject IEventService EventService
+@inject IEventInvitationService EventInvitationService
 @inject IUserContextService UserContextService
 @inject IFriendService FriendService
 @inject IDashboardService DashboardService
@@ -640,7 +641,7 @@
     {
         if (_userId is not null)
         {
-            _pendingEventInvitations = (await EventService.GetPendingInvitationsForUserAsync(_userId)).ToList();
+            _pendingEventInvitations = (await EventInvitationService.GetPendingInvitationsForUserAsync(_userId)).ToList();
             PendingEventInvitationCount = _pendingEventInvitations.Count;
         }
     }

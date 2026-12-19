@@ -38,7 +38,7 @@ docker build --quiet --tag "$OPENWISH_VERIFICATION_IMAGE" \
   --build-arg "BUILD_VERSION=$(tr -d '[:space:]' < version.txt)" \
   --build-arg "GIT_SHA=$(git rev-parse --short HEAD)" \
   --file src/OpenWish.Web/Dockerfile src
-docker build --quiet --tag openwish-playwright:1.64.1 .agents/skills/screenshot
+docker build --quiet --tag openwish-playwright:1.66.0 .agents/skills/screenshot
 
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
   -keyout "$OPENWISH_CLIENT_CERTS/key.pem" -out "$OPENWISH_CLIENT_CERTS/cert.pem" \
@@ -51,4 +51,4 @@ mkdir -p .docs/images/verification
 docker run --rm --ipc=host --network "$network_name" \
   --volume "$repository_root/.agents/skills/screenshot:/verification:ro" \
   --volume "$repository_root/.docs/images/verification:/evidence" \
-  --entrypoint node openwish-playwright:1.64.1 /opt/openwish-verifier/integrated-client.mjs
+  --entrypoint node openwish-playwright:1.66.0 /opt/openwish-verifier/integrated-client.mjs

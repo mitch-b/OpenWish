@@ -90,7 +90,7 @@ network_name="$(docker inspect "$web_container" --format '{{range $name, $_ := .
 docker run --rm \
   --ipc=host \
   --network "$network_name" \
-  --env OPENWISH_BASE_URL=http://web:8080 \
+  --env OPENWISH_BASE_URL=http://web.openwish.test:8080 \
   --env OPENWISH_MAIL_URL=http://mail:8025 \
   --env "OPENWISH_RELEASE_VERSION=$release_version" \
   --env "OPENWISH_BROWSER_SHARD=$browser_shard" \

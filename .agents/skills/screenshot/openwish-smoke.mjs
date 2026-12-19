@@ -5,7 +5,7 @@ import http from "node:http";
 import path from "node:path";
 import { verifyResponsiveSweep } from "./responsive-sweep.mjs";
 
-const baseUrl = process.env.OPENWISH_BASE_URL ?? "http://web:8080";
+const baseUrl = process.env.OPENWISH_BASE_URL ?? "http://web.openwish.test:8080";
 const evidenceDirectory = process.env.OPENWISH_EVIDENCE_DIR ?? "/evidence";
 const walkthroughDirectory = process.env.OPENWISH_WALKTHROUGH_DIR ?? evidenceDirectory;
 const releaseVersion = process.env.OPENWISH_RELEASE_VERSION;

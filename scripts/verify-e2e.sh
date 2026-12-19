@@ -7,7 +7,7 @@ cd "$repository_root"
 run_id="$(date -u +%Y%m%d%H%M%S)-$$"
 project_name="${OPENWISH_VERIFICATION_PROJECT:-openwish-verification-${run_id}}"
 verification_image="${OPENWISH_VERIFICATION_IMAGE:-openwish-verification-app:${run_id}}"
-playwright_image="openwish-playwright:1.65.1-${run_id}"
+playwright_image="openwish-playwright:1.66.0-${run_id}"
 invite_test_image="openwish-invite-tests:${run_id}"
 release_version="${OPENWISH_RELEASE_VERSION:-$(tr -d '[:space:]' < version.txt)}"
 export OPENWISH_VERIFICATION_IMAGE="$verification_image"
@@ -90,7 +90,7 @@ network_name="$(docker inspect "$web_container" --format '{{range $name, $_ := .
 docker run --rm \
   --ipc=host \
   --network "$network_name" \
-  --env OPENWISH_BASE_URL=http://web:8080 \
+  --env OPENWISH_BASE_URL=http://web.openwish.test:8080 \
   --env OPENWISH_MAIL_URL=http://mail:8025 \
   --env "OPENWISH_RELEASE_VERSION=$release_version" \
   --env "OPENWISH_BROWSER_SHARD=$browser_shard" \
